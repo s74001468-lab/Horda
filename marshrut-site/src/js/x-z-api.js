@@ -11,33 +11,44 @@
   const okArr = v => Array.isArray(v) ? v : [];
   const curInd = () => { try { const v = S.industry || (S.brief && S.brief.industry) || null; return typeof v === 'string' ? v : null; } catch (e) { return null; } };
 
+  /* сервер считаем выключенным до перезагрузки только при 404 или 5xx на GET me при загрузке
+     либо после трёх неудач подряд; сетевой сбой и таймаут сами по себе флаг не ставят */
+  let fails = 0;
+  const good = () => { fails = 0; };
+  const bad = () => { if (++fails >= 3) down = true; };
+  const deadCode = st => st === 404 || st === 405 || st >= 500;
+  const seen = st => { if (deadCode(st)) bad(); else good(); }; /* 2xx и прочие 4xx: сервер жив */
+
   /* запрос к серверу: всегда промис, который не отклоняется; null значит идём по локальной логике */
-  function call(method, path, body, ms) {
+  function call(method, path, body, ms, atBoot) {
     if (down || typeof fetch !== 'function') return Promise.resolve(null);
-    let ctl = null, timer = null;
+    let ctl = null, timer = null, settled = false;
     try { ctl = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { ctl = null; }
     const opt = {method, credentials:'same-origin', headers:{'Accept':'application/json'}};
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = typeof body === 'string' ? body : JSON.stringify(body); }
     if (ctl) opt.signal = ctl.signal;
-    const timeout = new Promise(res => { timer = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) {} res(null); }, ms || 8000); });
+    const timeout = new Promise(res => { timer = setTimeout(() => { if (!settled) { settled = true; bad(); } try { if (ctl) ctl.abort(); } catch (e) {} res(null); }, ms || 8000); });
     let req;
-    try { req = fetch(API + path, opt); } catch (e) { clearTimeout(timer); return Promise.resolve(null); }
+    try { req = fetch(API + path, opt); } catch (e) { clearTimeout(timer); bad(); return Promise.resolve(null); }
     const work = req.then(r => {
-      /* сервера нет совсем: дальше в эту загрузку страницы сеть не трогаем */
-      if (r.status === 404 || r.status === 405 || r.status === 501 || r.status === 502 || r.status === 503 || r.status === 504) down = true;
+      if (settled) return null; settled = true;
+      /* сервера нет совсем: при загрузке это видно по ответу на me */
+      if (atBoot && (r.status === 404 || r.status >= 500)) down = true;
+      seen(r.status);
       if (!r.ok) return null;
       return r.json().catch(() => null);
-    }, err => { if (!(err && err.name === 'AbortError')) down = true; return null; });
+    }, () => { if (!settled) { settled = true; bad(); } return null; });
     return Promise.race([work, timeout]).then(v => { clearTimeout(timer); return v; }, () => { clearTimeout(timer); return null; });
   }
-  /* отправка, ответ которой не нужен: переживает уход со страницы */
+  /* отправка, ответ которой не нужен: переживает уход со страницы; keepalive браузер разрешает только для небольших тел */
   function fire(method, path, body) {
     if (down) return;
     const json = typeof body === 'string' ? body : JSON.stringify(body);
+    let size = Infinity; try { size = new Blob([json]).size; } catch (e) {}
     try {
       if (typeof fetch === 'function') {
-        fetch(API + path, {method, credentials:'same-origin', keepalive:json.length < 60000, headers:{'Content-Type':'application/json'}, body:json})
-          .then(r => { if (r.status === 404 || r.status === 502 || r.status === 503 || r.status === 504) down = true; }, () => { down = true; });
+        fetch(API + path, {method, credentials:'same-origin', keepalive:size <= 48 * 1024, headers:{'Content-Type':'application/json'}, body:json})
+          .then(r => seen(r.status), bad);
         return;
       }
       if (navigator.sendBeacon && method === 'POST') navigator.sendBeacon(API + path, new Blob([json], {type:'application/json'}));
@@ -172,7 +183,7 @@
   function boot() {
     if (down) return;
     /* сначала me: его ответ ставит куку hvid, остальные запросы идут уже с ней */
-    call('GET', 'me', undefined, 8000).then(me => {
+    call('GET', 'me', undefined, 8000, true).then(me => {
       ev('visit');
       if (resetAtLoad) reqDelete();
       if (!me || typeof me !== 'object') return;

@@ -25,7 +25,11 @@ $SSH "$HOST" 'chown -R horda:horda /opt/horda && cd /opt/horda/marshrut \
 
 echo "4/5 Кладу сайт и перезапускаю сервер"
 rsync -az -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
-$SSH "$HOST" 'systemctl restart horda && sleep 3 && systemctl is-active horda'
+$SSH "$HOST" 'systemctl restart horda
+  for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/v12/health 2>/dev/null && { echo "сервер отвечает"; exit 0; }; sleep 1; done
+  echo "Сервер не ответил за 30 секунд"; journalctl -u horda -n 30 --no-pager; exit 1'
 
 echo "5/5 Проверяю"
-$SSH "$HOST" 'curl -fsS http://127.0.0.1/api/v12/health && echo && curl -fsS -o /dev/null -w "главная: %{http_code}, %{size_download} байт\n" http://127.0.0.1/'
+# после enable-https.sh порт 80 отдаёт только переадресацию по домену, проверяем через 443
+$SSH "$HOST" 'B=http://127.0.0.1; K=; grep -q "listen 443" /etc/nginx/sites-available/horda && { B=https://127.0.0.1; K=-k; }
+  curl -fsS $K $B/api/v12/health && echo && curl -fsS $K -o /dev/null -w "главная: %{http_code}, %{size_download} байт\n" $B/'
