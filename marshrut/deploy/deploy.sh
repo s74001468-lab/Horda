@@ -24,7 +24,8 @@ $SSH "$HOST" 'chown -R horda:horda /opt/horda && cd /opt/horda/marshrut \
   || { tail -30 /tmp/horda-build.log; exit 1; }'
 
 echo "4/5 Кладу сайт и перезапускаю сервер"
-rsync -az -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
+# права задаём явно: с мака файл приходит закрытым для чтения, и nginx отвечает 403
+rsync -az --chmod=F644 --chown=root:root -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
 $SSH "$HOST" 'systemctl restart horda
   for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/v12/health 2>/dev/null && { echo "сервер отвечает"; exit 0; }; sleep 1; done
   echo "Сервер не ответил за 30 секунд"; journalctl -u horda -n 30 --no-pager; exit 1'
