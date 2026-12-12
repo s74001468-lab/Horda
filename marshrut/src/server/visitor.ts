@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { withStore } from '../store/v12';
 
@@ -18,10 +18,13 @@ export async function visitorId(): Promise<string> {
   const existing = jar.get(VISITOR_COOKIE)?.value;
   if (existing && ID_FORMAT.test(existing)) return existing;
   const id = randomUUID();
+  // Флаг secure ставим по тому, как пришёл запрос: nginx передаёт схему в x-forwarded-proto.
+  // Так кука работает и по https на домене, и по http на IP-адресе, пока домен не подключён.
+  const proto = (await headers()).get('x-forwarded-proto');
   jar.set(VISITOR_COOKIE, id, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: proto === 'https',
     path: '/',
     maxAge: HALF_YEAR,
   });

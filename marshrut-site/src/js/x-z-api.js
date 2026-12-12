@@ -132,9 +132,11 @@
   let reqSent = null, reqWant = null, reqAt = 0, reqT = null;
   function reqFlush() { reqT = null; if (down || reqWant === null || reqWant === reqSent) return; reqSent = reqWant; reqAt = now(); fire('PUT', 'request', reqWant); }
   function reqQueue(json) {
-    if (down || json.length > 200000) return; reqWant = json; if (json === reqSent || reqT) return;
+    if (down || tooBig(json)) return; reqWant = json; if (json === reqSent || reqT) return;
     const left = 2000 - (now() - reqAt); if (left <= 0) reqFlush(); else reqT = setTimeout(reqFlush, left);
   }
+  /* сервер считает предел 200 КБ в байтах UTF-8, кириллица занимает два байта */
+  const tooBig = json => { try { return new Blob([json]).size > 200 * 1024; } catch (e) { return json.length * 2 > 200 * 1024; } };
   const reqBody = snap => '{"snapshot":' + JSON.stringify(snap) + '}';
   const origSave = fxSave;
   fxSave = function () { const r = origSave.apply(this, arguments); try { if (!down && S.request) reqQueue(reqBody(fxSnap())); } catch (e) {} return r; };
@@ -183,7 +185,7 @@
       if (!resetAtLoad) {
         let raw = null; try { raw = localStorage.getItem('horda.request'); } catch (e) {}
         const local = raw ? fxLoad() : null;
-        if (local) { const json = reqBody(local); if (json.length <= 200000) { reqSent = json; reqAt = now(); fire('PUT', 'request', json); } }
+        if (local) { const json = reqBody(local); if (!tooBig(json)) { reqSent = json; reqAt = now(); fire('PUT', 'request', json); } }
         else if (me.request && typeof me.request === 'object') {
           try { localStorage.setItem('horda.request', JSON.stringify(me.request)); } catch (e) {}
           const d = fxLoad();
