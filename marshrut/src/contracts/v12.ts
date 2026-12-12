@@ -65,6 +65,39 @@ export const EventBodySchema = z.object({
   industry: IndustryIdSchema.optional().default(null),
 });
 
+/** Сжатый бриф для формулировки сути и пояснений к командам. Всё, кроме потерь, словами сайта */
+const Short = (max: number) => z.string().trim().max(max);
+const Opt = (max: number) => Short(max).nullable().optional().default(null);
+export const BriefInputSchema = z.object({
+  text: Short(V12_LIMITS.text).optional().default(''),
+  industry: Opt(120),
+  task: Short(200).min(1),
+  also: z.array(Short(200)).max(6).optional().default([]),
+  answers: z.array(z.object({ q: Short(200), a: Short(400) })).max(6).optional().default([]),
+  budget: Opt(120),
+  start: Opt(120),
+  company: z
+    .object({ name: Opt(120), size: Opt(60), role: Opt(120), position: Opt(120) })
+    .optional()
+    .default({ name: null, size: null, role: null, position: null }),
+  loss: z.number().nonnegative().max(1e10).nullable().optional().default(null),
+});
+export type BriefInput = z.infer<typeof BriefInputSchema>;
+export const BriefBodySchema = BriefInputSchema;
+
+export const MatchCandidateSchema = z.object({
+  id: z.string().min(1).max(V12_LIMITS.favoriteId),
+  name: Short(120).min(1),
+  about: Opt(400),
+  project: Opt(300),
+  match: z.number().int().min(0).max(100).nullable().optional().default(null),
+});
+export type MatchCandidate = z.infer<typeof MatchCandidateSchema>;
+export const MatchBodySchema = BriefInputSchema.extend({
+  candidates: z.array(MatchCandidateSchema).min(1).max(6),
+});
+export type MatchBody = z.infer<typeof MatchBodySchema>;
+
 // ---------- ответы ----------
 
 export const ProviderSchema = z.enum(['gigachat', 'yandex', 'rules']);
@@ -81,7 +114,22 @@ export const ParseResponseSchema = z.object({
 });
 export type ParseResponse = z.infer<typeof ParseResponseSchema>;
 
-export const OkSchema = z.object({ ok: z.literal(true) });
+export const BriefResponseSchema = z.object({
+  summary: z.string().max(500).nullable(),
+  provider: ProviderSchema,
+  ms: z.number().int().nonnegative(),
+});
+export type BriefResponse = z.infer<typeof BriefResponseSchema>;
+
+export const MatchResponseSchema = z.object({
+  pick: z.string().nullable(),
+  reasons: z.record(z.string(), z.string().max(200)),
+  provider: ProviderSchema,
+  ms: z.number().int().nonnegative(),
+});
+export type MatchResponse = z.infer<typeof MatchResponseSchema>;
+
+export const OkSchema =z.object({ ok: z.literal(true) });
 export const ErrorSchema = z.object({ error: z.string() });
 
 export const MeResponseSchema = z.object({

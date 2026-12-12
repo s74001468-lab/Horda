@@ -36,8 +36,34 @@ export const bad = (message: string, status = 400) => NextResponse.json({ error:
 
 export type BodyResult = { ok: true; data: unknown } | { ok: false; response: NextResponse };
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+const hostOnly = (value: string) => value.trim().toLowerCase().replace(/:\d+$/, '');
+
+/**
+ * Запрос пришёл с нашей же страницы. Без этой проверки чужой сайт может слать запросы из браузеров
+ * своих посетителей и сжечь суточный запас вызовов модели. У curl и серверных вызовов заголовка Origin нет.
+ */
+export function sameOrigin(request: Request): boolean {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  let from: string;
+  try {
+    from = new URL(origin).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const host = hostOnly(request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '');
+  // Локальный прокси разработки ходит на 127.0.0.1, а страница открыта на localhost
+  return from === host || (LOOPBACK.has(from) && LOOPBACK.has(host));
+}
+
 /** Тело запроса с проверкой размера в байтах до разбора JSON */
 export async function readJson(request: Request, maxBytes: number): Promise<BodyResult> {
+  if (!sameOrigin(request)) return { ok: false, response: bad('Запрос с чужого сайта', 403) };
+  // Только JSON: простые формы и text/plain браузер шлёт на чужой адрес без спроса
+  const type = request.headers.get('content-type') ?? '';
+  if (!type.toLowerCase().startsWith('application/json')) return { ok: false, response: bad('Нужен Content-Type: application/json', 415) };
   const text = await request.text().catch(() => null);
   if (text == null) return { ok: false, response: bad('Не удалось прочитать запрос') };
   if (Buffer.byteLength(text, 'utf8') > maxBytes) return { ok: false, response: bad('Слишком большой запрос', 413) };

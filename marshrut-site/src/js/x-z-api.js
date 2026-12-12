@@ -2,7 +2,8 @@
    Всё в одной обёртке, наружу ничего не выходит. Сайт работает и без сервера: с диска сеть не трогаем,
    при ошибке, коде не 2xx или таймауте молча остаётся прежняя локальная логика.
    Обёртки: startScan, afterScan, p5list (разбор описания), render (подпись модели, шаги воронки),
-   fxSave и A.resetRequest (запрос), favToggle (избранное), F.peEng (заявка на разбор), A.gAskOk (выбор исполнителя). */
+   fxSave и A.resetRequest (запрос), favToggle (избранное), F.peEng (заявка на разбор), A.gAskOk (выбор исполнителя),
+   ctxAuto и render (суть брифа и пояснения к командам от модели). */
 (function () {
   'use strict';
   const API = '/api/v12/';
@@ -178,12 +179,121 @@
     F.fxEng = F.peEng;
   }
 
+  /* ---------- 8. суть брифа и пояснения к командам от модели ----------
+     Ответы помним в памяти по содержимому запроса: повторная отрисовка запрос не шлёт.
+     Ответ вставляется, только если человек всё ещё на том же экране с теми же данными. До ответа и при отказе экран прежний. */
+  const AI_MS = 12000;
+  const memo = new Map(); /* ключ запроса -> {done, d} */
+  let meDone = null; const meReady = new Promise(res => { meDone = res; }); /* запросы к модели ждут ответа на me: он ставит куку */
+  const cut = (v, n) => { const s = v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); return s ? s.slice(0, n) : null; };
+  /* POST с повтором при 429: у посетителя один вызов модели за раз */
+  function ask(path, body) {
+    if (down || typeof fetch !== 'function') return Promise.resolve(null);
+    const until = now() + AI_MS;
+    const once = () => {
+      const left = until - now(); if (left < 300) return Promise.resolve(null);
+      let ctl = null; try { ctl = new AbortController(); } catch (e) {}
+      const t = setTimeout(() => { try { if (ctl) ctl.abort(); } catch (e) {} }, left);
+      return fetch(API + path, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json', 'Accept':'application/json'}, body:JSON.stringify(body), signal:ctl ? ctl.signal : undefined})
+        .then(r => { clearTimeout(t); seen(r.status);
+          if (r.status === 429 && until - now() > 2500) return new Promise(res => setTimeout(res, 1500)).then(once);
+          return r.ok ? r.json().catch(() => null) : null; }, () => { clearTimeout(t); return null; });
+    };
+    return meReady.then(once).catch(() => null);
+  }
+  function remember(key, path, body, onDone) {
+    if (memo.has(key)) return;
+    const m = {done:false, d:null}; memo.set(key, m);
+    if (memo.size > 40) memo.delete(memo.keys().next().value);
+    ask(path, body).then(d => { m.done = true; m.d = d && typeof d === 'object' ? d : null; try { onDone(m.d); } catch (e) {} });
+  }
+  const got = key => { const m = memo.get(key); return m && m.done ? m.d : null; };
+
+  /* сжатый бриф: то, что человек уже ввёл и выбрал */
+  function briefBody() {
+    try {
+      const f = S.fx, set = qsetId(), answers = [];
+      ['scope', 'scale', 'goal'].forEach(k => { const id = set + ':' + k, a = cut(ansText(id), 400); if (a) answers.push({q:cut(qSpec(id).lab, 200) || k, a}); });
+      if (S.brief.systems.length) answers.push({q:'Программы', a:cut(S.brief.systems.join(', '), 400)});
+      if (cut(S.brief.city, 100)) answers.push({q:'Город', a:cut(S.brief.city, 100)});
+      const task = cut(fxMainLabel(), 200); if (!task) return null;
+      return {text:cut(S.form.words, 2000) || '', industry:cut(secText(), 120), task, also:fxAlso().map(x => cut(x, 200)).filter(Boolean).slice(0, 6), answers:answers.slice(0, 6),
+        budget:cut(budgetText(), 120), start:cut(ansText('start'), 120),
+        company:{name:cut(f.company, 120), size:cut(f.ans.size, 60), role:cut(ansText('role'), 120), position:cut(posText(), 120)},
+        loss:typeof S.loss === 'number' && isFinite(S.loss) && S.loss > 0 ? S.loss : null};
+    } catch (e) { return null; }
+  }
+  const briefKey = () => { const b = briefBody(); return b ? {b, key:'brief:' + JSON.stringify(b)} : null; };
+  const briefAi = () => { const k = briefKey(), d = k && got(k.key); return d && typeof d.summary === 'string' && d.summary.trim() && PROV[d.provider] ? d : null; };
+
+  /* суть: текст модели вместо собранного сайтом, пока человек не правил его сам */
+  const origCtx = ctxAuto;
+  ctxAuto = function () { const base = origCtx.apply(this, arguments); try { const d = briefAi(); if (d) return d.summary.trim(); } catch (e) {} return base; };
+  function ctxPaint() {
+    const card = document.getElementById('fb-ctx'); if (!card || S.fx.ctx != null || S.fx.edit === 'ctx') return;
+    const d = briefAi(); if (!d) return;
+    const p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n'), text = d.summary.trim();
+    if (p && p.textContent !== text) p.textContent = text;
+    if (n) n.textContent = 'Суть сформулировала модель ' + PROV[d.provider] + '.';
+  }
+  function briefKick() {
+    if (down || S.fx.ctx != null) return;
+    const k = briefKey(); if (!k) return;
+    remember(k.key, 'brief', k.b, () => { const cur = briefKey(); if (cur && cur.key === k.key && (S.view === 'ready' || S.view === 'fproj')) ctxPaint(); });
+  }
+
+  /* команды: что сайт уже показывает о каждой */
+  function matchKey() {
+    try {
+      const r = S.request, b = briefBody(); if (!r || !b) return null;
+      const candidates = r.to.map(id => perf[id]).filter(Boolean).slice(0, 6).map(p => {
+        const best = fxProjects(p, r)[0], m = (r.match || {})[p.id];
+        return {id:p.id, name:cut(p.name, 120), about:cut(p.about, 400),
+          project:best ? cut(`${best.metric}: было ${num(best.base)} ${best.unit}, стало ${num(best.fact)} ${best.unit}, ${best.client}${best.solution === r.task ? ', такая же задача' : ''}`, 300) : null,
+          match:typeof m === 'number' ? Math.round(m) : null};
+      });
+      if (!candidates.length) return null;
+      const body = Object.assign({}, b, {candidates});
+      return {body, key:'match:' + JSON.stringify(body)};
+    } catch (e) { return null; }
+  }
+  function teamsPaint() {
+    if (S.view !== 'fproj' || !S.fx.proj || S.fx.proj.tab !== 'offers') return;
+    const k = matchKey(), d = k && got(k.key); if (!d || !PROV[d.provider] || !d.reasons || typeof d.reasons !== 'object') return;
+    k.body.candidates.forEach(c => {
+      const row = document.getElementById('row-' + c.id), top = row && row.querySelector('.grw-top'); if (!top || row.querySelector('.xz-why')) return;
+      const why = typeof d.reasons[c.id] === 'string' ? d.reasons[c.id].trim().slice(0, 200) : '', pick = d.pick === c.id;
+      if (!why && !pick) return;
+      const box = document.createElement('div'); box.className = 'xz-why';
+      box.style.cssText = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box';
+      if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = PROV[d.provider] + ' советует начать с неё'; box.appendChild(t); }
+      if (why) { const t = document.createElement('p'); t.style.margin = '0'; const b = document.createElement('b'); b.textContent = 'Почему подходит: '; t.appendChild(b); t.appendChild(document.createTextNode(why)); box.appendChild(t); }
+      top.insertAdjacentElement('afterend', box);
+    });
+  }
+  function teamsKick() {
+    if (down) return;
+    const k = matchKey(); if (!k) return;
+    remember(k.key, 'match', k.body, () => { const cur = matchKey(); if (cur && cur.key === k.key) teamsPaint(); });
+  }
+  const origRender2 = render;
+  render = function () {
+    const r = origRender2.apply(this, arguments);
+    try {
+      if (S.view === 'fgen' || S.view === 'ready' || (S.view === 'fproj' && S.fx.proj && S.fx.proj.tab === 'brief')) briefKick();
+      if (S.view === 'ready' || S.view === 'fproj') ctxPaint();
+      if (S.view === 'fproj' && S.request) { teamsKick(); teamsPaint(); }
+    } catch (e) {}
+    return r;
+  };
+
   /* ---------- 5. восстановление при загрузке: первая отрисовка сервер не ждёт ---------- */
   const calmInput = () => { const a = document.activeElement; return !(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')); };
   function boot() {
-    if (down) return;
+    if (down) { meDone(); return; }
     /* сначала me: его ответ ставит куку hvid, остальные запросы идут уже с ней */
     call('GET', 'me', undefined, 8000, true).then(me => {
+      meDone();
       ev('visit');
       if (resetAtLoad) reqDelete();
       if (!me || typeof me !== 'object') return;

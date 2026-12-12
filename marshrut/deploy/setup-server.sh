@@ -19,7 +19,7 @@ ENV_FILE=/etc/horda/env
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq nginx postgresql curl rsync xz-utils ca-certificates certbot python3-certbot-nginx sudo openssl >/dev/null
+apt-get install -y -qq nginx postgresql curl rsync xz-utils ca-certificates certbot python3-certbot-nginx sudo openssl ufw >/dev/null
 
 # Подкачка: сборке Next нужно около 2 ГБ памяти
 if [ "$(free -m | awk '/^Mem:/{print $2}')" -lt 3000 ] && ! swapon --show | grep -q /swapfile; then
@@ -77,53 +77,96 @@ Environment=PATH=/usr/local/bin:/usr/bin:/bin
 ExecStart=/opt/horda/marshrut/node_modules/.bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# Ограничение частоты для API: зона в http-контексте (conf.d подключается оттуда)
+# Ограничение частоты: зоны в http-контексте (conf.d подключается оттуда). Пишется заново при каждом запуске.
+# Зал на показе сидит за одним Wi-Fi, то есть за одним адресом: общий предел рассчитан на сотню человек с одного IP.
 cat > /etc/nginx/conf.d/horda-limits.conf <<'EOF'
-limit_req_zone $binary_remote_addr zone=hordaapi:1m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=hordaapi:2m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=hordamodel:2m rate=5r/s;
+limit_req_status 429;
+server_tokens off;
 EOF
 
-# Блок сайта пишется только один раз: при повторном запуске не стираем то, что дописал certbot
+# Общая часть сайта: пишется заново при каждом запуске, блок server её подключает.
+# Так правки маршрутов и пределов не стирают то, что certbot дописал в блок server.
+cat > /etc/nginx/snippets/horda-locations.conf <<'EOF'
+root /var/www/horda;
+client_max_body_size 256k;
+
+gzip on;
+gzip_min_length 1024;
+gzip_comp_level 5;
+gzip_types application/json text/css application/javascript image/svg+xml;
+
+add_header X-Content-Type-Options nosniff always;
+add_header X-Frame-Options SAMEORIGIN always;
+add_header Referrer-Policy same-origin always;
+
+proxy_http_version 1.1;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+
+# Вызовы модели: отдельный, более строгий предел
+location ~ ^/api/v12/(parse|brief|match)$ {
+    limit_req zone=hordamodel burst=40 nodelay;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_read_timeout 30s;
+}
+
+# Распознавание речи: запись до 8 МБ
+location = /api/v12/transcribe {
+    limit_req zone=hordamodel burst=20 nodelay;
+    client_max_body_size 10m;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_read_timeout 40s;
+}
+
+# Наружу отдаём только маршруты версии 12
+location /api/v12/ {
+    limit_req zone=hordaapi burst=200 nodelay;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_read_timeout 30s;
+}
+
+location / {
+    add_header Cache-Control "no-cache";
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy same-origin always;
+    try_files $uri /index.html;
+}
+EOF
+
+# Блок server пишется только один раз: при повторном запуске не стираем то, что дописал certbot
 if [ ! -f /etc/nginx/sites-available/horda ]; then
 cat > /etc/nginx/sites-available/horda <<EOF
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name ${DOMAIN:-_};
-
-    root /var/www/horda;
-    client_max_body_size 1m;
-
-    gzip on;
-    gzip_min_length 1024;
-    gzip_types application/json text/css application/javascript image/svg+xml;
-
-    # Наружу отдаём только маршруты версии 12
-    location /api/v12/ {
-        limit_req zone=hordaapi burst=40 nodelay;
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_read_timeout 30s;
-    }
-
-    location / {
-        add_header Cache-Control "no-cache";
-        try_files \$uri /index.html;
-    }
+    include snippets/horda-locations.conf;
 }
 EOF
 fi
 ln -sf /etc/nginx/sites-available/horda /etc/nginx/sites-enabled/horda
 rm -f /etc/nginx/sites-enabled/default
 nginx -t -q && systemctl reload nginx
+
+# Файрвол: снаружи только SSH и веб. Правило для SSH добавляется до включения.
+ufw allow 22/tcp >/dev/null
+ufw allow 80/tcp >/dev/null
+ufw allow 443/tcp >/dev/null
+ufw --force enable >/dev/null
+
 systemctl daemon-reload
 systemctl enable -q horda
 

@@ -36,6 +36,9 @@ export function snapshotColumns(snapshot: RequestSnapshot) {
   return { task: text(snapshot.task), contact: text(request.contact), industry: text(snapshot.industry), title: text(request.title) };
 }
 
+/** Сколько запросов хранится всего: 20 000 снимков по 200 КБ это не больше 4 ГБ */
+const MAX_REQUEST_ROWS = 20_000;
+
 const funnelFrom = (rows: { type: string; events: number; visitors: number }[], since: string | null): FunnelResponse => ({
   since: since ?? new Date().toISOString(),
   steps: V12_FUNNEL_STEPS.map((type) => {
@@ -74,6 +77,7 @@ export function createMemoryStore(now: () => number = Date.now): V12Store {
       return row ? { snapshot: structuredClone(row.snapshot), at: row.at } : null;
     },
     async putRequest(visitorId, snapshot) {
+      if (!data.requests.has(visitorId) && data.requests.size >= MAX_REQUEST_ROWS) return;
       data.requests.set(visitorId, { snapshot: structuredClone(snapshot), at: new Date(now()).toISOString(), ...snapshotColumns(snapshot) });
     },
     async deleteRequest(visitorId) {
@@ -179,13 +183,18 @@ export function createPgStore(pool: Pool): V12Store {
     },
     async putRequest(visitorId, snapshot) {
       const columns = snapshotColumns(snapshot);
-      await pool.query(
+      // Потолок числа запросов: без него поток запросов без куки забивает диск снимками.
+      // Свой запрос обновить можно всегда, новый появляется только пока есть место.
+      const result = await pool.query(
         `INSERT INTO v12_requests (visitor_id, snapshot, task, contact, industry, title, updated_at)
-         VALUES ($1, $2::jsonb, $3, $4, $5, $6, now())
+         SELECT $1, $2::jsonb, $3, $4, $5, $6, now()
+         WHERE EXISTS (SELECT 1 FROM v12_requests WHERE visitor_id = $1)
+            OR (SELECT count(*) FROM v12_requests) < $7
          ON CONFLICT (visitor_id) DO UPDATE SET snapshot = EXCLUDED.snapshot, task = EXCLUDED.task, contact = EXCLUDED.contact,
            industry = EXCLUDED.industry, title = EXCLUDED.title, updated_at = now()`,
-        [visitorId, JSON.stringify(snapshot), columns.task, columns.contact, columns.industry, columns.title],
+        [visitorId, JSON.stringify(snapshot), columns.task, columns.contact, columns.industry, columns.title, MAX_REQUEST_ROWS],
       );
+      if (result.rowCount === 0) console.warn('[v12] хранилище запросов заполнено, новый запрос не сохранён');
     },
     async deleteRequest(visitorId) {
       await pool.query('DELETE FROM v12_requests WHERE visitor_id = $1', [visitorId]);
