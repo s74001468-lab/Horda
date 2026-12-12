@@ -67,6 +67,8 @@ cat > /etc/systemd/system/horda.service <<'EOF'
 [Unit]
 Description=Horda: сервер версии 12 (Next.js)
 After=network.target postgresql.service
+Wants=postgresql.service
+StartLimitIntervalSec=0
 
 [Service]
 User=horda
@@ -89,7 +91,7 @@ EOF
 # Зал на показе сидит за одним Wi-Fi, то есть за одним адресом: общий предел рассчитан на сотню человек с одного IP.
 cat > /etc/nginx/conf.d/horda-limits.conf <<'EOF'
 limit_req_zone $binary_remote_addr zone=hordaapi:2m rate=30r/s;
-limit_req_zone $binary_remote_addr zone=hordamodel:2m rate=5r/s;
+limit_req_zone $binary_remote_addr zone=hordamodel:2m rate=10r/s;
 limit_req_status 429;
 server_tokens off;
 EOF
@@ -102,7 +104,6 @@ client_max_body_size 256k;
 
 gzip on;
 gzip_min_length 1024;
-gzip_comp_level 5;
 gzip_types application/json text/css application/javascript image/svg+xml;
 
 add_header X-Content-Type-Options nosniff always;
@@ -117,7 +118,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 # Вызовы модели: отдельный, более строгий предел
 location ~ ^/api/v12/(parse|brief|match)$ {
-    limit_req zone=hordamodel burst=40 nodelay;
+    limit_req zone=hordamodel burst=100 nodelay;
     proxy_pass http://127.0.0.1:3000;
     proxy_read_timeout 30s;
 }
@@ -138,6 +139,8 @@ location /api/v12/ {
 }
 
 location / {
+    # Страница лежит рядом уже сжатой (index.html.gz из deploy.sh): nginx не сжимает её на каждый запрос
+    gzip_static on;
     add_header Cache-Control "no-cache";
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
@@ -160,6 +163,11 @@ fi
 ln -sf /etc/nginx/sites-available/horda /etc/nginx/sites-enabled/horda
 rm -f /etc/nginx/sites-enabled/default
 nginx -t -q && systemctl reload nginx
+
+# Журнал службы не растёт без предела
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\n' > /etc/systemd/journald.conf.d/horda.conf
+systemctl restart systemd-journald
 
 # Файрвол: снаружи только SSH и веб. Правило для SSH добавляется до включения.
 ufw allow 22/tcp >/dev/null

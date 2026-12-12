@@ -63,7 +63,7 @@ function gRow(p, i) { const r = S.request, P = gProj(), of = gOffer(p, r, i), m 
         : `<div class="grw-pj grw-pj0"><p class="grw-pk">Похожий проект</p><p class="grw-pc">Проектов по этой задаче в базе пока нет</p></div>`}
     </div>
     ${gStages(m, 'grw-stg')}
-    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. В прототипе контакт никуда не уходит.</span></div>` : ''}
+    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Сейчас контакт никуда не уходит.</span></div>` : ''}
     <div class="grw-a"><span class="fdemo">демо</span><span class="sp"></span>
       <button class="btn fbtn fbtn-q" data-a="gOpen" data-id="${p.id}" aria-describedby="rw-${p.id}">Подробнее</button>
       ${chosen ? `<button class="btn fbtn fbtn-q" data-a="gSwap" data-id="${p.id}">Сменить команду</button>`
@@ -82,7 +82,7 @@ V.fproj = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
   ${P.tab === 'offers' ? `<div class="fof-head"><h1>${gCount(n)} под вашу задачу</h1>
       <p>Все прошли отбор и прочитали бриф. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
     <div class="frws grws">${list.map(gRow).join('')}</div>
-    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии ответы приходят за несколько дней, здесь показаны сразу. Совпадение с брифом прототип считает по задаче, подтверждённым проектам, отрасли и программам.</p>
+    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии ответы приходят за несколько дней, здесь показаны сразу. Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
     <p class="fof-foot"><button class="link" data-a="asPerformer">Как ваш бриф видят исполнители</button><button class="link freset" data-a="resetRequest">Начать заново</button></p>`
   : `<h1 class="sr">Бриф</h1><div class="fbr-cards fbr-one">${fxCards(true)}</div><p class="fnote">Правки сохраняются в этом браузере вместе с запросом. <button class="link" data-a="resetRequest">Начать заново</button></p>`}
   </div></div>${gDlg()}${fxModal()}`; };
@@ -124,7 +124,7 @@ V.fco = () => { const r = S.request, P = gProj(), p = r && perf[P.co];
     <p class="gco-res gstg-${probe[0]}">Итог пробы: ${esc(low(probe[1].replace(/^Проба: /, '')))}</p></section>
   <section class="gco-pr" aria-labelledby="gco-pr-h"><div class="gco-sh"><h2 id="gco-pr-h">Проекты команды</h2><span>${pr.length} ${plural(pr.length, 'проект', 'проекта', 'проектов')}</span></div>
     ${pr.length ? `<ul class="gpts">${pr.map(c => gTile(c, r)).join('')}</ul>` : '<p class="gco-none">Проектов в базе пока нет.</p>'}
-    <p class="fnote">Команда и проекты демонстрационные: цифры взяты из базы прототипа, ссылок на заказчиков нет.</p></section>
+    <p class="fnote">Команда и проекты демонстрационные: цифры взяты из демонстрационной базы, ссылок на заказчиков нет.</p></section>
   </div>
   <div class="gdock" role="region" aria-label="Запрос цены"><div class="gdock-in">${gMark(p, 40)}
     <p class="gdock-t"><b>${esc(nm.short)}</b><span>${chosen ? 'Цена запрошена, ждите ответа в течение рабочего дня' : other ? `Цена уже запрошена у команды ${esc(gName(other).short)}` : `Ориентир цены <span class="nw">${of.price}</span>`}</span></p>

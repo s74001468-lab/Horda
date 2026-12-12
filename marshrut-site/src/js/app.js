@@ -16,7 +16,7 @@ function afterScan() {
   S.scanT = null; S.scanned = true;
   if (!S.task) { const r = parsePhrase(S.form.words);
     if (r.score >= 1) { S.task = r.id; S.guessed = true; }
-    else { S.note = 'Не узнали задачу в описании. В настоящем сервисе текст разбирает языковая модель, в прототипе выберите, что ближе всего.'; S.painPick = null; return swap('pain'); } }
+    else { S.note = 'Не узнали задачу в описании. Дальше текст будет разбирать языковая модель, пока выберите, что ближе всего.'; S.painPick = null; return swap('pain'); } }
   if (S.seen) { S.picks = null; fixPicks(); return swap('ready'); }
   swap('loss');
 }
@@ -136,7 +136,7 @@ const F = {
     a.cases.forEach((c, i) => { if (!c.what.trim()) e['c' + i] = 'Опишите внедрение: что сделали и что изменилось.'; else if (!/\d/.test(c.what)) e['c' + i] = 'Добавьте цифру: что было и что стало.'; });
     if (!a.person.trim()) e.person = 'Назовите человека, который будет вести переписку с заказчиками.';
     if (!a.deputy.trim()) e.deputy = 'Назовите заместителя: заказчик не должен остаться без ответа.';
-    if (!a.consent) e.consent = 'Отметьте согласие на запись. Разговор без записи в прототипе не показан.';
+    if (!a.consent) e.consent = 'Отметьте согласие на запись. Разговор без записи здесь не показан.';
     const first = Object.keys(e)[0]; s.appErrs = first ? e : null;
     if (first) { render(); const el = document.querySelector(first === 'tasks' ? '[data-a="s1Task"]' : '#s1-' + first); if (el) el.focus(); return; }
     s.st[0] = 'done'; s.st[1] = 'doing'; s.st[2] = 'doing';
@@ -204,10 +204,10 @@ function renderNav() {
   bar.hidden = !focus; if (focus) { bar.firstElementChild.style.width = FOCUS[S.view] + '%'; bar.setAttribute('aria-valuenow', FOCUS[S.view]); }
   document.getElementById('foot').hidden = focus;
   if (focus) top.innerHTML = `<div class="top-in">${S.view === 'sent' ? '<span></span>' : `<button class="round" data-a="back" aria-label="Назад">${ICON.left}</button>`}${brand}<button class="round" data-a="home" aria-label="Закрыть и вернуться на главную">${ICON.close}</button></div>`;
-  else if (S.role === 'performer') top.innerHTML = `<div class="top-in">${brand}<span class="proto-word hide-m">прототип</span><span class="sp"></span><button class="tlink hide-m" data-a="role" data-r="customer">Заказчикам</button>`
+  else if (S.role === 'performer') top.innerHTML = `<div class="top-in">${brand}<span class="sp"></span><button class="tlink hide-m" data-a="role" data-r="customer">Заказчикам</button>`
     + (S.sel ? (S.me ? `<button class="tlink hide-m" data-a="pInbox">Входящие</button>` : '') + `<button class="btn sm primary" data-a="pSel">Мой отбор</button>` : S.me ? `<button class="btn sm primary" data-a="pInbox">Входящие</button>` : `<button class="btn sm primary" data-a="pSel">Подать заявку</button>`) + `</div>`;
   else { const n = S.request ? Object.keys(S.request.offers).length : 0;
-    top.innerHTML = `<div class="top-in">${brand}<span class="proto-word hide-m">прототип</span><span class="sp"></span><button class="tlink hide-m" data-a="sec" data-id="how">Как это работает</button><button class="tlink${S.request ? ' hide-m' : ''}" data-a="role" data-r="performer">Исполнителям</button>`
+    top.innerHTML = `<div class="top-in">${brand}<span class="sp"></span><button class="tlink hide-m" data-a="sec" data-id="how">Как это работает</button><button class="tlink${S.request ? ' hide-m' : ''}" data-a="role" data-r="performer">Исполнителям</button>`
     + (S.request ? `<button class="btn sm primary" data-a="myRequest" aria-label="Мой запрос${n ? ', ответов: ' + n : ', ждём ответа'}">Мой запрос${n ? `<span class="count">${n}</span>` : ''}</button>` : '') + `</div>`; }
 }
 function focusKey(el) {

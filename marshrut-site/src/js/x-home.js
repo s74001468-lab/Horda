@@ -577,7 +577,7 @@ const xNav0 = renderNav;
 renderNav = function () {
   xNav0(); xFoot(); if (S.role !== 'customer' || isFocus()) return;
   const top = document.getElementById('top'), n = favCount(), sv = xSaved(), r = S.request, rn = r && r.offers ? Object.keys(r.offers).length : 0, cur = S.view === 'cases';
-  top.classList.add('xtop'); top.innerHTML = `<div class="top-in xnav"><button class="brand" data-a="home" aria-label="Хорда, на главную">${LOGO}Хорда</button><span class="proto-word hide-m">прототип</span><span class="sp"></span>
+  top.classList.add('xtop'); top.innerHTML = `<div class="top-in xnav"><button class="brand" data-a="home" aria-label="Хорда, на главную">${LOGO}Хорда</button><span class="sp"></span>
     <button class="tlink${cur && !S.xfav ? ' on' : ''}" data-a="casesFor"${cur && !S.xfav ? ' aria-current="page"' : ''}>Кейсы</button><button class="tlink hide-m" data-a="sec" data-id="how">Как это работает</button><button class="tlink xnav-p${sv ? ' hide-m' : ''}" data-a="role" data-r="performer">Исполнителям</button>
     ${n ? `<button class="xnav-fav${cur && S.xfav ? ' on' : ''}" data-a="xfavs" aria-label="Избранное, сохранено: ${n}">${XHEART}<span class="hide-s">Избранное ·</span> ${n}</button>` : ''}
     ${sv ? `<button class="btn sm primary xnav-req" data-a="myRequest" aria-label="Мой запрос${rn ? ', ответов: ' + rn : ''}">Мой запрос${rn ? `<span class="count">${rn}</span>` : ''}</button>` : ''}</div>`;
@@ -589,7 +589,7 @@ function xFoot() {
     <div class="xft-b"><p class="xft-brand">${LOGO}<b>Хорда</b></p><p>Напрямую от задачи к исполнителю.</p></div>
     <nav class="xft-c" aria-label="Бизнесу"><h2>Бизнесу</h2><button type="button" data-a="casesFor">Кейсы</button><button type="button" data-a="xknow">Описать задачу</button><button type="button" data-a="xeng">Разбор с инженером</button></nav>
     <nav class="xft-c" aria-label="Исполнителям"><h2>Исполнителям</h2><button type="button" data-a="role" data-r="performer">Пройти отбор</button><button type="button" data-a="xbriefEx">Пример брифа</button></nav>
-    <p class="xft-n">Прототип для хакатона, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные, нейросеть пока не подключена.</p>
+    <p class="xft-n">Хорда, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные, нейросеть пока не подключена.</p>
   </div>`;
 }
 

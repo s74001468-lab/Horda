@@ -65,7 +65,7 @@ function decisionCard(d) { const s = S.sel;
     <p>Причина: ${esc(d.why.join('; '))}.</p>
     <p class="small">Вернуться можно с ${fmtDate(plusMonths(3))}. Отказ виден только вам и оценщикам.</p>
     ${s.detail ? `<div class="stack-s"><p class="q">Подробный разбор</p>${s.talk && s.talk.sc ? sheetRows(s.talk) : ''}${s.sampleRes && s.sampleRes.shown && s.sampleRes.peer < 3 ? `<p class="small">Схема решения: ${s.sampleRes.words} слов. Коллеге не хватило порядка работы и того, кто проверяет ответы системы.</p>` : ''}${s.st[1] === 'fail' ? `<p class="small">Ответы заказчиков дословно не показываем. Спорный ответ оператор перепроверяет звонком в компанию до решения.</p>` : ''}${s.talk && s.talk.noshow ? `<p class="small">Перенос с предупреждением на оценку не влияет. Неявка без предупреждения закрывает вход.</p>` : ''}</div>` : ''}
-    ${s.appeal ? `<p class="note" role="status">Запрос ушёл оператору реестра: он перепроверит решение. В прототипе на этом всё.</p>` : ''}
+    ${s.appeal ? `<p class="note" role="status">Запрос ушёл оператору реестра: он перепроверит решение. Для показа на этом всё.</p>` : ''}
     ${s.detail && s.appeal ? '' : `<div class="actions">${s.detail ? '' : `<button class="btn" data-a="selDetail">Запросить подробный разбор</button>`}${s.appeal ? '' : `<button class="btn" data-a="selAppeal">Оспорить решение</button>`}</div>`}</div>`; }
 
 /* FE9: шаги отбора строками: открытый раскрыт, закрытый тонкий с замком, пройденный с галочкой и итогом */
@@ -90,7 +90,7 @@ V.pSel = () => { const s = S.sel, d = selDecision();
     <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Плата берётся за открытый контакт, сумма пока не утверждена</span></li></ul></div>
     <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
   </div>
-  <div class="proto"><b>Только в прототипе</b><span>Отбор хранится в памяти страницы: после обновления он начнётся заново.</span><div class="actions"><button class="btn quiet" data-a="selReset">Начать отбор заново</button></div></div>`; };
+  <div class="proto"><b>Для показа</b><span>Отбор хранится в памяти страницы: после обновления он начнётся заново.</span><div class="actions"><button class="btn quiet" data-a="selReset">Начать отбор заново</button></div></div>`; };
 
 V.pS1 = () => { const s = S.sel, a = s.app, e = s.appErrs;
   if (s.st[0] === 'done') return `${backBtn()}${selBar(0)}
@@ -134,7 +134,7 @@ V.pS2 = () => { const s = S.sel, d = selDecision(), stop = !!d && !d.ok, open = 
       <button class="btn ${r.sent ? '' : 'primary'}" data-a="refCopy" data-i="${n}">${r.sent ? 'Скопировать ещё раз' : 'Скопировать текст'}</button>${r.sent ? `<p class="small" role="status">Текст скопирован. Ждём ответа заказчика.</p>` : ''}`}
   </div>`; }).join('')}</div>
   <p class="small">Полные ответы заказчика вы не видите: видно, подтверждён ли проект, и слова, которые пойдут в вашу карточку.</p>
-  ${!stop && (open.length || chk.length) ? `<div class="proto"><b>Только в прототипе</b><span>Настоящий заказчик открывает форму по ссылке. Здесь можно ответить за него или перемотать ожидание.</span><div class="actions">${s.refs.map((r, n) => r.ans ? '' : `<button class="btn quiet" data-a="refOpen" data-i="${n}">Ответить за заказчика внедрения ${r.i + 1}</button>`).join('')}${open.length ? `<button class="btn quiet" data-a="s2Sim">Перемотать: заказчики подтвердили</button>` : ''}${chk.map(x => `<button class="btn quiet" data-a="refCheck" data-i="${x[1]}" data-id="yes">Оператор выяснил: проект был</button><button class="btn quiet" data-a="refCheck" data-i="${x[1]}" data-id="no">Оператор выяснил: проекта не было</button>`).join('')}</div></div>`
+  ${!stop && (open.length || chk.length) ? `<div class="proto"><b>Для показа</b><span>Настоящий заказчик открывает форму по ссылке. Здесь можно ответить за него или перемотать ожидание.</span><div class="actions">${s.refs.map((r, n) => r.ans ? '' : `<button class="btn quiet" data-a="refOpen" data-i="${n}">Ответить за заказчика внедрения ${r.i + 1}</button>`).join('')}${open.length ? `<button class="btn quiet" data-a="s2Sim">Перемотать: заказчики подтвердили</button>` : ''}${chk.map(x => `<button class="btn quiet" data-a="refCheck" data-i="${x[1]}" data-id="yes">Оператор выяснил: проект был</button><button class="btn quiet" data-a="refCheck" data-i="${x[1]}" data-id="no">Оператор выяснил: проекта не было</button>`).join('')}</div></div>`
     : `<div class="actions"><button class="btn primary" data-a="selHub">${stop ? 'К решению' : 'К этапам отбора'}</button></div>`}`; };
 V.pS2f = () => { const s = S.sel, r = s.refs[s.refOpen], d = s.refDraft, no = d.q1 === 1;
   return `${backBtn()}
@@ -166,18 +166,18 @@ V.pS3 = () => { const s = S.sel, x = s.sample, t = sols[sampleTask()], r = s.sam
   if (r && !r.shown) return `${head}
   <div class="ok">Проба отправлена</div>
   <p class="lead">ИИ подсвечивает термины и сравнивает цену с диапазоном, коллега из реестра читает схему решения без вашего имени и без цены. Обычно это один рабочий день.</p>
-  <div class="proto"><b>Только в прототипе</b><div class="actions"><button class="btn quiet" data-a="s3Sim">Перемотать: проба проверена</button><button class="btn quiet" data-a="selHub">К этапам отбора</button></div></div>`;
+  <div class="proto"><b>Для показа</b><div class="actions"><button class="btn quiet" data-a="s3Sim">Перемотать: проба проверена</button><button class="btn quiet" data-a="selHub">К этапам отбора</button></div></div>`;
   if (r) return `${head}
   <div class="${r.peer >= 3 ? 'ok' : 'note'}">${r.peer >= 3 ? 'Проба пройдена' : 'Проба не пройдена: схема решения получила ' + r.peer + ' из 4 при проходном балле 3'}</div>
   <div class="grid g2">
-  <div class="card"><h2>Подсказки ИИ для оценщика</h2><p class="small">На решение они сами не влияют. В прототипе их считают простые правила, в сервисе это делает модель.</p>
-    <div class="kv"><span>Цена</span><span>${rub(r.price)}, ${r.corridor} цен каталога для этого типа задач (${range(t.price.min, t.price.max)}, в прототипе задан вручную)</span></div>
+  <div class="card"><h2>Подсказки ИИ для оценщика</h2><p class="small">На решение они сами не влияют. Сейчас их считают простые правила, дальше это будет делать модель.</p>
+    <div class="kv"><span>Цена</span><span>${rub(r.price)}, ${r.corridor} цен каталога для этого типа задач (${range(t.price.min, t.price.max)}, сейчас задан вручную)</span></div>
     <div class="kv"><span>Цель</span><span>${r.digit ? 'названа цифрой' : 'цифры нет: заказчик не сможет проверить результат'}</span></div>
     <div class="kv"><span>Вопросы заказчику</span><span>${r.q}</span></div>
     <div class="kv"><span>Термины без перевода</span><span>${r.jar.length ? esc(r.jar.join(', ')) + ': директор их не поймёт' : 'не найдены'}</span></div>
     <div class="kv"><span>Невозможная часть просьбы</span><span>${r.imp ? 'названа' : 'не названа: директор поймёт ответ как согласие на всё'}</span></div></div>
   <div class="card"><h2>Оценка коллеги</h2><p class="big"><span class="nw">${r.peer} из 4</span></p><p class="small">${r.peer >= 4 ? 'Порядок работы понятен, названо, кто и как проверяет ответы системы.' : r.peer === 3 ? 'Схема рабочая. До четвёрки не хватило подробностей о проверке ответов системы.' : 'Схема слишком короткая: ' + r.words + ' слов. Непонятен порядок работы и кто проверяет ответы системы.'}</p>
-    <p class="small">Коллега видел только схему: без вашего имени и без цены. В прототипе балл считается по длине и содержанию схемы, в настоящем отборе его ставит человек.</p></div></div>
+    <p class="small">Коллега видел только схему: без вашего имени и без цены. Сейчас балл считается по длине и содержанию схемы, в отборе его будет ставить человек.</p></div></div>
   ${r.peer >= 3 ? `<div class="actions">${S.sel.st[3] === 'doing' ? `<button class="btn primary" data-a="selOpen" data-i="3">Дальше: записаться на разговор</button>` : ''}<button class="btn" data-a="selHub">К этапам отбора</button></div>`
     : `<div class="actions"><button class="btn primary" data-a="selHub">К решению</button></div>`}`;
   return `${head}
@@ -215,6 +215,6 @@ V.pS4 = () => { const s = S.sel, t = s.talk, sum = t && t.sc ? t.sc.reduce((a, b
   <h1>Этап 4. Разговор на 20 минут</h1>
   <p class="lead">По видео, по одному сценарию для всех. Приходит тот, кто будет вести переписку с заказчиками${s.app.person ? ': ' + esc(s.app.person) : ''}.</p>
   ${s.slot ? `<div class="ok">Вы записаны: ${esc(s.slot)}</div>${s.moved ? `<p class="small">Перенос уже использован.</p>` : `<button class="link" data-a="s4Move">Перенести. Один перенос с предупреждением на оценку не влияет</button>`}
-    <div class="proto"><b>Только в прототипе</b><span>Настоящий разговор здесь не проводится. Выберите, как он прошёл, и увидите лист оценщиков и решение.</span><div class="actions">${Object.keys(TALK).map(k => `<button class="btn quiet" data-a="s4Talk" data-id="${k}">${TALK[k].l}</button>`).join('')}</div></div>`
+    <div class="proto"><b>Для показа</b><span>Настоящий разговор здесь не проводится. Выберите, как он прошёл, и увидите лист оценщиков и решение.</span><div class="actions">${Object.keys(TALK).map(k => `<button class="btn quiet" data-a="s4Talk" data-id="${k}">${TALK[k].l}</button>`).join('')}</div></div>`
     : `<div class="stack-s" role="group" aria-label="Время разговора"><p class="q">Выберите время</p>${slots().map((l, i) => `<button class="opt" data-a="s4Slot" data-i="${i}">${l}</button>`).join('')}</div>`}
   <div class="grid g2">${plan}${how}</div>`; };

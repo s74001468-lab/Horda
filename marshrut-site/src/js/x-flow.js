@@ -90,7 +90,7 @@ renderNav = (orig => function () {
   document.getElementById('foot').hidden = true;
   const hideBack = S.view === 'scan' || S.view === 'fgen';
   top.innerHTML = `<div class="top-in ftop-in">${hideBack ? '<span></span>' : `<button class="fround" data-a="back" aria-label="Назад">${ICON.left}</button>`}
-    <button class="fbrand" data-a="home" aria-label="Хорда, прототип. На главную">${LOGO}<span>Хорда</span><em>прототип</em></button>
+    <button class="fbrand" data-a="home" aria-label="Хорда. На главную">${LOGO}<span>Хорда</span></button>
     <button class="fround" data-a="home" aria-label="Закрыть и вернуться на главную">${ICON.close}</button></div>`;
 })(renderNav);
 render = (orig => function (top) {
@@ -263,7 +263,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
   <section class="feng-form" id="eng-form" aria-labelledby="eg-4">
     ${e.done ? `<div class="fdone" role="status"><span class="fdone-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}.</h2>
       <p>Мы получили заявку. Менеджер позвонит вам в ближайший рабочий день и договорится о встрече с инженером.</p>
-      <p class="fnote">Это прототип сервиса для хакатона. Заявка никуда не отправляется, данные не сохраняются.</p>
+      <p class="fnote">Сейчас заявка никуда не отправляется, данные не сохраняются.</p>
       <div class="facts facts-l"><button class="btn fbtn fbtn-q" data-a="n3cases">Пока посмотреть проекты отрасли</button></div></div>`
     : `<div class="feng-side"><h2 id="eg-4">Оставьте контакты, мы перезвоним</h2>
       <p class="feng-pay">Разбор платный. Менеджер назовёт стоимость при первом звонке, до встречи с инженером. Заявка ни к чему не обязывает.</p></div>
@@ -274,7 +274,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
       <div class="ff"><label for="eng-phone">Телефон</label><input id="eng-phone" type="tel" data-bind="eng.phone" value="${esc(e.phone)}" placeholder="+7" autocomplete="tel" inputmode="tel"${e.err === 'phone' ? ' aria-invalid="true" aria-describedby="eng-err"' : ''}></div>
       ${e.err ? `<p class="err ferr" id="eng-err" role="alert">${e.err === 'name' ? 'Напишите, как к вам обращаться.' : 'Напишите телефон с кодом, например +7 900 000-00-00.'}</p>` : ''}
       <div class="facts facts-l"><button class="btn primary fbtn" type="submit">Запросить звонок${FX_ARR}</button></div>
-      <p class="fnote">Это прототип: заявка никуда не отправляется.</p>
+      <p class="fnote">Сейчас заявка никуда не отправляется.</p>
     </form>`}
   </section></div>`; };
 A.engForm = () => { const el = document.getElementById('eng-form'); if (el) el.scrollIntoView({behavior:calm ? 'auto' : 'smooth', block:'start'}); setTimeout(() => focusId('eng-company'), calm ? 0 : 450); };
@@ -374,7 +374,7 @@ V.scan = () => { const w = S.form.words.trim(), cut = w.length > 260 ? w.slice(0
   <span class="fspin" aria-hidden="true"></span>
   <h1 id="scan-text" aria-live="polite">${S.task && !w ? 'Смотрим, кто уже решал похожее' : 'Читаем ваше описание'}</h1>
   ${w ? `<blockquote class="fquote">${hlText(cut, textHits(w).flatMap(h => h.words), 'по этому слову сервис узнал задачу')}</blockquote>` : ''}
-  <p class="fnote">В прототипе текст разбирают правила по ключевым словам. В рабочей версии это делает языковая модель.</p></div>`; };
+  <p class="fnote">Сейчас текст разбирают правила по ключевым словам. Дальше это будет делать языковая модель.</p></div>`; };
 function startScan() {
   go('scan');
   const hit = textHits(S.form.words), w = S.form.words.trim();
@@ -767,7 +767,7 @@ V.fcode = () => { const c = S.fx.code, ph = c.mode === 'phone', who = ph ? c.pho
     <div class="fdig" role="group" aria-label="Код из 4 цифр">${[0, 1, 2, 3].map(i => `<input id="fd-${i}" class="fd" type="text" inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" value="${esc(c.d[i])}" aria-label="Цифра ${i + 1}"${c.err ? ' aria-invalid="true"' : ''}>`).join('')}</div>
     ${c.err ? `<p class="err ferr" id="cd-err" role="alert">${esc(c.err)}</p>` : ''}
     <p class="ftimer" id="fcode-t">${fxTimerHtml()}</p>
-    <div class="fproto"><span>В прототипе код не отправляется. Введите любые 4 цифры или нажмите на код:</span> <button type="button" class="fcode-h" data-a="fxFillCode" aria-label="Подставить код ${c.hint.split('').join(' ')}">${esc(c.hint)}</button></div>
+    <div class="fproto"><span>Для показа код не отправляется. Введите любые 4 цифры или нажмите на код:</span> <button type="button" class="fcode-h" data-a="fxFillCode" aria-label="Подставить код ${c.hint.split('').join(' ')}">${esc(c.hint)}</button></div>
     <div class="facts facts-l"><button class="btn primary fbtn" type="submit" id="fcode-ok">Подтвердить${FX_ARR}</button></div>
   </form></div>`; };
 const fxLeftSec = () => Math.max(0, 59 - Math.floor((Date.now() - S.fx.code.at) / 1000));
@@ -792,7 +792,7 @@ document.addEventListener('input', e => { const el = e.target; if (el.id !== 'fc
 
 /* ---------- запрос и подбор исполнителей ---------- */
 function defaultPicks() { const all = market().filter(p => p.id !== S.avoid && p.clean !== false), own = all.filter(p => casesOf(S.task, p.id).length); return [...own, ...all.filter(p => !own.includes(p))].slice(0, MAXP).map(p => p.id); }
-/* совпадение с брифом по правилам прототипа: задача, подтверждённые проекты, отрасль, программы */
+/* совпадение с брифом по текущим правилам: задача, подтверждённые проекты, отрасль, программы */
 function fxMatchRaw(p, r) { const cs = casesOf(r.task, p.id), conf = cs.filter(c => c.outcome !== 'missed').length, sys = p.stack.filter(x => (r.systems || []).includes(x)).length;
   return (p.solutions.includes(r.task) ? 40 : 0) + Math.min(conf, 3) * 9 + (r.industry && p.industries.includes(r.industry) ? 16 : 0) + Math.min(sys, 3) * 5 + Math.min(p.years || 0, 8) * 0.5; }
 function fxMatchAll(r) { const list = r.to.map(id => ({id, m:Math.min(96, Math.round(fxMatchRaw(perf[id], r)))})).sort((a, b) => b.m - a.m);

@@ -11,6 +11,13 @@ SSH="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new ${KEY:+-i $KEY}"
 
 echo "1/5 Собираю сайт версии 12"
 (cd "$ROOT/marshrut-site" && python3 build.py >/dev/null && cp dist/index.html index.html)
+# Исходники сайта правит ещё один человек: не выкладываем сборку с ошибкой в скрипте или без подключения к серверу
+node -e '
+const h = require("fs").readFileSync(process.argv[1], "utf8");
+const js = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).sort((x, y) => y.length - x.length)[0] || "";
+try { new Function(js); } catch (e) { console.error("Ошибка в скрипте сайта: " + e.message); process.exit(1); }
+if (!js.includes("/api/v12")) { console.error("В сборке нет подключения к серверу (x-z-api.js)"); process.exit(1); }
+' "$ROOT/marshrut-site/dist/index.html"
 
 echo "2/5 Копирую код сервера"
 rsync -az --delete -e "$SSH" \
@@ -24,9 +31,12 @@ $SSH "$HOST" 'chown -R horda:horda /opt/horda && cd /opt/horda/marshrut \
   || { tail -30 /tmp/horda-build.log; exit 1; }'
 
 echo "4/5 Кладу сайт и перезапускаю сервер"
-# права задаём явно: с мака файл приходит закрытым для чтения, и nginx отвечает 403
-rsync -az --chmod=F644 --chown=root:root -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
-$SSH "$HOST" 'systemctl restart horda
+rsync -az -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
+# права задаём на сервере: с мака файл приходит закрытым для чтения, и nginx отвечает 403.
+# Рядом кладём сжатую копию: nginx отдаёт её через gzip_static и не сжимает страницу на каждый запрос.
+$SSH "$HOST" 'chown root:root /var/www/horda/index.html && chmod 644 /var/www/horda/index.html
+  gzip -9 -k -f /var/www/horda/index.html && chmod 644 /var/www/horda/index.html.gz
+  systemctl restart horda
   for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/v12/health 2>/dev/null && { echo "сервер отвечает"; exit 0; }; sleep 1; done
   echo "Сервер не ответил за 30 секунд"; journalctl -u horda -n 30 --no-pager; exit 1'
 

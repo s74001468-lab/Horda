@@ -55,7 +55,7 @@ V.home = () => { const ex = calc('requests-assistant', 125000), s = sols['reques
       <div><p class="k">Внедрение может вернуть</p><p class="v">${range(ex.ret[0], ex.ret[1])} <small>в месяц</small></p></div>
       <hr>
       <div><p class="k">Окупится за</p><p class="v">${monthsText(ex.pay[0], ex.pay[1])}</p></div>
-      <p class="k">Работа стоит ${range(s.price.min, s.price.max)}. Цифры из демонстрационной базы прототипа.</p>
+      <p class="k">Работа стоит ${range(s.price.min, s.price.max)}. Цифры из демонстрационной базы.</p>
     </div>
   </div></section>
   <section class="sec tight"><div class="sec-in who2">

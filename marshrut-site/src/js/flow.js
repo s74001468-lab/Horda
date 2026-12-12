@@ -41,7 +41,7 @@ V.scan = () => { const cs = wallCases(), row = (list, cls) => `<div class="row-r
   return `
   <div class="scan-head"><span class="spin" aria-hidden="true"></span><h1 id="scan-text" aria-live="polite">${S.task ? 'Смотрим, кто уже решал похожее' : 'Читаем ваше описание'}</h1></div>
   <div class="rows" aria-hidden="true"><span class="beam"></span>${row(cs.slice(0, 11), '')}${row(cs.slice(11, 22), 'rev')}${row(cs.slice(22), 'slow')}</div>
-  <p class="scan-note">В настоящем сервисе описание разбирает языковая модель. В прототипе задача ищется по ключевым словам, проекты в рядах демонстрационные.</p>`; };
+  <p class="scan-note">Сейчас задача ищется по ключевым словам, дальше описание будет разбирать языковая модель. Проекты в рядах демонстрационные.</p>`; };
 
 V.loss = () => { const own = S.lossPick === 'own'; return `
   <div class="q-grid"><div class="q-main">
@@ -116,7 +116,7 @@ function forecast() { const s = sols[S.task], c = calc(S.task, S.loss);
       <hr>
       <p class="base">Рублей в прогнозе нет: вы не назвали потери, а выдумывать цифру за вас мы не станем.</p>
       ${S.edit === 'loss' ? '' : `<button class="btn sm" data-a="edit" data-k="loss" style="align-self:flex-start">Назвать потери и посчитать</button>`}`}
-    <p class="base">Цены и доли взяты из демонстрационной базы прототипа.</p></section>`; }
+    <p class="base">Цены и доли взяты из демонстрационной базы.</p></section>`; }
 V.ready = () => { const fs = briefFields(), n = fs.filter(f => f.v).length, all = market(), done = all.filter(p => casesOf(S.task, p.id).length), top = (done.length ? done : all).slice(0, 3), C = 138.23;
   const word = n <= 3 ? `Минимум есть, можно отправлять: ${n} из 8` : n < 8 ? `Бриф заполнен на ${n} из 8` : 'Бриф заполнен целиком';
   const hint = n <= 3 ? 'Заполните ещё пару полей, и исполнители точнее назовут цену.' : n < 8 ? 'Чем полнее бриф, тем точнее цена в ответе.' : 'Исполнителю не придётся ничего переспрашивать.';
@@ -168,7 +168,7 @@ V.contact = () => { const to = S.picks.map(id => perf[id]); return `
   <div class="q-grid"><div class="q-main">
     <h1>Куда исполнителям <mark>ответить</mark>?</h1>
     <p class="lead">Звонить не будут: исполнители отвечают письменно. Контакт увидит только тот, с кем вы сами решите им обменяться.</p>
-    ${S.request ? `<p class="note" style="margin-top:20px">У вас уже есть отправленный запрос. В прототипе хранится один: новый заменит прежний.</p>` : ''}
+    ${S.request ? `<p class="note" style="margin-top:20px">У вас уже есть отправленный запрос. Сейчас хранится один: новый заменит прежний.</p>` : ''}
     <form data-f="send" novalidate>
       <div class="q-body"><label class="sr" for="contact">Телефон или почта</label>
         <input id="contact" type="text" data-bind="form.contact" value="${esc(S.form.contact)}" placeholder="Телефон или почта" autocomplete="off"${S.formErr ? ' aria-invalid="true" aria-describedby="contact-err"' : ''}>
@@ -192,7 +192,7 @@ V.sent = () => { const r = S.request; return `
   </div>
   <aside class="tip"><p class="k">Бриф получили</p><h2>${['', 'Один исполнитель', 'Двое исполнителей', 'Трое исполнителей'][r.to.length]}</h2>
     <ul class="tip-list sent-list">${r.to.map(id => `<li>${ava(perf[id])}<div><b>${esc(perf[id].name)}</b><span>${KIND[perf[id].kind]}, ${esc(perf[id].city)}</span></div></li>`).join('')}</ul>
-    <p>Только в прототипе: чтобы не ждать два дня, посмотрите ответы сразу или ответьте сами за исполнителя.</p>
+    <p>Для показа: чтобы не ждать два дня, посмотрите ответы сразу или ответьте сами за исполнителя.</p>
     <div class="acts" style="display:flex;flex-direction:column;gap:8px"><button class="btn sm" data-a="simulate">Показать ответы исполнителей</button><button class="btn sm" data-a="asPerformer">Ответить самому за исполнителя</button></div>
   </aside></div>`; };
 
@@ -217,8 +217,8 @@ V.request = () => { const r = S.request, s = sols[r.task], anyOpen = Object.keys
       ${r.opened[id] ? `<div class="ok">Вы обменялись контактами. ${esc(p.name)}: +7 (000) 000-00-00, это демонстрационный номер. Исполнитель видит ваш контакт: ${esc(r.contact)}.</div>`
       : `<button class="btn primary" data-a="open" data-id="${id}">Обменяться контактами</button><p class="small">Ни к чему не обязывает. Исполнитель увидит ваш контакт, вы получите его телефон. Остальные ваш контакт не увидят.</p>`}
     </div>`; }).join('')}</div>
-  ${Object.keys(r.offers).length + Object.keys(r.declined).length < r.to.length ? `<div class="proto"><b>Только в прототипе</b><div class="actions"><button class="btn sm quiet" data-a="simulate">Показать ответы исполнителей</button><button class="btn sm quiet" data-a="asPerformer">Ответить самому за исполнителя</button></div></div>` : ''}
-  ${anyOpen && !r.later ? `<div class="proto"><b>Только в прототипе</b><span>Через месяц после запуска сервис сам спросит, что получилось.</span><div class="actions"><button class="btn sm quiet" data-a="later">Перемотать на месяц вперёд</button></div></div>` : ''}
+  ${Object.keys(r.offers).length + Object.keys(r.declined).length < r.to.length ? `<div class="proto"><b>Для показа</b><div class="actions"><button class="btn sm quiet" data-a="simulate">Показать ответы исполнителей</button><button class="btn sm quiet" data-a="asPerformer">Ответить самому за исполнителя</button></div></div>` : ''}
+  ${anyOpen && !r.later ? `<div class="proto"><b>Для показа</b><span>Через месяц после запуска сервис сам спросит, что получилось.</span><div class="actions"><button class="btn sm quiet" data-a="later">Перемотать на месяц вперёд</button></div></div>` : ''}
   ${r.later && !r.outcome ? `<div class="card"><h2>Прошёл месяц. ${esc(perf[r.outcomeFor].name)}: цель достигнута?</h2><p class="small">Ваш ответ попадёт в карточку исполнителя как подтверждённый результат. Так следующие заказчики видят факты вместо отзывов.</p>
     <div class="actions"><button class="btn" data-a="outcome" data-id="full">Да, достигнута</button><button class="btn" data-a="outcome" data-id="partial">Частично</button><button class="btn" data-a="outcome" data-id="missed">Нет</button></div></div>` : ''}
   ${r.outcome ? `<div class="ok">Спасибо. Результат записан: ${OUT[r.outcome]}. Он появится в карточке исполнителя.</div>

@@ -33,9 +33,9 @@ let PF_FEED_I = PF_SLOTS, PF_FEED_SLOT = 0;
 const PF_STEPS = [['Реестры', 'ИНН и три внедрения с цифрой, реестры проверяем сами.'], ['Слово заказчиков', 'Два ваших клиента отвечают на пять вопросов по ссылке.'],
   ['Проба', 'Письменный ответ на выдуманный бриф за 30 минут.'], ['Разговор', '20 минут по видео, сценарий один для всех.']];
 const PF_FAQ = [
-  ['Сколько стоит участие?', 'Отбор и профиль бесплатны. Платите за отклик, в прототипе 1 200 - 3 500 ₽, и за расширенный профиль, если он вам нужен.'],
+  ['Сколько стоит участие?', 'Отбор и профиль бесплатны. Платите за отклик, ориентир 1 200 - 3 500 ₽, и за расширенный профиль, если он вам нужен.'],
   ['С кем я буду соревноваться?', 'Не больше чем с тремя командами, прошедшими тот же отбор. Остальные этот бриф не видят.'],
-  ['Что если заказчик не ответит?', 'По правилу прототипа отклик без ответа за 7 дней не списывается. Окончательные условия назовём при запуске.'],
+  ['Что если заказчик не ответит?', 'По стартовому правилу отклик без ответа за 7 дней не списывается. Окончательные условия назовём при запуске.'],
   ['Сколько брифов сейчас на площадке?', 'Площадка запускается в Краснодарском крае, первые брифы придут с первыми заказчиками. Лента на этой странице пока показана как пример.'],
   ['Что если я не прошёл отбор?', 'Назовём причину. Подать заявку снова можно, когда появится подтверждённое внедрение.']];
 
@@ -109,7 +109,7 @@ V.pHome = () => {
     <h2 id="pf-money-h" class="p-h2">Подписка на биржу без заказов не нужна: платите за отклик</h2>
     <div class="pf-mgrid">
       <article class="pf-mc pf-mc-main">
-        <div class="pf-mc-h"><h3>Отклик на бриф</h3><span class="p-hyp">Цена прототипа, гипотеза</span></div>
+        <div class="pf-mc-h"><h3>Отклик на бриф</h3><span class="p-hyp">Стартовая цена, гипотеза</span></div>
         <p class="pf-mc-p">Платите только за брифы, на которые откликаетесь. Чем точнее совпадение с вашими проектами и отраслью, тем дешевле.</p>
         <p class="pf-price"><b>1 200 - 3 500 ₽</b><span>за отклик</span></p>
         <div class="pf-scale">
@@ -118,7 +118,7 @@ V.pHome = () => {
           <div class="pf-scale-ax" aria-hidden="true"><span>40%</span><span>70%</span><span>100%</span></div>
           <p class="pf-scale-r" id="pf-m-r" aria-live="polite">Отклик: <b id="pf-m-p">${pFmt(pfPrice(PF.match))} ₽</b></p>
         </div>
-        <p class="pf-rule">Если заказчик не ответил за 7 дней, отклик не списывается. Правило прототипа.</p>
+        <p class="pf-rule">Если заказчик не ответил за 7 дней, отклик не списывается. Стартовое правило.</p>
       </article>
       <article class="pf-mc pf-mc-sub">
         <div class="pf-mc-h"><h3>Расширенный профиль</h3></div>
@@ -139,7 +139,7 @@ V.pHome = () => {
         </div>
         <div class="pf-calc-r" aria-live="polite" id="pf-calc-r">${pfCalcHtml()}</div>
       </div>
-      <p class="pf-calc-n">Считаем по вашим цифрам и цене прототипа. Выигрыш мы не обещаем.</p>
+      <p class="pf-calc-n">Считаем по вашим цифрам и стартовой цене. Выигрыш мы не обещаем.</p>
     </div>
   </div></section>
 
@@ -285,7 +285,7 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
     ${e.done ? `<div class="pe-done" role="status"><span class="pe-done-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}. Заявка у нас</h2>
       <p>Менеджер позвонит в ближайший рабочий день и договорится о встрече с инженером.</p>
       <button class="pbtn pbtn-w" data-a="peCases">Посмотреть проекты отрасли${P_ARR}</button>
-      <p class="pe-proto">В прототипе заявка никуда не уходит, данные не сохраняются.</p></div>`
+      <p class="pe-proto">Сейчас заявка никуда не уходит, данные не сохраняются.</p></div>`
     : `<div class="pe-form-t"><h2 id="eg-4">Запишитесь на разбор</h2>
       <p>Разбор платный. Стоимость менеджер назовёт до встречи с инженером, заявка ни к чему не обязывает.</p></div>
     <form data-f="peEng" novalidate class="pe-card">
@@ -295,7 +295,7 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
       <div class="pe-ff"><label for="eng-phone">Телефон</label><input id="eng-phone" type="tel" data-bind="eng.phone" value="${esc(e.phone)}" placeholder="+7" autocomplete="tel" inputmode="tel" maxlength="20"${e.err === 'phone' ? ' aria-invalid="true" aria-describedby="eng-err"' : ''}></div>
       ${e.err ? `<p class="pe-err" id="eng-err" role="alert">${e.err === 'name' ? 'Напишите, как к вам обращаться' : 'Проверьте номер: после +7 нужно 10 цифр'}</p>` : ''}
       <button class="pbtn pbtn-d pe-send" type="submit">Отправить заявку${P_ARR}</button>
-      <p class="pe-proto">В прототипе заявка никуда не уходит, данные не сохраняются.</p>
+      <p class="pe-proto">Сейчас заявка никуда не уходит, данные не сохраняются.</p>
     </form>`}
   </div></section>
 
@@ -332,7 +332,7 @@ renderNav = (orig => function () {
   if (v === 'engineer') { top.classList.add('pe-top'); const f = document.getElementById('foot'); if (f) { if (typeof xFoot === 'function') xFoot(); f.hidden = false; } }
   if (v !== 'pHome') return;
   top.className = 'top pf-top' + (window.scrollY > pfSolidAt() ? ' pf-solid' : '');
-  top.innerHTML = `<div class="top-in pf-nav"><button class="brand" data-a="home" aria-label="Хорда, исполнителям, наверх">${LOGO}Хорда</button><span class="proto-word pf-proto">прототип</span><span class="sp"></span>
+  top.innerHTML = `<div class="top-in pf-nav"><button class="brand" data-a="home" aria-label="Хорда, исполнителям, наверх">${LOGO}Хорда</button><span class="sp"></span>
     ${S.me ? `<button class="tlink hide-m" data-a="pInbox">Входящие</button>` : ''}<button class="tlink pf-biz" data-a="role" data-r="customer">Для бизнеса</button>
     <button class="pbtn pbtn-s" data-a="pSel">${S.sel ? 'Мой отбор' : 'Пройти отбор'}</button></div>`;
 })(renderNav);
