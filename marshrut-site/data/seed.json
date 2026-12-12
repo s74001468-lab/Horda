@@ -1,0 +1,1454 @@
+{
+ "industries": [
+  {
+   "id": "manufacturing",
+   "name": "Промышленность"
+  },
+  {
+   "id": "agro",
+   "name": "Сельское хозяйство"
+  },
+  {
+   "id": "trade",
+   "name": "Оптовая и розничная торговля"
+  },
+  {
+   "id": "hospitality",
+   "name": "Туризм, гостиницы и общепит"
+  },
+  {
+   "id": "food",
+   "name": "Пищевая переработка"
+  },
+  {
+   "id": "logistics",
+   "name": "Логистика и склады"
+  },
+  {
+   "id": "construction",
+   "name": "Строительство"
+  },
+  {
+   "id": "medicine",
+   "name": "Медицина"
+  },
+  {
+   "id": "services",
+   "name": "Услуги для бизнеса и населения"
+  }
+ ],
+ "solutions": [
+  {
+   "id": "requests-assistant",
+   "title": "Ассистент заявок в мессенджерах и на сайте",
+   "short": "Отвечать на заявки в мессенджерах и на сайте",
+   "pain": "Заявки ждут ответа часами, ночью и в сезон часть клиентов уходит к конкурентам",
+   "industries": [],
+   "systems": [
+    "WhatsApp",
+    "Telegram",
+    "Сайт",
+    "Битрикс24",
+    "amoCRM"
+   ],
+   "price": {
+    "min": 120000,
+    "max": 450000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Время первого ответа на заявку",
+   "unit": "мин",
+   "pct": 70,
+   "dir": "decrease",
+   "keywords": [
+    "заявк",
+    "брон",
+    "заброн",
+    "мессенджер",
+    "whatsapp",
+    "ватсап",
+    "telegram",
+    "телеграм",
+    "не успеваем отвеч",
+    "ждут ответа",
+    "чат"
+   ],
+   "coef": 2500,
+   "share": {
+    "min": 50,
+    "max": 93,
+    "n": 6
+   }
+  },
+  {
+   "id": "orders-to-1c",
+   "title": "Разбор заказов из мессенджеров и почты в 1С",
+   "short": "Заводить заказы из мессенджеров и почты в 1С",
+   "pain": "Менеджеры вручную переносят заказы в учётную систему и ошибаются в позициях",
+   "industries": [
+    "trade",
+    "food",
+    "logistics",
+    "manufacturing",
+    "agro"
+   ],
+   "systems": [
+    "1С",
+    "WhatsApp",
+    "Почта",
+    "Excel",
+    "МойСклад"
+   ],
+   "price": {
+    "min": 150000,
+    "max": 600000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Время оформления одного заказа",
+   "unit": "мин",
+   "pct": 60,
+   "dir": "decrease",
+   "keywords": [
+    "заказы",
+    "заказов",
+    "заказа ",
+    "заказ в",
+    "заказ из",
+    "заказ по",
+    "принимаем заказ",
+    "перенос",
+    "пересорт",
+    "позици",
+    "вбива"
+   ],
+   "coef": 2500,
+   "share": {
+    "min": 61,
+    "max": 67,
+    "n": 3
+   }
+  },
+  {
+   "id": "docs-recognition",
+   "title": "Ввод накладных и актов без ручного набора",
+   "short": "Распознавать накладные и акты",
+   "pain": "Бухгалтерия вручную вводит накладные и акты, закрытие месяца затягивается",
+   "industries": [],
+   "systems": [
+    "1С",
+    "Контур",
+    "Почта",
+    "Excel"
+   ],
+   "price": {
+    "min": 140000,
+    "max": 500000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Часы на ввод первички в месяц",
+   "unit": "ч",
+   "pct": 50,
+   "dir": "decrease",
+   "keywords": [
+    "накладн",
+    "первичк",
+    "бухгалтер",
+    "счет-фактур",
+    "счетов-фактур",
+    "счета-фактур",
+    "документ",
+    "скан",
+    "распознав"
+   ],
+   "coef": 1200,
+   "share": {
+    "min": 35,
+    "max": 54,
+    "n": 4
+   }
+  },
+  {
+   "id": "receivables",
+   "title": "Контроль дебиторки: напоминания и прогноз оплат",
+   "short": "Следить за дебиторкой",
+   "pain": "Деньги зависают у покупателей, напоминания делаются от случая к случаю",
+   "industries": [
+    "trade",
+    "food",
+    "logistics",
+    "construction",
+    "services",
+    "manufacturing",
+    "agro"
+   ],
+   "systems": [
+    "1С",
+    "Почта",
+    "Excel",
+    "Битрикс24"
+   ],
+   "price": {
+    "min": 110000,
+    "max": 400000
+   },
+   "weeks": {
+    "min": 3,
+    "max": 12
+   },
+   "metric": "Доля просроченной дебиторки",
+   "unit": "%",
+   "pct": 25,
+   "dir": "decrease",
+   "keywords": [
+    "дебитор",
+    "просроч",
+    "задерживают оплат",
+    "не платят",
+    "задолженн",
+    "должник"
+   ],
+   "coef": 2500,
+   "share": {
+    "min": 20,
+    "max": 26,
+    "n": 3
+   }
+  },
+  {
+   "id": "call-analytics",
+   "title": "Разбор звонков отдела продаж",
+   "short": "Разбирать звонки отдела продаж",
+   "pain": "Руководитель слушает звонки выборочно и не знает, почему сделки срываются",
+   "industries": [],
+   "systems": [
+    "Телефония",
+    "Битрикс24",
+    "amoCRM"
+   ],
+   "price": {
+    "min": 90000,
+    "max": 300000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Часы руководителя на прослушивание звонков в неделю",
+   "unit": "ч",
+   "pct": 80,
+   "dir": "decrease",
+   "keywords": [
+    "звон",
+    "прослуш",
+    "скрипт",
+    "отдел продаж",
+    "телефон",
+    "речев",
+    "аналитик звонк",
+    "звонк"
+   ],
+   "coef": 800,
+   "share": {
+    "min": 62,
+    "max": 80,
+    "n": 2
+   }
+  },
+  {
+   "id": "knowledge-assistant",
+   "title": "Ассистент по регламентам и базе знаний",
+   "short": "Отвечать сотрудникам по регламентам",
+   "pain": "Сотрудники отвлекают старших вопросами, новички входят в работу месяцами",
+   "industries": [],
+   "systems": [
+    "Битрикс24",
+    "Excel",
+    "Сайт"
+   ],
+   "price": {
+    "min": 100000,
+    "max": 400000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Время поиска ответа по регламенту",
+   "unit": "мин",
+   "pct": 70,
+   "dir": "decrease",
+   "keywords": [
+    "регламент",
+    "инструкц",
+    "база знаний",
+    "новые сотрудник",
+    "новичк",
+    "одни и те же вопрос",
+    "норматив"
+   ],
+   "coef": 600,
+   "share": {
+    "min": 71,
+    "max": 75,
+    "n": 2
+   }
+  },
+  {
+   "id": "product-cards",
+   "title": "Карточки товаров и описания для маркетплейсов",
+   "short": "Делать карточки товаров для маркетплейсов",
+   "pain": "Карточки пишутся вручную, новинки выходят на витрину с задержкой",
+   "industries": [
+    "trade",
+    "food"
+   ],
+   "systems": [
+    "Маркетплейсы",
+    "МойСклад",
+    "1С",
+    "Excel"
+   ],
+   "price": {
+    "min": 60000,
+    "max": 250000
+   },
+   "weeks": {
+    "min": 2,
+    "max": 8
+   },
+   "metric": "Время на одну карточку товара",
+   "unit": "мин",
+   "pct": 70,
+   "dir": "decrease",
+   "keywords": [
+    "карточк",
+    "маркетплейс",
+    "ozon",
+    "озон",
+    "wildberries",
+    "описани товар"
+   ],
+   "coef": 1500,
+   "share": {
+    "min": 72,
+    "max": 73,
+    "n": 2
+   }
+  },
+  {
+   "id": "demand-forecast",
+   "title": "Прогноз спроса и закупок",
+   "short": "Прогнозировать спрос и закупки",
+   "pain": "Закупаем на глаз: то списания, то пустые полки",
+   "industries": [
+    "trade",
+    "food",
+    "hospitality",
+    "agro",
+    "manufacturing"
+   ],
+   "systems": [
+    "1С",
+    "МойСклад",
+    "iiko",
+    "Excel"
+   ],
+   "price": {
+    "min": 150000,
+    "max": 600000
+   },
+   "weeks": {
+    "min": 3,
+    "max": 12
+   },
+   "metric": "Списания и излишки, доля от закупок",
+   "unit": "%",
+   "pct": 20,
+   "dir": "decrease",
+   "keywords": [
+    "списыва",
+    "списан",
+    "излишк",
+    "прогноз спрос",
+    "прогноз закуп",
+    "прогноз продаж",
+    "закупк",
+    "остатк",
+    "выбрасыва",
+    "выкидыва",
+    "выбрасыв",
+    "лишнее",
+    "пропада",
+    "не распрода"
+   ],
+   "coef": 3000,
+   "share": {
+    "min": 16,
+    "max": 16,
+    "n": 1
+   }
+  },
+  {
+   "id": "quality-vision",
+   "title": "Контроль брака по камере на линии",
+   "short": "Ловить брак камерой на линии",
+   "pain": "Контролёры устают и пропускают брак, возвраты и претензии покупателей растут",
+   "industries": [
+    "manufacturing",
+    "food",
+    "agro"
+   ],
+   "systems": [
+    "Камеры на линии",
+    "1С",
+    "MES",
+    "Excel",
+    "SCADA"
+   ],
+   "price": {
+    "min": 600000,
+    "max": 2500000
+   },
+   "weeks": {
+    "min": 6,
+    "max": 16
+   },
+   "metric": "Доля пропущенного брака",
+   "unit": "%",
+   "pct": 60,
+   "dir": "decrease",
+   "keywords": [
+    "брак",
+    "контрол",
+    "дефект",
+    "отбраков",
+    "сортир",
+    "претензи",
+    "рекламаци",
+    "возврат от",
+    "камер",
+    "зрени",
+    "качество",
+    "качества"
+   ],
+   "coef": 3000,
+   "share": {
+    "min": 42,
+    "max": 70,
+    "n": 5
+   }
+  },
+  {
+   "id": "equipment-monitoring",
+   "title": "Прогноз поломок оборудования и техники",
+   "short": "Предсказывать поломки оборудования",
+   "pain": "Линия или техника встают внезапно, простой съедает выручку, ремонт идёт в аврале",
+   "industries": [
+    "manufacturing",
+    "agro",
+    "food",
+    "logistics"
+   ],
+   "systems": [
+    "Датчики оборудования",
+    "SCADA",
+    "1С",
+    "Excel",
+    "Телематика техники"
+   ],
+   "price": {
+    "min": 800000,
+    "max": 3000000
+   },
+   "weeks": {
+    "min": 8,
+    "max": 24
+   },
+   "metric": "Часы внепланового простоя в месяц",
+   "unit": "ч",
+   "pct": 30,
+   "dir": "decrease",
+   "keywords": [
+    "простой",
+    "простои",
+    "простоя",
+    "простоев",
+    "простаива",
+    "полом",
+    "ремонт",
+    "оборудован",
+    "станок",
+    "станк",
+    "линия вста",
+    "встает",
+    "авари",
+    "техника"
+   ],
+   "coef": 3500,
+   "share": {
+    "min": 38,
+    "max": 38,
+    "n": 2
+   }
+  },
+  {
+   "id": "field-monitoring",
+   "title": "Мониторинг полей с дронов",
+   "short": "Следить за полями с дронов",
+   "pain": "Агроном объезжает поля сам и замечает болезни и сорняки поздно, обработка идёт по всей площади",
+   "industries": [
+    "agro"
+   ],
+   "systems": [
+    "Агроучёт",
+    "Спутниковые снимки",
+    "Телематика техники",
+    "1С",
+    "Excel"
+   ],
+   "price": {
+    "min": 300000,
+    "max": 1500000
+   },
+   "weeks": {
+    "min": 4,
+    "max": 12
+   },
+   "metric": "Дней от появления проблемы на поле до её обнаружения",
+   "unit": "дн",
+   "pct": 60,
+   "dir": "decrease",
+   "keywords": [
+    "дрон",
+    "агродрон",
+    "беспилот",
+    "бпла",
+    "коптер",
+    "облет",
+    "посев",
+    "урожа",
+    "агроном",
+    "сорняк",
+    "опрыск",
+    "гектар",
+    "поля",
+    "полей",
+    "полях",
+    "поле ",
+    "спутник"
+   ],
+   "coef": 2500,
+   "share": {
+    "min": 45,
+    "max": 64,
+    "n": 3
+   }
+  }
+ ],
+ "performers": [
+  {
+   "id": "p-polden",
+   "name": "Студия Полдень",
+   "kind": "studio",
+   "city": "Краснодар",
+   "about": "Ассистенты для гостиниц и сферы услуг: заявки, бронирования, базы знаний",
+   "industries": [
+    "hospitality",
+    "services",
+    "medicine"
+   ],
+   "solutions": [
+    "requests-assistant",
+    "knowledge-assistant",
+    "call-analytics"
+   ],
+   "stack": [
+    "Битрикс24",
+    "WhatsApp",
+    "Telegram",
+    "Сайт",
+    "TravelLine"
+   ],
+   "years": 7,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-prichal",
+   "name": "Бюро Третий причал",
+   "kind": "studio",
+   "city": "Новороссийск",
+   "about": "Автоматизация заказов и документов для оптовиков и перевозчиков",
+   "industries": [
+    "logistics",
+    "trade",
+    "manufacturing"
+   ],
+   "solutions": [
+    "orders-to-1c",
+    "docs-recognition",
+    "receivables",
+    "demand-forecast"
+   ],
+   "stack": [
+    "1С",
+    "Почта",
+    "Excel",
+    "WhatsApp",
+    "МойСклад"
+   ],
+   "years": 9,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-signal",
+   "name": "Мастерская Сигнал-Юг",
+   "kind": "studio",
+   "city": "Краснодар",
+   "about": "Разбор звонков и первая линия продаж",
+   "industries": [
+    "trade",
+    "services",
+    "medicine"
+   ],
+   "solutions": [
+    "call-analytics",
+    "requests-assistant",
+    "knowledge-assistant",
+    "product-cards"
+   ],
+   "stack": [
+    "Телефония",
+    "amoCRM",
+    "Битрикс24",
+    "WhatsApp"
+   ],
+   "years": 5,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-akatsiya",
+   "name": "Агентство Белая акация",
+   "kind": "studio",
+   "city": "Сочи",
+   "about": "Цифровые сервисы для отелей и ресторанов побережья",
+   "industries": [
+    "hospitality"
+   ],
+   "solutions": [
+    "requests-assistant",
+    "demand-forecast"
+   ],
+   "stack": [
+    "Сайт",
+    "WhatsApp",
+    "Telegram",
+    "amoCRM",
+    "iiko"
+   ],
+   "years": 4,
+   "checked": "2026-12-05",
+   "clean": false
+  },
+  {
+   "id": "p-mayak",
+   "name": "Студия Малый маяк",
+   "kind": "studio",
+   "city": "Анапа",
+   "about": "Ассистенты заявок и витрины для гостиниц и магазинов побережья",
+   "industries": [
+    "hospitality",
+    "trade"
+   ],
+   "solutions": [
+    "product-cards",
+    "requests-assistant"
+   ],
+   "stack": [
+    "Маркетплейсы",
+    "МойСклад",
+    "Excel",
+    "Сайт"
+   ],
+   "years": 3,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-step",
+   "name": "Лаборатория Степной ветер",
+   "kind": "studio",
+   "city": "Армавир",
+   "about": "Прогноз закупок и учёт для переработчиков и оптовых складов",
+   "industries": [
+    "food",
+    "trade",
+    "agro"
+   ],
+   "solutions": [
+    "demand-forecast",
+    "orders-to-1c",
+    "product-cards",
+    "field-monitoring"
+   ],
+   "stack": [
+    "1С",
+    "Excel",
+    "МойСклад",
+    "Агроучёт",
+    "Спутниковые снимки"
+   ],
+   "years": 6,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-uchet",
+   "name": "Команда Ровный счёт",
+   "kind": "studio",
+   "city": "Краснодар",
+   "about": "Первичка, сверки и дебиторка для бухгалтерии",
+   "industries": [
+    "food",
+    "construction",
+    "services",
+    "manufacturing",
+    "medicine"
+   ],
+   "solutions": [
+    "docs-recognition",
+    "receivables",
+    "demand-forecast"
+   ],
+   "stack": [
+    "1С",
+    "Контур",
+    "Excel",
+    "Почта"
+   ],
+   "years": 11,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-marina",
+   "name": "Марина С., интегратор 1С",
+   "kind": "specialist",
+   "city": "Краснодар",
+   "about": "Связывает мессенджеры и почту с 1С, работает одна",
+   "industries": [
+    "trade",
+    "food"
+   ],
+   "solutions": [
+    "orders-to-1c",
+    "docs-recognition",
+    "receivables"
+   ],
+   "stack": [
+    "1С",
+    "Excel",
+    "Почта",
+    "WhatsApp"
+   ],
+   "years": 4,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-timur",
+   "name": "Тимур О., разработчик ассистентов",
+   "kind": "specialist",
+   "city": "Краснодар",
+   "about": "Ассистенты в мессенджерах для сферы услуг",
+   "industries": [
+    "services",
+    "hospitality",
+    "medicine"
+   ],
+   "solutions": [
+    "requests-assistant",
+    "knowledge-assistant",
+    "call-analytics"
+   ],
+   "stack": [
+    "Telegram",
+    "WhatsApp",
+    "Сайт",
+    "Битрикс24"
+   ],
+   "years": 2,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-olga",
+   "name": "Ольга В., аналитик продаж",
+   "kind": "specialist",
+   "city": "Геленджик",
+   "about": "Разбор звонков и контент для отделов продаж",
+   "industries": [
+    "trade",
+    "services",
+    "medicine"
+   ],
+   "solutions": [
+    "call-analytics",
+    "product-cards"
+   ],
+   "stack": [
+    "amoCRM",
+    "Телефония",
+    "Excel",
+    "Маркетплейсы"
+   ],
+   "years": 0.5,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-zavod",
+   "name": "Инженерное бюро Цех данных",
+   "kind": "studio",
+   "city": "Краснодар",
+   "about": "Контроль брака по камерам и прогноз поломок для производственных линий",
+   "industries": [
+    "manufacturing",
+    "food"
+   ],
+   "solutions": [
+    "quality-vision",
+    "equipment-monitoring"
+   ],
+   "stack": [
+    "Камеры на линии",
+    "SCADA",
+    "MES",
+    "1С",
+    "Excel",
+    "Датчики оборудования"
+   ],
+   "years": 8,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-pole",
+   "name": "Команда Агросигнал",
+   "kind": "studio",
+   "city": "Тимашёвск",
+   "about": "Мониторинг полей и техники, сортировка продукции для хозяйств и переработчиков",
+   "industries": [
+    "agro",
+    "food"
+   ],
+   "solutions": [
+    "equipment-monitoring",
+    "quality-vision",
+    "demand-forecast",
+    "field-monitoring"
+   ],
+   "stack": [
+    "Телематика техники",
+    "Датчики оборудования",
+    "Камеры на линии",
+    "1С",
+    "Excel",
+    "Агроучёт",
+    "Спутниковые снимки"
+   ],
+   "years": 5,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-kontur",
+   "name": "Лаборатория Чистый контур",
+   "kind": "studio",
+   "city": "Новороссийск",
+   "about": "Контроль качества по камерам для пищевых и упаковочных линий",
+   "industries": [
+    "manufacturing",
+    "food",
+    "agro"
+   ],
+   "solutions": [
+    "quality-vision",
+    "equipment-monitoring"
+   ],
+   "stack": [
+    "Камеры на линии",
+    "MES",
+    "1С",
+    "Excel"
+   ],
+   "years": 4,
+   "checked": "2026-12-05",
+   "clean": true
+  },
+  {
+   "id": "p-vysota",
+   "name": "Студия Высота",
+   "kind": "studio",
+   "city": "Краснодар",
+   "about": "Облёты полей дронами и карты проблемных участков для хозяйств края",
+   "industries": [
+    "agro"
+   ],
+   "solutions": [
+    "field-monitoring"
+   ],
+   "stack": [
+    "Дроны",
+    "Спутниковые снимки",
+    "Агроучёт",
+    "1С",
+    "Excel"
+   ],
+   "years": 3,
+   "checked": "2026-12-05",
+   "clean": true
+  }
+ ],
+ "cases": [
+  {
+   "id": "pp-01",
+   "performer": "p-polden",
+   "client": "Сеть мини-отелей, Анапа",
+   "industry": "hospitality",
+   "solution": "requests-assistant",
+   "title": "Ответы на заявки о бронировании в мессенджерах",
+   "base": 45,
+   "target": 14,
+   "fact": 3,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "full",
+   "sum": 120000,
+   "days": 14
+  },
+  {
+   "id": "pp-02",
+   "performer": "p-polden",
+   "client": "Гостевой дом, Сочи",
+   "industry": "hospitality",
+   "solution": "requests-assistant",
+   "title": "Заявки с сайта и из Telegram",
+   "base": 60,
+   "target": 18,
+   "fact": 30,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "partial",
+   "sum": 144000,
+   "days": 14
+  },
+  {
+   "id": "pp-03",
+   "performer": "p-polden",
+   "client": "Частная клиника, Краснодар",
+   "industry": "services",
+   "solution": "knowledge-assistant",
+   "title": "Ответы администраторов по регламентам",
+   "base": 12,
+   "target": 3.6,
+   "fact": 3.5,
+   "unit": "мин",
+   "metric": "Время поиска ответа по регламенту",
+   "outcome": "full",
+   "sum": 100000,
+   "days": 14
+  },
+  {
+   "id": "pp-04",
+   "performer": "p-polden",
+   "client": "Сеть мини-отелей, Анапа",
+   "industry": "hospitality",
+   "solution": "knowledge-assistant",
+   "title": "База знаний для администраторов отеля",
+   "base": 10,
+   "target": 3,
+   "fact": 2.5,
+   "unit": "мин",
+   "metric": "Время поиска ответа по регламенту",
+   "outcome": "full",
+   "sum": 120000,
+   "days": 12
+  },
+  {
+   "id": "pp-05",
+   "performer": "p-polden",
+   "client": "Ресторан, Краснодар",
+   "industry": "hospitality",
+   "solution": "requests-assistant",
+   "title": "Бронирование столов через мессенджеры",
+   "base": 25,
+   "target": 7.5,
+   "fact": 5,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "full",
+   "sum": 120000,
+   "days": 10
+  },
+  {
+   "id": "pp-06",
+   "performer": "p-prichal",
+   "client": "Оптовая база, Новороссийск",
+   "industry": "trade",
+   "solution": "orders-to-1c",
+   "title": "Заказы из WhatsApp в 1С",
+   "base": 15,
+   "target": 6,
+   "fact": 5,
+   "unit": "мин",
+   "metric": "Время оформления одного заказа",
+   "outcome": "full",
+   "sum": 180000,
+   "days": 14
+  },
+  {
+   "id": "pp-07",
+   "performer": "p-prichal",
+   "client": "Транспортная компания, Краснодар",
+   "industry": "logistics",
+   "solution": "docs-recognition",
+   "title": "Ввод путевых листов и актов",
+   "base": 80,
+   "target": 40,
+   "fact": 52,
+   "unit": "ч",
+   "metric": "Часы на ввод первички в месяц",
+   "outcome": "partial",
+   "sum": 168000,
+   "days": 14
+  },
+  {
+   "id": "pp-08",
+   "performer": "p-prichal",
+   "client": "Оптовая база, Новороссийск",
+   "industry": "trade",
+   "solution": "receivables",
+   "title": "Напоминания должникам",
+   "base": 30,
+   "target": 22.5,
+   "fact": 24,
+   "unit": "%",
+   "metric": "Доля просроченной дебиторки",
+   "outcome": "partial",
+   "sum": 110000,
+   "days": 21
+  },
+  {
+   "id": "pp-09",
+   "performer": "p-signal",
+   "client": "Автосервис, Краснодар",
+   "industry": "services",
+   "solution": "call-analytics",
+   "title": "Разбор входящих звонков",
+   "base": 10,
+   "target": 2,
+   "fact": 2,
+   "unit": "ч",
+   "metric": "Часы руководителя на прослушивание звонков в неделю",
+   "outcome": "full",
+   "sum": 90000,
+   "days": 10
+  },
+  {
+   "id": "pp-10",
+   "performer": "p-signal",
+   "client": "Мебельный салон, Краснодар",
+   "industry": "trade",
+   "solution": "call-analytics",
+   "title": "Разбор звонков менеджеров",
+   "base": 8,
+   "target": 1.6,
+   "fact": 3,
+   "unit": "ч",
+   "metric": "Часы руководителя на прослушивание звонков в неделю",
+   "outcome": "partial",
+   "sum": 108000,
+   "days": 10
+  },
+  {
+   "id": "pp-11",
+   "performer": "p-akatsiya",
+   "client": "Отель, Адлер",
+   "industry": "hospitality",
+   "solution": "requests-assistant",
+   "title": "Заявки на бронирование с сайта",
+   "base": 40,
+   "target": 12,
+   "fact": 10,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "full",
+   "sum": 144000,
+   "days": 14
+  },
+  {
+   "id": "pp-12",
+   "performer": "p-mayak",
+   "client": "Магазин сувениров, Анапа",
+   "industry": "trade",
+   "solution": "product-cards",
+   "title": "Карточки для маркетплейса",
+   "base": 30,
+   "target": 9,
+   "fact": 8,
+   "unit": "мин",
+   "metric": "Время на одну карточку товара",
+   "outcome": "full",
+   "sum": 60000,
+   "days": 10
+  },
+  {
+   "id": "pp-13",
+   "performer": "p-mayak",
+   "client": "Магазин сувениров, Анапа",
+   "industry": "trade",
+   "solution": "product-cards",
+   "title": "Карточки новой коллекции",
+   "base": 25,
+   "target": 7.5,
+   "fact": 7,
+   "unit": "мин",
+   "metric": "Время на одну карточку товара",
+   "outcome": "full",
+   "sum": 72000,
+   "days": 10
+  },
+  {
+   "id": "pp-14",
+   "performer": "p-step",
+   "client": "Молочный цех, Армавир",
+   "industry": "food",
+   "solution": "demand-forecast",
+   "title": "Прогноз закупки сырья",
+   "base": 9,
+   "target": 7.2,
+   "fact": 7.6,
+   "unit": "%",
+   "metric": "Списания и излишки, доля от закупок",
+   "outcome": "partial",
+   "sum": 150000,
+   "days": 21
+  },
+  {
+   "id": "pp-15",
+   "performer": "p-step",
+   "client": "Оптовый склад, Армавир",
+   "industry": "trade",
+   "solution": "orders-to-1c",
+   "title": "Заказы из почты в 1С",
+   "base": 12,
+   "target": 4.8,
+   "fact": 4,
+   "unit": "мин",
+   "metric": "Время оформления одного заказа",
+   "outcome": "full",
+   "sum": 150000,
+   "days": 14
+  },
+  {
+   "id": "pp-16",
+   "performer": "p-uchet",
+   "client": "Консервный цех, Славянск-на-Кубани",
+   "industry": "food",
+   "solution": "docs-recognition",
+   "title": "Накладные от поставщиков",
+   "base": 120,
+   "target": 60,
+   "fact": 55,
+   "unit": "ч",
+   "metric": "Часы на ввод первички в месяц",
+   "outcome": "full",
+   "sum": 168000,
+   "days": 14
+  },
+  {
+   "id": "pp-17",
+   "performer": "p-uchet",
+   "client": "Строительный подрядчик, Краснодар",
+   "industry": "construction",
+   "solution": "receivables",
+   "title": "Контроль оплат заказчиков",
+   "base": 35,
+   "target": 26.25,
+   "fact": 26,
+   "unit": "%",
+   "metric": "Доля просроченной дебиторки",
+   "outcome": "full",
+   "sum": 132000,
+   "days": 21
+  },
+  {
+   "id": "pp-18",
+   "performer": "p-uchet",
+   "client": "Консервный цех, Славянск-на-Кубани",
+   "industry": "food",
+   "solution": "receivables",
+   "title": "Напоминания покупателям",
+   "base": 20,
+   "target": 15,
+   "fact": 15,
+   "unit": "%",
+   "metric": "Доля просроченной дебиторки",
+   "outcome": "full",
+   "sum": 110000,
+   "days": 21
+  },
+  {
+   "id": "pp-19",
+   "performer": "p-uchet",
+   "client": "Учебный центр, Краснодар",
+   "industry": "services",
+   "solution": "docs-recognition",
+   "title": "Договоры и акты слушателей",
+   "base": 40,
+   "target": 20,
+   "fact": 24,
+   "unit": "ч",
+   "metric": "Часы на ввод первички в месяц",
+   "outcome": "partial",
+   "sum": 140000,
+   "days": 14
+  },
+  {
+   "id": "pp-20",
+   "performer": "p-marina",
+   "client": "Оптовая база продуктов, Краснодар",
+   "industry": "trade",
+   "solution": "orders-to-1c",
+   "title": "Заказы магазинов из мессенджера",
+   "base": 14,
+   "target": 5.6,
+   "fact": 5.5,
+   "unit": "мин",
+   "metric": "Время оформления одного заказа",
+   "outcome": "full",
+   "sum": 150000,
+   "days": 14
+  },
+  {
+   "id": "pp-21",
+   "performer": "p-marina",
+   "client": "Пекарня, Динская",
+   "industry": "food",
+   "solution": "docs-recognition",
+   "title": "Накладные на сырьё",
+   "base": 60,
+   "target": 30,
+   "fact": 33,
+   "unit": "ч",
+   "metric": "Часы на ввод первички в месяц",
+   "outcome": "partial",
+   "sum": 140000,
+   "days": 14
+  },
+  {
+   "id": "pp-22",
+   "performer": "p-timur",
+   "client": "Фитнес-клуб, Краснодар",
+   "industry": "services",
+   "solution": "requests-assistant",
+   "title": "Запись на пробные занятия",
+   "base": 30,
+   "target": 9,
+   "fact": 4,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "full",
+   "sum": 120000,
+   "days": 14
+  },
+  {
+   "id": "pp-24",
+   "performer": "p-signal",
+   "client": "Салон красоты, Краснодар",
+   "industry": "services",
+   "solution": "requests-assistant",
+   "title": "Ответы на заявки о записи в мессенджерах",
+   "base": 40,
+   "target": 12,
+   "fact": 35,
+   "unit": "мин",
+   "metric": "Время первого ответа на заявку",
+   "outcome": "missed",
+   "sum": 120000,
+   "days": 14
+  },
+  {
+   "id": "pp-25",
+   "performer": "p-zavod",
+   "client": "Завод напитков, Краснодар",
+   "industry": "manufacturing",
+   "solution": "quality-vision",
+   "title": "Контроль брака на линии розлива",
+   "base": 3,
+   "target": 1.2,
+   "fact": 0.9,
+   "unit": "%",
+   "metric": "Доля пропущенного брака",
+   "outcome": "full",
+   "sum": 1400000,
+   "days": 84
+  },
+  {
+   "id": "pp-26",
+   "performer": "p-zavod",
+   "client": "Упаковочное производство, Армавир",
+   "industry": "manufacturing",
+   "solution": "equipment-monitoring",
+   "title": "Прогноз поломок экструзионной линии",
+   "base": 50,
+   "target": 35,
+   "fact": 31,
+   "unit": "ч",
+   "metric": "Часы внепланового простоя в месяц",
+   "outcome": "full",
+   "sum": 1900000,
+   "days": 120
+  },
+  {
+   "id": "pp-27",
+   "performer": "p-zavod",
+   "client": "Молочный завод, Кореновск",
+   "industry": "food",
+   "solution": "quality-vision",
+   "title": "Проверка укупорки и этикетки",
+   "base": 4,
+   "target": 1.6,
+   "fact": 2.2,
+   "unit": "%",
+   "metric": "Доля пропущенного брака",
+   "outcome": "partial",
+   "sum": 1100000,
+   "days": 70
+  },
+  {
+   "id": "pp-28",
+   "performer": "p-pole",
+   "client": "Агрохолдинг, Тимашёвский район",
+   "industry": "agro",
+   "solution": "equipment-monitoring",
+   "title": "Прогноз поломок комбайнов в уборку",
+   "base": 80,
+   "target": 56,
+   "fact": 50,
+   "unit": "ч",
+   "metric": "Часы внепланового простоя в месяц",
+   "outcome": "full",
+   "sum": 2400000,
+   "days": 150
+  },
+  {
+   "id": "pp-29",
+   "performer": "p-pole",
+   "client": "Плодовое хозяйство, Славянск-на-Кубани",
+   "industry": "agro",
+   "solution": "quality-vision",
+   "title": "Сортировка яблок по камере",
+   "base": 6,
+   "target": 2.4,
+   "fact": 2.0,
+   "unit": "%",
+   "metric": "Доля пропущенного брака",
+   "outcome": "full",
+   "sum": 1700000,
+   "days": 100
+  },
+  {
+   "id": "pp-30",
+   "performer": "p-kontur",
+   "client": "Консервный завод, Крымск",
+   "industry": "food",
+   "solution": "quality-vision",
+   "title": "Контроль закатки банок",
+   "base": 2,
+   "target": 0.8,
+   "fact": 0.8,
+   "unit": "%",
+   "metric": "Доля пропущенного брака",
+   "outcome": "full",
+   "sum": 900000,
+   "days": 60
+  },
+  {
+   "id": "pp-31",
+   "performer": "p-kontur",
+   "client": "Стекольное производство, Краснодар",
+   "industry": "manufacturing",
+   "solution": "quality-vision",
+   "title": "Отбраковка стеклотары",
+   "base": 5,
+   "target": 2,
+   "fact": 2.9,
+   "unit": "%",
+   "metric": "Доля пропущенного брака",
+   "outcome": "partial",
+   "sum": 1300000,
+   "days": 90
+  },
+  {
+   "id": "pp-32",
+   "performer": "p-vysota",
+   "client": "Зерновое хозяйство, Каневской район",
+   "industry": "agro",
+   "solution": "field-monitoring",
+   "title": "Облёты озимых и карта очагов болезни",
+   "base": 14,
+   "target": 5.6,
+   "fact": 5,
+   "unit": "дн",
+   "metric": "Дней от появления проблемы на поле до её обнаружения",
+   "outcome": "full",
+   "sum": 650000,
+   "days": 56
+  },
+  {
+   "id": "pp-33",
+   "performer": "p-vysota",
+   "client": "Плодовое хозяйство, Крымский район",
+   "industry": "agro",
+   "solution": "field-monitoring",
+   "title": "Мониторинг сада: вымокание и вредители",
+   "base": 10,
+   "target": 4,
+   "fact": 5.5,
+   "unit": "дн",
+   "metric": "Дней от появления проблемы на поле до её обнаружения",
+   "outcome": "partial",
+   "sum": 480000,
+   "days": 49
+  },
+  {
+   "id": "pp-34",
+   "performer": "p-pole",
+   "client": "Агрофирма, Тимашёвский район",
+   "industry": "agro",
+   "solution": "field-monitoring",
+   "title": "Карта сорняков для точечной обработки",
+   "base": 14,
+   "target": 5.6,
+   "fact": 5,
+   "unit": "дн",
+   "metric": "Дней от появления проблемы на поле до её обнаружения",
+   "outcome": "full",
+   "sum": 900000,
+   "days": 70
+  }
+ ]
+}
