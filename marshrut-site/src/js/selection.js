@@ -68,6 +68,15 @@ function decisionCard(d) { const s = S.sel;
     ${s.appeal ? `<p class="note" role="status">Запрос ушёл оператору реестра: он перепроверит решение. В прототипе на этом всё.</p>` : ''}
     ${s.detail && s.appeal ? '' : `<div class="actions">${s.detail ? '' : `<button class="btn" data-a="selDetail">Запросить подробный разбор</button>`}${s.appeal ? '' : `<button class="btn" data-a="selAppeal">Оспорить решение</button>`}</div>`}</div>`; }
 
+/* FE9: шаги отбора строками: открытый раскрыт, закрытый тонкий с замком, пройденный с галочкой и итогом */
+const H_LOCK = '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1.5" y="7" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const H_OK = '<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.3l2.4 2.4 4.8-5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const H_NO = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function hselRow(e, i, btn) { const st = S.sel.st[i], res = stageResult(i), h = `<span class="hsel-n">Шаг ${i + 1}</span><h2>${e.n}</h2>`;
+  if (stopped(i) || locked(i)) return `<li class="hsel-r lock"><span class="hsel-m" aria-hidden="true">${H_LOCK}</span><div class="hsel-b">${h}<span class="sr">${stLabel(i)}.</span><p>${stopped(i) ? 'Отбор остановлен, этот шаг проходить не нужно' : 'Откроется после шага ' + (i === 3 ? 3 : 1)}</p></div></li>`;
+  if (st === 'done' || st === 'fail') return `<li class="hsel-r ${st}"><span class="hsel-m" aria-hidden="true">${st === 'done' ? H_OK : H_NO}</span><div class="hsel-b">${h}<span class="sr">${stLabel(i)}.</span><p>${esc(res || stLabel(i))}</p></div><div class="hsel-a">${btn(i)}</div></li>`;
+  return `<li class="hsel-r open${st === 'wait' ? ' wait' : ''}"${st === 'doing' ? ' aria-current="step"' : ''}><span class="hsel-m" aria-hidden="true">${i + 1}</span><div class="hsel-b">${h}<p>${e.what}</p>
+    <p class="hsel-t"><span class="tag st-${stClass(i)}">${stLabel(i)}</span><span>около ${e.min} минут</span>${res ? `<span>${esc(res)}</span>` : ''}</p></div><div class="hsel-a">${btn(i)}</div></li>`; }
 V.pSel = () => { const s = S.sel, d = selDecision();
   const btn = i => { const st = s.st[i]; if (stopped(i)) return `<p class="small">Отбор остановлен, этот этап проходить не нужно.</p>`; if (locked(i)) return `<p class="small">${i === 3 ? 'Откроется, когда пройдёте пробу.' : 'Откроется после заявки.'}</p>`;
     return `<button class="btn ${st === 'doing' || st === 'todo' ? 'primary' : ''}" data-a="selOpen" data-i="${i}">${st === 'done' || st === 'fail' ? 'Посмотреть' : st === 'wait' ? 'Открыть' : ['Заполнить заявку', 'Переслать ссылки заказчикам', 'Открыть пробу', 'Записаться на разговор'][i]}</button>`; };
@@ -76,8 +85,7 @@ V.pSel = () => { const s = S.sel, d = selDecision();
   <p class="lead">Четыре этапа занимают около 75 минут вашего времени. Ещё около часа уйдёт на подготовку: найти цифры по проектам и предупредить заказчиков.</p>
   ${selBar(-1)}
   ${d ? decisionCard(d) : ''}
-  <div class="grid g2">${SEL.map((e, i) => { const res = stageResult(i); return `<div class="card"><span class="tag st-${stClass(i)}">${stLabel(i)}</span><h2>${i + 1}. ${e.n}</h2><p class="small">${e.what}</p>
-    <div class="kv"><span>Ваше время</span><span>около ${e.min} минут</span></div><div class="kv"><span>Кто проверяет</span><span>${e.who}</span></div><div class="kv"><span>Чтобы пройти</span><span>${e.cond}</span></div>${res ? `<div class="kv"><span>Сейчас</span><span>${esc(res)}</span></div>` : ''}${btn(i)}</div>`; }).join('')}</div>
+  <ol class="hsel" aria-label="Шаги отбора">${SEL.map((e, i) => hselRow(e, i, btn)).join('')}</ol>
   <div class="grid g2">
     <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Плата берётся за открытый контакт, сумма пока не утверждена</span></li></ul></div>
     <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
@@ -110,7 +118,7 @@ V.pS1 = () => { const s = S.sel, a = s.app, e = s.appErrs;
     <button class="btn primary" type="submit">Отправить заявку</button>
   </form>`; };
 
-function refText(r) { return `Здравствуйте! Мы проходим отбор в реестр исполнителей Хорды. Сервис просит вас подтвердить наш проект: пять вопросов кнопками, три минуты. Ссылка: marshrut.example/z/${r.code}. Если ответы разойдутся с нашим описанием, оператор может позвонить вам один раз.`; }
+function refText(r) { return `Здравствуйте! Мы проходим отбор в реестр исполнителей Хорды. Сервис просит вас подтвердить наш проект: пять вопросов кнопками, три минуты. Ссылка: horda.example/z/${r.code}. Если ответы разойдутся с нашим описанием, оператор может позвонить вам один раз.`; }
 V.pS2 = () => { const s = S.sel, d = selDecision(), stop = !!d && !d.ok, open = s.refs.filter(r => !r.ans), chk = s.refs.map((r, n) => [r, n]).filter(x => refState(x[0]) === 'check');
   const tag = r => { const st = refState(r); return st === 'ok' ? ['done', 'проект подтверждён'] : st === 'no' ? ['fail', 'проект не подтверждён'] : st === 'check' ? ['wait', 'перепроверяет оператор'] : stop ? ['todo', 'остановлен'] : r.sent ? ['wait', 'ждём ответа'] : ['doing', 'перешлите ссылку']; };
   return `${backBtn()}${selBar(1)}

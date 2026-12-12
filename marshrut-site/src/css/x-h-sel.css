@@ -1,0 +1,46 @@
+/* ---------- FE9: шаги отбора в реестр строками одна под другой ---------- */
+.hsel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.hsel-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px 18px;border:1px solid var(--line);border-radius:20px;background:var(--paper);padding:14px 22px}
+.hsel-m{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:17px}
+.hsel-b{min-width:0}
+.hsel-n{display:block;font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.01em}
+.hsel-r h2{font-size:18px;line-height:1.3;margin:0}
+.hsel-b p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.hsel-a{display:flex;justify-content:flex-end}
+.hsel-a .btn{min-height:48px}
+/* открытый шаг: раскрыт, номер в заполненном кружке */
+.hsel-r.open{padding:22px 24px;border-color:var(--ink);box-shadow:0 10px 28px rgba(14,19,38,.07);align-items:start}
+.hsel-r.open .hsel-m{background:var(--ink);color:#fff;margin-top:2px}
+.hsel-r.open.wait{border-color:var(--line);box-shadow:none}
+.hsel-r.open.wait .hsel-m{background:var(--wash-2);color:var(--ink)}
+.hsel-r.open h2{font-size:22px}
+.hsel-r.open .hsel-b > p:not(.hsel-t){color:var(--ink);font-size:16px;margin-top:6px}
+.hsel-r.open .hsel-a{align-self:center}
+.hsel-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px!important;font-size:14.5px}
+.hsel-t .tag{font-size:14.5px}
+/* пройденный шаг: галочка и итог одной строкой */
+.hsel-r.done{background:var(--good-soft);border-color:transparent}
+.hsel-r.done .hsel-m{background:var(--good);color:#fff}
+.hsel-r.done .hsel-b p{color:var(--good)}
+.hsel-r.fail{background:var(--danger-soft);border-color:transparent}
+.hsel-r.fail .hsel-m{background:var(--danger);color:#fff}
+.hsel-r.fail .hsel-b p{color:var(--danger)}
+.hsel-r.done .btn,.hsel-r.fail .btn{min-height:44px;background:transparent;border-color:rgba(14,19,38,.18);font-weight:500}
+/* закрытый шаг: тонкая приглушённая строка с замком */
+.hsel-r.lock{background:var(--fog);border-color:transparent;padding:10px 22px;grid-template-columns:44px minmax(0,1fr)}
+.hsel-r.lock .hsel-m{width:32px;height:32px;margin-left:4px;background:#E4E7EF;color:#7A8196}
+.hsel-r.lock .hsel-b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.hsel-r.lock .hsel-n{flex-basis:100%;color:#7A8196}
+.hsel-r.lock h2{font-size:16px;font-weight:600;color:#4A5068}
+.hsel-r.lock .hsel-b p{font-size:14px;margin:0;color:#6B7186}
+@media (max-width:640px){
+  .hsel-r{grid-template-columns:40px minmax(0,1fr);gap:6px 14px;padding:14px 16px}
+  .hsel-r.open{padding:18px 16px}
+  .hsel-r.lock{padding:10px 16px;grid-template-columns:40px minmax(0,1fr)}
+  .hsel-m{width:36px;height:36px}
+  .hsel-r.open h2{font-size:20px}
+  .hsel-a{grid-column:1 / -1;justify-content:stretch}
+  .hsel-a .btn{width:100%}
+  .hsel-r.done .hsel-a,.hsel-r.fail .hsel-a{grid-column:2;justify-content:flex-start}
+  .hsel-r.done .btn,.hsel-r.fail .btn{width:auto}
+}

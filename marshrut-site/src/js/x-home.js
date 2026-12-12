@@ -200,12 +200,12 @@ V.home = () => {
   if (mob) { const kub = all.filter(x => x.kub), rest = xMix(all.filter(x => !x.kub)), list = []; while (kub.length || rest.length) { if (kub.length) list.push(kub.shift()); if (rest.length) list.push(rest.shift()); if (rest.length) list.push(rest.shift()); }
     XLIST = list.map(x => x.id); wall = `<div class="xm-cols c${xFeedCols()}">${xMasonry(list, xFeedCols(), {stagger:true})}</div>`; }
   else wall = `<div class="xh-cols">${xWallDesk()}</div>`;
-  const under = `<div class="xh-under">${sv ? `<p class="xh-saved">Ваш запрос сохранён: ${esc(sv.title)}. <button type="button" class="xh-ul" data-a="myRequest">Вернуться к исполнителям ${XARR}</button>${typeof A.resetRequest === 'function' ? '<button type="button" class="xh-ul quiet" data-a="resetRequest">Начать заново</button>' : ''}</p>` : ''}
-    <p class="xh-note">${xCount(n, 'открытый кейс', 'открытых кейса', 'открытых кейсов')} российских компаний, у каждого источник и год. Эти компании не клиенты Хорды.</p></div>`;
+  /* под окном ничего нет, пока человек ничего не прошёл; после сборки запроса появляется тонкая полоса с продолжением */
+  const under = sv ? `<div class="xh-under"><div class="xh-saved"><button type="button" class="xh-sv-a" data-a="myRequest">Вернуться к исполнителям ${XARR}</button>${typeof A.resetRequest === 'function' ? '<button type="button" class="xh-sv-q" data-a="resetRequest">Начать заново</button>' : ''}</div></div>` : '';
   return `<section class="xh${S.xtopScrolled ? ' is-s' : ''}" id="xh" aria-label="Подбор решения и открытые кейсы рынка">
     <div class="xh-fog" id="xfog" aria-hidden="true"></div>
     <div class="xh-rail" id="xrail"><div class="xh-win" id="xwin">
-      <svg class="xh-shd" aria-hidden="true"><path id="xshd"/></svg><div class="xh-shape" aria-hidden="true"><div class="xh-bg" id="xbg">${XBG}<span class="xh-glare"></span></div></div>
+      <svg class="xh-shd" aria-hidden="true"><path id="xshd"/></svg><svg class="xh-rim" aria-hidden="true"><path id="xrim"/><path id="xrimj"/></svg><div class="xh-shape" aria-hidden="true"><div class="xh-bg" id="xbg">${XBG}<span class="xh-glare"></span></div></div>
       <div class="xh-top"><div class="xh-clip"><div class="xh-topin">
         <h1 class="xh-h"><span class="sr">${XH1}</span><span class="xh-ht" aria-hidden="true">${xLetters(XH1)}</span></h1>
         <p class="xh-sub">Назовите отрасль: покажем, что уже работает у компаний вашего профиля, с цифрами.</p>
@@ -303,6 +303,8 @@ function xSubmit(k) {
   xPick(xResolve(t));
 }
 A.xknow = () => xGoTask('');
+/* ссылка из блока отбора ведёт к разделу отбора на странице исполнителям, а не просто на её верх */
+A.xToSel = () => { if (typeof setRole === 'function') setRole('performer'); setTimeout(() => { if (typeof A.pfToSel === 'function') A.pfToSel(); }, 120); };
 A.xtop = () => { const go2 = () => { window.scrollTo({top:0, behavior:calm ? 'auto' : 'smooth'}); setTimeout(() => { const i = document.getElementById('xfind'); if (i) i.focus({preventScroll:true}); }, calm ? 0 : 420); };
   if (S.view !== 'home') { go('home', 'customer'); setTimeout(go2, 0); } else go2(); };
 A.xeng = () => { if (typeof A.n3eng === 'function') return A.n3eng(); if (V.engineer) return go('engineer', 'customer'); if (typeof A.dontknow === 'function') A.dontknow(); };
@@ -339,6 +341,19 @@ function xShape() {
   const W = w.offsetWidth, H = w.offsetHeight, R = xMobile() ? 22 : 26;
   const d = xShapePath(W, H, p ? p.offsetWidth : 0, p ? p.offsetHeight : 0, XCUT.t, R), sd = document.getElementById('xshd');
   sh.style.clipPath = `path("${d}")`; if (sd) sd.setAttribute('d', d);
+  /* белое поле вокруг окна: одна сплошная фигура по габариту окна вместе с кнопкой, без выемок между ними */
+  const rm = document.getElementById('xrim'), rj = document.getElementById('xrimj'), ph = p ? p.offsetHeight : 0;
+  if (rm) rm.setAttribute('d', xRimPath(W, H, ph, XCUT.t, R));
+  /* полоска возврата под окном: её поле сливается с полем окна, угол между ними скруглён */
+  if (rj) { const sv = w.querySelector('.xh-saved'); rj.setAttribute('d', sv && !xMobile() ? xRimStrip(H, sv.offsetWidth, sv.offsetHeight, R) : ''); }
+}
+function xRimPath(W, H, ph, t, R) {
+  const g = 12, f = n => Math.round(n * 10) / 10, a = R + g, b = (t > .03 && ph ? R + (ph / 2 - R) * t : R) + g;
+  return `M${f(a - g)} ${-g}H${f(W + g - a)}A${a} ${a} 0 0 1 ${W + g} ${f(a - g)}V${f(H + g - b)}A${f(b)} ${f(b)} 0 0 1 ${f(W + g - b)} ${H + g}H${f(a - g)}A${a} ${a} 0 0 1 ${-g} ${f(H + g - a)}V${f(a - g)}A${a} ${a} 0 0 1 ${f(a - g)} ${-g}Z`;
+}
+function xRimStrip(H, sw, sh, R) {
+  const g = 12, c = 28, j = 14, y1 = H + g - (R + g), yb = H + g + sh + g, xr = sw + g;
+  return `M${-g} ${y1}V${yb - c}A${c} ${c} 0 0 0 ${c - g} ${yb}H${xr - c}A${c} ${c} 0 0 0 ${xr} ${yb - c}V${H + g + j}Q${xr} ${H + g} ${xr + j} ${H + g}V${y1}Z`;
 }
 function xCutTo(target) {
   if (XCUT.raf) cancelAnimationFrame(XCUT.raf);
@@ -358,7 +373,9 @@ function xFog() {
   if (!xMobile() && (w.classList.contains('is-c') || window.scrollY > 2)) { XFOG.dirty = true; return; }
   const hb = h.getBoundingClientRect(), wb = w.getBoundingClientRect(), u = w.querySelector('.xh-under');
   let bottom = wb.bottom; if (u && u.offsetHeight) bottom = Math.max(bottom, u.getBoundingClientRect().bottom);
-  const vw = window.innerWidth, side = (vw - wb.width) / 2, clear = xMobile() ? 70 : 32, ramp = xMobile() ? 96 : Math.max(64, Math.min(90, side * .2));
+  if (!xMobile()) { f.style.display = 'none'; f.style.webkitMaskImage = 'none'; f.style.maskImage = 'none'; XFOG.box = {l:wb.left - hb.left, t:wb.top - hb.top, r:wb.right - hb.left, b:bottom - hb.top}; XFOG.pad = 16; XFOG.rr = 26; XFOG.dirty = false; xFogTiles(); return; }
+  f.style.display = '';
+  const vw = window.innerWidth, side = (vw - wb.width) / 2, clear = xMobile() ? 22 : 16, ramp = xMobile() ? 40 : 30;
   const s = .25, Hc = Math.min(h.offsetHeight, bottom - hb.top + clear + ramp + 30), W = Math.ceil(hb.width * s), Hh = Math.ceil(Hc * s);
   const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); if (!x) return;
   /* непрозрачность по расстоянию до скруглённого контура окна: полностью белое поле на clear px, дальше плавный спад шириной ramp */
@@ -376,7 +393,7 @@ function xFog() {
 const XFOG = {box:null, dirty:true, on:true};
 /* плашки в белом поле не нажимаются и не получают фокус, пока поле видно */
 function xFogTiles() {
-  const h = document.getElementById('xh'); if (!h || !XFOG.box) return; const hb = h.getBoundingClientRect(), b = XFOG.box, m = 100, on = XFOG.on;
+  const h = document.getElementById('xh'); if (!h || !XFOG.box) return; const hb = h.getBoundingClientRect(), b = XFOG.box, m = 0, on = XFOG.on;
   h.querySelectorAll('#xwall .xt').forEach(t => { const a = t.getBoundingClientRect(), cx = (a.left + a.right) / 2 - hb.left, cy = (a.top + a.bottom) / 2 - hb.top;
     const hid = on && cx > b.l - m && cx < b.r + m && cy > b.t - m && cy < b.b + m; t.classList.toggle('x-fogged', hid); if (hid) t.setAttribute('inert', ''); else if (!t.dataset.deep) t.removeAttribute('inert');
     /* подпись, задетая растворением, прячется целиком: без обрубков слов у края белого поля */
@@ -471,15 +488,18 @@ function xBelow() {
     ['Я обязан кого-то выбрать?', 'Нет. Можно сравнить предложения и отложить внедрение. Бриф сохранится, к нему легко вернуться.'],
     ['Чем это удобнее поиска в интернете?', `Исполнители уже прошли отбор и прочитали вашу задачу. Вы сравниваете ${XNUMA[mp] === 'четыре' ? 'четыре' : mp} предложения в одном формате и никого не обзваниваете.`],
     ['Откуда цифры в кейсах?', 'Из открытых публикаций компаний и деловых СМИ, у каждого кейса ссылка и год. Эти компании не клиенты Хорды.']];
-  const row = (k, v, note, cls) => `<div class="xb-r${cls ? ' ' + cls : ''}"><div class="xb-c">${k}${v}</div>${note ? `<p class="xb-note"><span>${note}</span></p>` : '<span></span>'}</div>`;
+  /* выноски у образца брифа: что снимается с владельца. Стоят по обе стороны карточки */
+  const XB_N = {pay:['Срок окупаемости виден до старта', 'Расчёт открыт, любую цифру можно поправить'], ctx:['Задачу формулируем вместе', 'Вы рассказываете своими словами, постановку собирает сервис'], ask:['Уточняем то, что спросит исполнитель', 'Вы отвечаете один раз, без созвонов'], bud:['Бюджет и срок названы заранее', 'Команда приходит с ценой под ваши рамки']};
+  const xbNote = (key, side) => `<p class="xb-note ${side}"><i aria-hidden="true"></i><span class="xb-nt"><b>${XB_N[key][0]}</b><span>${XB_N[key][1]}</span></span></p>`;
+  const row = (k, v, note, cls, side) => `<div class="xb-r${cls ? ' ' + cls : ''}">${note && side === 'l' ? xbNote(note, 'l') : '<span class="xb-sp l"></span>'}<div class="xb-c">${k}${v}</div>${note && side !== 'l' ? xbNote(note, 'r') : '<span class="xb-sp r"></span>'}</div>`;
   return `
   <section class="xs xs-how xr" id="how" aria-labelledby="xs1"><div class="xs-in">
     <p class="xs-k"><b>01</b>Как это работает</p>
-    <h2 id="xs1">Три шага от задачи до исполнителя</h2>
+    <h2 id="xs1">Задачу вы описываете один раз. Дальше работаем мы</h2>
     <ol class="xs-steps">
-      <li><span class="xs-n" aria-hidden="true">01</span><h3>Назовите отрасль или опишите задачу</h3><p>Своими словами, текстом или голосом.</p></li>
-      <li><span class="xs-n" aria-hidden="true">02</span><h3>Получите бриф</h3><p>Задача, бюджет, срок и прогноз окупаемости на одной странице.</p></li>
-      <li><span class="xs-n" aria-hidden="true">03</span><h3>Сравните ${mpw} предложения</h3><p>От исполнителей, прошедших отбор. Для разговора выберите одного.</p></li>
+      <li><span class="xs-n" aria-hidden="true">01</span><h3>Расскажите, что мешает работать</h3><p>Своими словами, текстом или голосом. Хватит пары предложений.</p></li>
+      <li><span class="xs-n" aria-hidden="true">02</span><h3>Узнайте цену, срок и окупаемость</h3><p>Ещё до разговора с исполнителем, на одной странице.</p></li>
+      <li><span class="xs-n" aria-hidden="true">03</span><h3>Выберите команду из четырёх</h3><p>Все прошли отбор и читали ваш бриф. Договор вы подписываете с командой напрямую.</p></li>
     </ol>
     <div class="xs-act"><button class="xbtn dark" type="button" data-a="xknow">Описать задачу ${XARR}</button><p>Бесплатно для бизнеса и ни к чему не обязывает.</p></div>
   </div></section>
@@ -487,44 +507,45 @@ function xBelow() {
   <section class="xs xs-brief xr" id="xbrief" aria-labelledby="xs2"><div class="xs-in">
     <div class="xs-bt">
       <p class="xs-k"><b>02</b>Что вы получите</p>
-      <h2 id="xs2">Так выглядит бриф после ваших ответов</h2>
-      <p class="xs-p">Бриф собирается из того, что вы рассказали. Исполнитель читает его целиком до отклика и приходит сразу с ценой и сроком. Лишних созвонов ради уточнений становится меньше.</p>
-      <button class="xbtn light" type="button" data-a="xknow">Собрать свой бриф ${XARR}</button>
+      <h2 id="xs2">Задачу сделает команда, прошедшая отбор</h2>
+      <p class="xs-p">Цену и срок вы знаете до старта. Ваши ответы мы собираем в бриф, исполнители читают его целиком и приходят сразу с ценой и сроком. Договор вы подписываете с командой напрямую.</p>
+      <button class="xbtn light" type="button" data-a="xknow">Получить цену и срок ${XARR}</button>
     </div>
     <div class="xb" aria-label="Пример брифа, данные демонстрационные">
       ${row('<div class="xb-hd"><b>Бриф проекта</b><span>Заполнен: 13 из 13</span></div>', '', '', 'top')}
-      ${row(`<div class="xb-pay"><span class="xb-pk">Прогноз окупаемости</span><b>${num(p.pay1)}-${num(p.pay)} мес.</b><span class="xb-pf">Работы ${xRub(p.pmin)}-${xRub(p.price)} ₽ · возврат ${xRub(p.ret)}-${xRub(p.ret2)} ₽ в месяц</span></div>`, '', 'Прогноз окупаемости с открытым расчётом')}
-      ${row('<span class="xb-l">Контекст</span>', '<p class="xb-q">Заявки приходят в WhatsApp и на сайт. Вечером отвечать некому, часть клиентов уходит к соседям.</p>', 'Задача словами владельца')}
+      ${row(`<div class="xb-pay"><span class="xb-pk">Прогноз окупаемости</span><b>${num(p.pay1)}-${num(p.pay)} мес.</b><span class="xb-pf">Работы ${xRub(p.pmin)}-${xRub(p.price)} ₽ · возврат ${xRub(p.ret)}-${xRub(p.ret2)} ₽ в месяц</span></div>`, '', 'pay', '', 'r')}
+      ${row('<span class="xb-l">Контекст</span>', '<p class="xb-q">Заявки приходят в WhatsApp и на сайт. Вечером отвечать некому, часть клиентов уходит к соседям.</p>', 'ctx', '', 'l')}
       ${row('<span class="xb-l">Задача</span>', `<span class="xb-v">${esc(p.title)}</span>`)}
-      ${row('<span class="xb-l">Заявки приходят</span>', '<span class="xb-v"><i>WhatsApp</i><i>Форма на сайте</i><em>10-30 в день</em></span>')}
-      ${row('<span class="xb-l">Бюджет и старт</span>', `<span class="xb-v">${xRub(p.pmin)}-${xRub(p.price)} ₽ · в течение месяца</span>`, 'Бюджет и когда начать')}
+      ${row('<span class="xb-l">Заявки приходят</span>', '<span class="xb-v"><i>WhatsApp</i><i>Форма на сайте</i><em>10-30 в день</em></span>', 'ask', '', 'r')}
+      ${row('<span class="xb-l">Бюджет и старт</span>', `<span class="xb-v">${xRub(p.pmin)}-${xRub(p.price)} ₽ · в течение месяца</span>`, 'bud', '', 'l')}
       ${row('<span class="xb-l">Решение</span>', '<span class="xb-v">Принимаю сам · CEO, генеральный директор</span>', '', 'last')}
-      <p class="xb-cap">Пример брифа, данные демонстрационные.</p>
+      <p class="xb-cap">Из такого брифа исполнитель считает цену и срок. Данные демонстрационные.</p>
+      <ul class="xb-ml">${Object.values(XB_N).map(n => `<li><b>${n[0]}</b><span>${n[1]}</span></li>`).join('')}</ul>
     </div>
   </div></section>
 
   <section class="xs xs-pay xr" aria-labelledby="xs3"><div class="xs-in">
-    <div class="xs-head2"><div><p class="xs-k"><b>03</b>Как считаем</p><h2 id="xs3">Окупаемость по формуле, которую видно</h2></div>
-      <p class="xs-p">Цену работ делим на возврат в месяц. Возврат равен вашим потерям, умноженным на долю улучшения из похожих опубликованных проектов. Каждая вводная открыта, любую можно поправить.</p></div>
+    <div class="xs-head2"><div><p class="xs-k"><b>03</b>Как считаем</p><h2 id="xs3">Вы заранее видите, когда вложения вернутся</h2></div>
+      <p class="xs-p">Считаем просто: цену работ делим на деньги, которые внедрение возвращает каждый месяц. Возврат берём из ваших цифр: сколько вы теряете сейчас и какую долю таких потерь закрыли похожие проекты из опубликованных кейсов.</p></div>
     <div class="xp" role="group" aria-label="Пример расчёта: работы ${xRub(p.price)} рублей, возврат ${xRub(p.ret)} рублей в месяц, окупится за ${num(p.pay)} месяца">
       <div class="xp-t"><b>${xRub(p.price)} ₽</b><span>цена работ</span></div><span class="xp-op" aria-hidden="true">÷</span>
       <div class="xp-t"><b>${xRub(p.ret)} ₽</b><span>возврат в месяц</span></div><span class="xp-op" aria-hidden="true">=</span>
       <div class="xp-t xp-res"><b>${num(p.pay)} мес.</b><span>срок окупаемости</span></div>
     </div>
     <p class="xp-sub" aria-hidden="true">возврат ${xRub(p.ret)} ₽ = потери ${xRub(p.loss)} ₽ × ${p.share}% улучшения у похожих проектов</p>
-    <div class="xs-foot"><p>Прогноз в брифе остаётся расчётом. Точный срок назовёт исполнитель.</p><button class="xs-link" type="button" data-a="casesFor">Открыть кейсы, из которых берём долю улучшения ${XARR}</button></div>
+    <div class="xs-foot"><p>Прогноз в брифе остаётся расчётом. Точный срок назовёт исполнитель.</p><button class="xs-link" type="button" data-a="casesFor">Посмотреть кейсы ${XARR}</button></div>
   </div></section>
 
   <section class="xs xs-sel xr" aria-labelledby="xs4"><div class="xs-in">
     <div class="xs-head2"><div><p class="xs-k"><b>04</b>Отбор</p><h2 id="xs4">Бриф увидят ${mpw} команды, прошедшие отбор</h2></div>
       <p class="xs-p">Каждый исполнитель проходит четыре этапа. Без подтверждённых внедрений отбор не пройти. Откликнуться на один бриф могут не больше ${mp === 4 ? 'четырёх' : mp} команд, остальные его не видят.</p></div>
     <ol class="xsl">${steps.map((s, i) => `<li><span class="xsl-d" aria-hidden="true">${i + 1}</span><b>${s}</b></li>`).join('')}<li class="xsl-end"><span class="xsl-d" aria-hidden="true">${XARR}</span><b>Ваш бриф</b></li></ol>
-    <button class="xs-link" type="button" data-a="role" data-r="performer">Как мы отбираем исполнителей ${XARR}</button>
+    <button class="xs-link" type="button" data-a="xToSel">Как мы отбираем исполнителей ${XARR}</button>
   </div></section>
 
   <section class="xs-band" aria-label="Исполнителям"><div class="xs-in">
     <p>Внедряете ИИ в компаниях? <span>Получайте брифы, где бюджет и срок уже названы.</span></p>
-    <button class="xs-link" type="button" data-a="role" data-r="performer">Страница для исполнителей ${XARR}</button>
+    <button class="xbtn blue" type="button" data-a="role" data-r="performer">Страница для исполнителей ${XARR}</button>
   </div></section>
 
   <section class="xs xs-faq xr" aria-labelledby="xs5"><div class="xs-in">
@@ -688,7 +709,7 @@ function xFeedList() {
 }
 function xSecMenu(sel) {
   const items = [{v:'', t:'Все отрасли'}, ...SECTORS.map(s => ({v:s.id, t:xLbl(s.id)}))];
-  if (typeof pickSearch === 'function') return pickSearch({id:'xsec', items, value:sel, ph:'Найти отрасль', act:'xsecPick', empty:'Такой отрасли нет в списке', label:'Отрасль'});
+  if (typeof pickSearch === 'function') return pickSearch({id:'xsec', items, value:sel, ph:'Найти отрасль', act:'xsecPick', label:'Отрасль', near:t => { const r = xSec(t); return r.near || r.list[0] || null; }, empty:'Кейсов в этой нише мы пока не нашли', emptyAct:'Посмотреть другие кейсы', emptyDo:'xreset'});
   return `<div class="pks"><div class="pks-l" role="listbox">${items.map(i => `<button type="button" class="pks-o${i.v === sel ? ' sel' : ''}" data-a="xsecPick" data-v="${i.v}">${esc(i.t)}</button>`).join('')}</div></div>`;
 }
 V.cases = () => {

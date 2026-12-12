@@ -742,82 +742,6 @@
    "clean": true
   },
   {
-   "id": "p-marina",
-   "name": "Марина С., интегратор 1С",
-   "kind": "specialist",
-   "city": "Краснодар",
-   "about": "Связывает мессенджеры и почту с 1С, работает одна",
-   "industries": [
-    "trade",
-    "food"
-   ],
-   "solutions": [
-    "orders-to-1c",
-    "docs-recognition",
-    "receivables"
-   ],
-   "stack": [
-    "1С",
-    "Excel",
-    "Почта",
-    "WhatsApp"
-   ],
-   "years": 4,
-   "checked": "2026-12-05",
-   "clean": true
-  },
-  {
-   "id": "p-timur",
-   "name": "Тимур О., разработчик ассистентов",
-   "kind": "specialist",
-   "city": "Краснодар",
-   "about": "Ассистенты в мессенджерах для сферы услуг",
-   "industries": [
-    "services",
-    "hospitality",
-    "medicine"
-   ],
-   "solutions": [
-    "requests-assistant",
-    "knowledge-assistant",
-    "call-analytics"
-   ],
-   "stack": [
-    "Telegram",
-    "WhatsApp",
-    "Сайт",
-    "Битрикс24"
-   ],
-   "years": 2,
-   "checked": "2026-12-05",
-   "clean": true
-  },
-  {
-   "id": "p-olga",
-   "name": "Ольга В., аналитик продаж",
-   "kind": "specialist",
-   "city": "Геленджик",
-   "about": "Разбор звонков и контент для отделов продаж",
-   "industries": [
-    "trade",
-    "services",
-    "medicine"
-   ],
-   "solutions": [
-    "call-analytics",
-    "product-cards"
-   ],
-   "stack": [
-    "amoCRM",
-    "Телефония",
-    "Excel",
-    "Маркетплейсы"
-   ],
-   "years": 0.5,
-   "checked": "2026-12-05",
-   "clean": true
-  },
-  {
    "id": "p-zavod",
    "name": "Инженерное бюро Цех данных",
    "kind": "studio",
@@ -1224,54 +1148,6 @@
    "metric": "Часы на ввод первички в месяц",
    "outcome": "partial",
    "sum": 140000,
-   "days": 14
-  },
-  {
-   "id": "pp-20",
-   "performer": "p-marina",
-   "client": "Оптовая база продуктов, Краснодар",
-   "industry": "trade",
-   "solution": "orders-to-1c",
-   "title": "Заказы магазинов из мессенджера",
-   "base": 14,
-   "target": 5.6,
-   "fact": 5.5,
-   "unit": "мин",
-   "metric": "Время оформления одного заказа",
-   "outcome": "full",
-   "sum": 150000,
-   "days": 14
-  },
-  {
-   "id": "pp-21",
-   "performer": "p-marina",
-   "client": "Пекарня, Динская",
-   "industry": "food",
-   "solution": "docs-recognition",
-   "title": "Накладные на сырьё",
-   "base": 60,
-   "target": 30,
-   "fact": 33,
-   "unit": "ч",
-   "metric": "Часы на ввод первички в месяц",
-   "outcome": "partial",
-   "sum": 140000,
-   "days": 14
-  },
-  {
-   "id": "pp-22",
-   "performer": "p-timur",
-   "client": "Фитнес-клуб, Краснодар",
-   "industry": "services",
-   "solution": "requests-assistant",
-   "title": "Запись на пробные занятия",
-   "base": 30,
-   "target": 9,
-   "fact": 4,
-   "unit": "мин",
-   "metric": "Время первого ответа на заявку",
-   "outcome": "full",
-   "sum": 120000,
    "days": 14
   },
   {

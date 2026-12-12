@@ -12,3 +12,20 @@
 .pks-own span{color:var(--blue)}
 .pks-e{margin:0;padding:14px 12px;font-size:15px;color:#6B7285}
 .pks-f input,.pks-f input:focus,.pks-f input:hover{min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
+/* полоса прокрутки видна всегда: сразу понятно, что список листается */
+.pks-l{position:relative;overflow-y:auto}
+@supports not selector(::-webkit-scrollbar){.pks-l{scrollbar-width:thin;scrollbar-color:#B4BACB #EEF0F5}}
+.pks-l::-webkit-scrollbar{width:10px}
+.pks-l::-webkit-scrollbar-track{background:#EEF0F5;border-radius:8px;margin:6px 0}
+.pks-l::-webkit-scrollbar-thumb{background:#B4BACB;border-radius:8px;border:2px solid #EEF0F5}
+.pks-l::-webkit-scrollbar-thumb:hover{background:#8F97AD}
+.pks-n{margin:0;padding:10px 12px 4px;font-size:13.5px;color:#6B7285}
+.pks-near span{font-weight:600}
+.pks-act span{color:var(--blue);font-weight:500}
+/* поле со скрытым списком */
+.pks-drop .pks-f{border-bottom:0;cursor:text}
+.pks-drop .pks-l{display:none}
+.pks-drop.open .pks-f{border-bottom:1px solid var(--line)}
+.pks-drop.open .pks-l{display:block}
+.pks-car{flex:none;color:#6B7285;transition:transform .18s}
+.pks-drop.open .pks-car{transform:rotate(180deg)}

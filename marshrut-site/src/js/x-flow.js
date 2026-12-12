@@ -120,8 +120,11 @@ function qSpec(id) {
   if (id === 'start') return QB.common.start;
   if (id === 'role') return QB.common.role;
   if (id === 'size') return {key:'size', h:'Сколько человек <mark>работает</mark> в компании?', lab:'Сотрудников', type:'single', own:false, o:QB.common.company.size.o};
-  const [set, key] = id.split(':'), list = QB.tasks[set] || QB.tasks.other;
-  return list.find(q => q.key === key) || list[0];
+  const [set, key] = id.split(':'), list = QB.tasks[set] || QB.tasks.other, base = list.find(q => q.key === key) || list[0];
+  /* слой под отрасль из x-f-qsec.js: заголовок, подсказка и варианты поверх банка */
+  const L = typeof qsecPart === 'function' ? qsecPart(set, base.key) : null;
+  if (!L) return base;
+  return Object.assign({}, base, {h:L.h || base.h, hint:L.hint != null ? L.hint : base.hint, o:L.o ? L.o.slice(0, 4) : base.o, sec:!!L.o, secH:!!L.h});
 }
 const qsetId = () => { const t = (QBANK || {tasks:{}}).tasks; return S.fx.qset && t[S.fx.qset] ? S.fx.qset : t[S.task] ? S.task : 'other'; };
 function qRows(id, cards) {
@@ -169,12 +172,12 @@ V.n1 = () => { const cur = S.nk.sector && S.nk.sector !== 'own' ? S.nk.sector : 
   return `<div class="fpage fcol${fxA()}">
   <h1>Чем занимается <span class="fk">ваша компания</span>?</h1>
   <p class="fsub">Найдите отрасль в списке или впишите свою.</p>
-  <div class="fpks">${pickSearch({id:'sec', items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:cur, ph:'Найти отрасль', act:'n1Pick', own:'Своя отрасль', label:'Отрасли', empty:'Такой отрасли нет в списке'})}</div>
+  <div class="fpks">${pickSearch({id:'sec', items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:cur, ph:'Найти отрасль', act:'n1Pick', own:'Своя отрасль', label:'Отрасли', near:fxGuessSector, empty:'Кейсов в этой нише мы пока не нашли. Можно продолжить со своей отраслью'})}</div>
   ${fxErr('n1-err')}</div>`; };
 function n1done() { if (S.nk.ret) { S.nk.ret = false; uiBack(); } else go('n2'); }
 A.n1Pick = d => { S.err = '';
   if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return fxFail('Впишите отрасль парой слов или выберите из списка.', '#pks-sec'); fxSetWords(t); }
-  else fxSetSector(d.v);
+  else { fxSetSector(d.v); if (d.typed) { S.nk.typed = d.typed; S.nk.near = true; } }
   pksReset('sec'); n1done(); };
 
 V.n2 = () => `<div class="fpage fmid${fxA()}">
@@ -192,14 +195,16 @@ const fxBrand = m => (CTEXT[m.id] && CTEXT[m.id].brand) || m.company || '';
 function fxCover(m, i) { const z = VIZ[m.id] || {}, ct = CTEXT[m.id] || {}, big = z.big || (m.metric && m.metric.value) || '', cap = z.cap || (m.metric && m.metric.label) || ct.headline || m.task || '';
   return `<div class="fmini fmini-${m.sector || 'x'}" style="--k:${i}"><span class="fmini-b">${esc(fxBrand(m))}</span>${big ? `<b>${esc(big)}</b>` : `<b class="fmini-w">${esc(ct.what_short || 'Внедрено')}</b>`}<span class="fmini-c">${esc(cap)}</span></div>`; }
 V.n3 = () => { const sec = curSec(), none = S.nk.sector === 'own' && !sec, list = n3list(), withViz = list.filter(m => VIZ[m.id] && VIZ[m.id].big), pool = withViz.length >= 3 ? withViz : list, pick = sec ? pool.slice(0, 3) : pool.filter((m, i) => pool.findIndex(x => x.sector === m.sector) === i).slice(0, 3);
+  const swap = FX_N3SWAP; FX_N3SWAP = false;
   return `<div class="fpage fwide2${fxA()}">
-  ${S.nk.near ? fxNearLine() : none ? '' : `<p class="feye fcen">${esc(secText() || 'Все отрасли')}</p>`}
-  <h1 class="fcen">${none ? `По отрасли ${esc(S.nk.own)} кейсов пока нет` : 'Как вы можете начать'}</h1>
+  <div class="fpks fn3-sec">${pickSearch({id:'n3sec', drop:true, items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:sec && S.nk.sector !== 'own' ? sec : '', shown:S.nk.sector === 'own' ? S.nk.own : '', ph:'Укажите свою отрасль', act:'n3Sec', own:'Своя отрасль', label:'Отрасли', near:fxGuessSector, empty:'Такой отрасли в списке нет. Можно вписать свою'})}</div>
+  ${S.nk.near ? fxNearLine() : ''}
+  <h1 class="fcen" id="n3-h" tabindex="-1">${none ? `По отрасли ${esc(S.nk.own)} кейсов пока нет` : 'Как вы можете начать'}</h1>
   <p class="fsub fcen fn3-sub">${none ? 'Начните с одного из двух путей.' : 'Посмотрите, что уже работает у компаний отрасли, или пригласите инженера разобрать вашу.'}</p>
   ${none ? '<p class="fnote fcen">В рабочей версии отрасль разбирает языковая модель.</p>' : ''}
   <div class="fpaths">
     <article class="fpath fpath-dark" style="--i:0">
-      <div class="ffan" aria-hidden="true">${pick.map(fxCover).join('')}</div>
+      <div class="ffan${swap ? ' ffan-new' : ''}" aria-hidden="true">${pick.map(fxCover).join('')}</div>
       <p class="ftag2">${none ? 'Все отрасли' : 'Кейсы отрасли'}</p>
       <h2>${none ? 'Посмотрите внедрения в соседних отраслях' : 'Посмотрите, что уже внедрили в отрасли'}</h2>
       <p>Задача, что сделали и итог в цифрах. Подходящие кейсы сохраните в избранное.</p>
@@ -207,13 +212,23 @@ V.n3 = () => { const sec = curSec(), none = S.nk.sector === 'own' && !sec, list 
     </article>
     <div class="for" aria-hidden="true"><span>или</span></div>
     <article class="fpath fpath-doc" style="--i:1">
-      <div class="fsheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <p class="ftag2">Разбор с инженером · платно</p>
+      <div class="fdoc">
+        <p class="fdoc-h"><span>Итоги разбора</span><small>остаются у вас</small></p>
+        <ul class="fdoc-l">${FX_DOC.map(t => `<li><i aria-hidden="true">${FX_CHK}</i><span>${esc(t)}</span></li>`).join('')}</ul>
+      </div>
+      <p class="ftag2">Разбор с инженером</p>
       <h2>Разберите компанию с инженером</h2>
-      <p>Инженер найдёт две-три задачи, где ИИ окупится первым, и скажет, где внедрять рано.</p>
-      <button class="link flink-go" data-a="n3eng">${none ? 'Разобрать компанию с инженером' : 'Как проходит разбор'} <span aria-hidden="true">→</span></button>
+      <p>Инженер посмотрит, как устроена работа, и отдаст вам документ на руки.</p>
+      <button class="btn primary fbtn" data-a="n3eng">${none ? 'Разобрать компанию' : 'Как проходит разбор'}${FX_ARR}</button>
     </article>
   </div></div>`; };
+const FX_DOC = ['Карта процессов компании', 'Две-три задачи с прикидкой окупаемости', 'Вилка бюджета на каждую', 'Команды, которые делали похожее'];
+let FX_N3SWAP = false;
+A.n3Sec = d => { const was = curSec() + '|' + S.nk.own;
+  if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return; fxSetWords(t); }
+  else { fxSetSector(d.v); if (d.typed) { S.nk.typed = d.typed; S.nk.near = true; } }
+  S.auto.industry = false; pksReset('n3sec'); FX_N3SWAP = was !== curSec() + '|' + S.nk.own; render();
+  const h = document.getElementById('n3-h'); if (h) h.focus({preventScroll:true}); };
 A.n3cases = () => { const sec = curSec() || '';
   if (typeof A.casesFor === 'function') return A.casesFor({id:sec, from:'path'});
   go('home', 'customer'); };
@@ -445,11 +460,14 @@ const fxSkel = () => `<div class="fpage fcol"><h1 class="sr">Подбираем 
 function vQ(view) { if (S.fx.skel === view) return fxSkel();
   const id = qIdOf(view), q = qSpec(id), f = S.fx; preselect(id);
   const note = q.type === 'multi' ? (f.preHit[id] ? 'Один вариант отметили по вашему описанию. Можно выбрать несколько.' : 'Можно выбрать несколько.') : (q.hint || '');
+  const sec = (q.sec || q.secH) ? fxSecName(curSec()) : '';
   return `<div class="fpage fcol${fxA()}">
+  ${sec ? `<p class="fqsec"><i aria-hidden="true"></i>Вопрос под вашу отрасль: ${esc(sec)}</p>` : ''}
   <p class="feye">${esc(fxMainLabel())} · вопрос ${FX_Q[view] + 1} из 3</p>
   <h1>${fxH(q.h)}</h1>
   ${note ? `<p class="fsub">${esc(note)}</p>` : ''}
   ${qRows(id)}
+  ${FX_Q[view] === 0 ? '<p class="fnote fqllm">В рабочей версии вопросы составляет языковая модель: под вашу отрасль и под то, как подробно вы описали задачу.</p>' : ''}
   ${fxErr('q-err')}
   ${fxNext('fqNext', 'Дальше', '<button class="link fback" type="button" data-a="back">← Назад</button>')}</div>`; }
 V.fq1 = () => vQ('fq1'); V.fq2 = () => vQ('fq2'); V.fq3 = () => vQ('fq3');
@@ -519,14 +537,14 @@ V.fcomp = () => { const f = S.fx, size = f.ans.size || '', sec = S.nk.sector ===
   <div class="fform fsoft-card">
     <div class="ff"><label for="fc-name">${esc(q.site.label)} <span>необязательно</span></label><input id="fc-name" type="text" data-bind="fx.company" value="${esc(f.company)}" placeholder="${esc(q.site.placeholder)}" autocomplete="organization" maxlength="120"></div>
     <div class="ff"><span class="ff-l" id="fc-size-l">${esc(q.size.label)}</span><div class="fseg" role="radiogroup" aria-labelledby="fc-size-l">${q.size.o.map(o => `<button type="button" role="radio" aria-checked="${size === o[0]}" data-a="fxSize" data-i="${esc(o[0])}">${esc(o[0])}</button>`).join('')}</div></div>
-    <div class="ff"><span class="ff-l" id="fc-ind-l">${esc(q.industry.label)}${S.nk.sector === 'own' && S.nk.own ? `: <b>${esc(S.nk.own)}</b>` : ''}</span><div class="fpks fpks-in">${pickSearch({id:'csec', items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:sec && sec !== 'own' ? sec : '', top:true, ph:'Найти отрасль', act:'fcSec', own:'Своя отрасль', label:'Отрасли'})}</div>${S.auto.industry === true || S.auto.industry === 'case' ? `<p class="fhint">${esc(q.industry.hint)}</p>` : ''}</div>
+    <div class="ff"><label class="ff-l" for="pks-csec">${esc(q.industry.label)}</label><div class="fpks fpks-in">${pickSearch({id:'csec', drop:true, items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:sec && sec !== 'own' ? sec : '', shown:S.nk.sector === 'own' ? S.nk.own : '', ph:'Укажите свою отрасль', act:'fcSec', own:'Своя отрасль', label:'Отрасли', near:fxGuessSector, empty:'Такой отрасли в списке нет. Можно вписать свою'})}</div>${S.auto.industry === true || S.auto.industry === 'case' ? `<p class="fhint">${esc(q.industry.hint)}</p>` : ''}</div>
     <label class="fswitch"><input type="checkbox" role="switch" data-c="fexp"${f.expInd ? ' checked' : ''}><span>Важно, чтобы у исполнителя был опыт в этой отрасли</span><i aria-hidden="true"></i></label>
   </div>
   ${fxNext('fcompNext', 'Дальше', '<button class="link fback" type="button" data-a="fcompNext">Пропустить</button>')}</div>`; };
 function secOptions(cur) { const own = S.nk.sector === 'own' && S.nk.own.trim();
   return `<option value="">Не выбрана</option>${SECTORS.map(s => `<option value="${s.id}"${cur === s.id ? ' selected' : ''}>${esc(fxSecName(s.id))}</option>`).join('')}${own ? `<option value="own" selected>${esc(own)}</option>` : ''}`; }
 A.fxSize = d => { S.fx.ans.size = S.fx.ans.size === d.i ? undefined : d.i; render(); const el = document.querySelector(`[data-a="fxSize"][data-i="${CSS.escape(d.i)}"]`); if (el) el.focus(); };
-A.fcSec = d => { if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return; fxSetWords(t); } else fxSetSector(d.v); S.auto.industry = false; pksReset('csec'); render(); focusId('pks-csec'); };
+A.fcSec = d => { if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return; fxSetWords(t); } else fxSetSector(d.v); S.auto.industry = false; pksReset('csec'); render(); const sw = document.querySelector('.fswitch input'); if (sw) sw.focus({preventScroll:true}); };
 C.fsecSel = el => { const v = el.value; if (!v) { S.nk.sector = null; S.brief.industry = null; S.industry = null; } else if (v !== 'own') fxSetSector(v); S.auto.industry = false; };
 C.fexp = el => { S.fx.expInd = el.checked; };
 A.fcompNext = () => { S.err = ''; if (S.seen) return fxToReady(); go('frole'); };
@@ -547,13 +565,15 @@ V.fpos = () => { const q = QBANK.common.position, p = S.fx.pos, ok = !!p;
   ${fxLeft('fpos')}
   <h1>${fxH(q.h)}</h1>
   <p class="fsub">${esc(q.search.hint)}.</p>
-  <div class="fpks">${pickSearch({id:'pos', items:q.o.map((o, i) => ({v:i, t:o.en, sub:o.ru})), value:p && !p.own ? p.i : '', ph:q.search.placeholder, act:'fxPos', own:'Другая', label:'Должности', empty:'Такой должности нет в списке. Нажмите Enter, чтобы вписать свою'})}</div>
-  ${ok ? `<p class="fpos-ok" role="status"><i aria-hidden="true">${FX_CHK}</i><span>${esc(posText())}</span><button class="link" type="button" data-a="fxPosX">Сменить</button></p>` : ''}
+  <div class="fpks">${pickSearch({id:'pos', drop:true, items:q.o.map((o, i) => ({v:i, t:o.en, sub:o.ru})), value:p && !p.own ? p.i : '', shown:ok ? posText() : '', ph:'Укажите вашу должность', act:'fxPos', own:'Другая', label:'Должности', empty:'Такой должности нет в списке. Нажмите Enter, чтобы вписать свою'})}</div>
+  ${ok ? `<p class="fpos-ok" role="status"><i aria-hidden="true">${FX_CHK}</i><span>Исполнители увидят, что бриф прислал ${esc(fxPosWho())}.</span></p>` : ''}
   ${p && p.own ? '<p class="fnote">В рабочей версии должность уточняет языковая модель.</p>' : ''}
   ${fxErr('q-err')}
   ${fxNext('fposNext', 'Собрать бриф', ok ? '' : '<span class="fnext-h" id="next-h">Выберите должность, чтобы продолжить</span>', !ok)}</div>`; };
 A.fxPos = d => { S.err = ''; if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return; S.fx.pos = {own:fxCap(t)}; } else S.fx.pos = {i:+d.v};
   pksReset('pos'); render(); const b = document.getElementById('next'); if (b) b.focus(); };
+/* должность словами для строки под полем */
+function fxPosWho() { const p = S.fx.pos; if (!p) return ''; if (p.own) return p.own; const o = QBANK.common.position.o[p.i]; return o ? fxLow(o.ru) : ''; }
 A.fxPosX = () => { S.fx.pos = null; render(); focusId('pks-pos'); };
 A.fposNext = () => { if (!S.fx.pos) return fxFail('Выберите должность, чтобы продолжить.', '#pks-pos'); S.err = ''; if (S.seen) return fxToReady(); fxGen(); };
 
@@ -701,7 +721,7 @@ function fxModal() { const k = S.fx.modal; if (!k) return ''; let title, body;
   if (k === 'systems') { const s = sols[S.task], list = [...s.systems, ...S.brief.systems, 'Excel', '1С'].filter((x, i, a) => a.indexOf(x) === i);
     title = 'В каких <span class="fk">программах</span> работаете?'; body = `<div class="fchips" role="group" aria-label="Программы">${list.map(l => `<button class="fchipb" data-a="fxSys" data-i="${esc(l)}" aria-pressed="${S.brief.systems.includes(l)}">${esc(l)}</button>`).join('')}</div>`; }
   else if (k === 'industry') { const cur = S.nk.sector && S.nk.sector !== 'own' ? S.nk.sector : '';
-    title = 'Ваша <span class="fk">отрасль</span>'; body = `<p class="fsub">Сейчас: ${esc(secText() || 'не выбрана')}</p><div class="fpks">${pickSearch({id:'msec', items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:cur, ph:'Найти отрасль', act:'fmSec', own:'Своя отрасль', label:'Отрасли'})}</div>
+    title = 'Ваша <span class="fk">отрасль</span>'; body = `<p class="fsub">Сейчас: ${esc(secText() || 'не выбрана')}</p><div class="fpks">${pickSearch({id:'msec', items:SECTORS.map(s => ({v:s.id, t:fxSecName(s.id)})), value:cur, ph:'Найти отрасль', act:'fmSec', own:'Своя отрасль', label:'Отрасли', near:fxGuessSector, empty:'Такой отрасли в списке нет. Можно вписать свою'})}</div>
       <label class="fswitch"><input type="checkbox" role="switch" data-c="fexp"${S.fx.expInd ? ' checked' : ''}><span>Важно, чтобы у исполнителя был опыт в этой отрасли</span><i aria-hidden="true"></i></label>`; }
   else if (k === 'size') { const size = S.fx.ans.size || ''; title = fxH(qSpec('size').h); body = `<div class="fopts" role="radiogroup" aria-label="Сотрудников">${QBANK.common.company.size.o.map((o, i) => fo({name:'fmsize', value:o[0], on:size === o[0], text:esc(o[0]), c:'fmsize', i})).join('')}</div>`; }
   else { const q = qSpec(k); title = fxH(q.h); body = qRows(k); }
@@ -807,45 +827,7 @@ function fxWhy(p, r) { const out = [], cs = casesOf(r.task, p.id), ind = r.indus
   if (sys.length) out.push('Знает ваши программы: ' + sys.slice(0, 3).join(', '));
   out.push(`На рынке ${num(p.years)} ${plural(Math.ceil(p.years), 'год', 'года', 'лет')}, по реестрам судов и долгов нет`);
   return out.slice(0, 3); }
-function fxRow(p, i) { const r = S.request, P = S.fx.proj, o = r.offers[p.id] || (r.offers[p.id] = mkOffer(p, r, i)), m = (r.match || {})[p.id] || 50, pr = fxProjects(p, r), mini = pr.slice(0, 2);
-  const conf = casesOf(r.task, p.id).filter(c => c.outcome !== 'missed').length, probe = fxProbe(m), hi = Math.round(o.price * 1.3 / 10000) * 10000, w2 = o.weeks + 2;
-  const chosen = P.chosen === p.id, open = !!P.open[p.id], dim = P.chosen && !chosen;
-  return `<article class="frw${chosen ? ' on' : ''}${dim ? ' dim' : ''}" style="--i:${i}" aria-labelledby="rw-${p.id}">
-    <div class="frw-top">${fxAva(p)}
-      <div class="frw-id"><h3 id="rw-${p.id}">${esc(p.name)}</h3><p>${esc(p.city)} · ${esc(p.about)}</p></div>
-      <div class="frw-m"><b>${m}%</b><i class="frw-bar" aria-hidden="true"><i style="width:${m}%"></i></i><span>Совпадение с брифом</span></div></div>
-    <div class="frw-meta"><span><small>Цена</small>${rangeShort(o.price, hi)}</span><span><small>Срок</small>${o.weeks}-${w2} ${plural(w2, 'неделя', 'недели', 'недель')}</span><span><small>По вашей задаче</small>${conf ? 'Подтверждённых проектов: ' + conf : 'Подтверждённых проектов пока нет'}</span></div>
-    ${mini.length ? `<div class="frw-pr" aria-label="Похожие проекты">${mini.map(c => `<div class="fpj${c.outcome === 'missed' ? ' fpj-x' : ''}"><b>${esc(fxHead(c))}</b><span>${esc(c.client)}</span></div>`).join('')}</div>` : ''}
-    <div class="frw-sel"><span class="frw-sk">Отбор пройден</span><span class="fstages">${['Реестры', 'Слово заказчиков', 'Проба', 'Разговор'].map(s => `<span><i aria-hidden="true">${FX_CHK}</i>${s}</span>`).join('')}</span><span class="frw-n">4 из 4 этапов</span></div>
-    ${open ? `<div class="frw-more" id="rm-${p.id}">
-      <div><h4>Почему подходит</h4><ul>${fxWhy(p, r).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div><h4>Все проекты</h4><ul>${pr.map(c => `<li>${esc(c.client)}: ${esc(fxHead(c))}, ${OUT[c.outcome]}</li>`).join('')}</ul></div>
-      <div><h4>О команде</h4><p>${KIND[p.kind]}, ${esc(p.city)}. На рынке ${num(p.years)} ${plural(Math.ceil(p.years), 'год', 'года', 'лет')}. Работает с: ${esc(p.stack.join(', '))}.</p></div></div>` : ''}
-    ${chosen ? `<div class="frw-ok" role="status" tabindex="-1"><b>Вы выбрали ${esc(p.name)}</b><p>Исполнитель получит ваш контакт и свяжется в течение рабочего дня. Остальные предложения остаются в вашем запросе.</p><p class="fnote">В прототипе контакт никуда не уходит. Ваш контакт: ${esc(r.contact)}.</p></div>` : ''}
-    <div class="frw-a"><span class="fprobe fprobe-${probe[0]}">${probe[1]}</span><span class="fdemo">демо</span><span class="sp"></span>
-      <button class="btn fbtn fbtn-q" data-a="fxMore" data-id="${p.id}" aria-expanded="${open}"${open ? ` aria-controls="rm-${p.id}"` : ''}>${open ? 'Свернуть' : 'Подробнее'}</button>
-      ${chosen ? `<button class="btn fbtn fbtn-q" data-a="fxUnchoose">Выбрать другого</button>` : `<button class="btn primary fbtn" data-a="fxChoose" data-id="${p.id}">Выбрать</button>`}</div>
-  </article>`; }
-V.fproj = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><h1>Запроса пока нет</h1>${fxNext('know', 'Описать задачу')}</div>`;
-  const P = S.fx.proj || (S.fx.proj = {tab:'offers', chosen:null, open:{}}), list = r.to.map(id => perf[id]).filter(Boolean), n = list.length, at = r.at instanceof Date ? r.at : new Date(r.at || Date.now());
-  return `<div class="fpage fproj${fxA()}">
-  <p class="feye">Бриф от ${fmtDate(at)} · ${esc(r.title)}</p>
-  <div class="ftabs" role="tablist" aria-label="Разделы запроса">
-    <button role="tab" id="tab-offers" aria-selected="${P.tab === 'offers'}" aria-controls="tp" data-a="fxTab" data-id="offers">Предложения <span>${n}</span></button>
-    <button role="tab" id="tab-brief" aria-selected="${P.tab === 'brief'}" aria-controls="tp" data-a="fxTab" data-id="brief">Бриф</button>
-    <span class="sp"></span><button class="link freset" data-a="resetRequest">Начать заново</button></div>
-  <div id="tp" role="tabpanel" aria-labelledby="tab-${P.tab}">
-  ${P.tab === 'offers' ? `<div class="fof-head"><h1>${fxCap(fxOffers(n))} по вашей задаче</h1>
-      <p>Все исполнители прошли отбор и прочитали бриф. Сравните цену, срок и похожие проекты, для разговора выберите одного.</p>
-      <p class="fnote">Исполнители и их проекты демонстрационные. В рабочей версии предложения приходят за несколько дней, здесь показаны сразу. Совпадение с брифом считается по правилам прототипа: задача, подтверждённые проекты, отрасль и программы.</p></div>
-    <div class="frws">${list.map(fxRow).join('')}</div>
-    <p class="fof-foot"><button class="link" data-a="asPerformer">Как бриф видит исполнитель <span aria-hidden="true">&nbsp;→</span></button><button class="link freset" data-a="resetRequest">Начать заново</button></p>`
-  : `<h1 class="sr">Бриф</h1><div class="fbr-cards fbr-one">${fxCards(true)}</div><p class="fnote">Правки сохраняются в этом браузере вместе с запросом. <button class="link" data-a="resetRequest">Начать заново</button></p>`}
-  </div></div>${fxModal()}`; };
-A.fxTab = d => { S.fx.proj.tab = d.id; S.fx.edit = null; S.fx.modal = null; render(); focusId('tab-' + d.id); };
-A.fxChoose = d => { const r = S.request; S.fx.proj.chosen = d.id; r.opened = {[d.id]:true}; render(); const el = document.querySelector('.frw.on .frw-ok'); if (el) el.focus({preventScroll:false}); };
-A.fxUnchoose = () => { const id = S.fx.proj.chosen; S.fx.proj.chosen = null; S.request.opened = {}; render(); const el = document.querySelector(`[data-a="fxChoose"][data-id="${id}"]`); if (el) el.focus(); };
-A.fxMore = d => { const P = S.fx.proj; P.open[d.id] = !P.open[d.id]; render(); const el = document.querySelector(`[data-a="fxMore"][data-id="${d.id}"]`); if (el) el.focus({preventScroll:true}); };
+/* строка команды, экран fproj, выбор и страница компании живут в x-g-offers.js */
 
 /* ---------- сохранение запроса: horda.request ---------- */
 const FX_KEY = 'horda.request';

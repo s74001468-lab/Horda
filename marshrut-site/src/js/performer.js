@@ -55,7 +55,7 @@ V.pInbox = () => { const me = S.me, list = inbox(); return `${backBtn()}
     <button class="btn ${r.offers[me.id] || r.declined[me.id] ? '' : 'primary'}" data-a="pOpen" data-id="${r.id}">${r.offers[me.id] || r.declined[me.id] ? 'Открыть' : 'Ответить'}</button>
   </div>`).join('')}</div>
   <div class="card plain"><h2>Ваша личная ссылка</h2><p class="small">Дайте её своим клиентам: запрос по ней придёт только вам и бесплатно. Адрес демонстрационный.</p>
-    <div class="row wrap-m"><label class="sr" for="my-link">Личная ссылка</label><input id="my-link" type="text" readonly value="marshrut.example/k/${esc(me.id.replace(/^p-/, ''))}"><button class="btn" data-a="copyLink">${S.linkCopied ? 'Скопировано' : 'Скопировать'}</button></div></div>`; };
+    <div class="row wrap-m"><label class="sr" for="my-link">Личная ссылка</label><input id="my-link" type="text" readonly value="horda.example/k/${esc(me.id.replace(/^p-/, ''))}"><button class="btn" data-a="copyLink">${S.linkCopied ? 'Скопировано' : 'Скопировать'}</button></div></div>`; };
 V.pReq = () => { const me = S.me, r = inbox().find(x => x.id === S.openReq), s = sols[r.task], o = r.offers[me.id], sums = casesOf(r.task, me.id).map(c => c.sum); return `${backBtn()}
   <h1>Запрос</h1>
   <div class="card">${reqRows(r)}

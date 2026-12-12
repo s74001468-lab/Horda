@@ -22,6 +22,12 @@ const PF_FEED = [
   ['Завод металлоконструкций, Армавир', 'отправил бриф', 'вчера', 'brief']];
 const pfEv = (e, i) => `<span class="pf-ev-m pf-m-${e[3]}" aria-hidden="true">${esc(e[0].charAt(0))}</span><span class="pf-ev-t"><b>${esc(e[0])}</b><span>${esc(e[1])}</span></span><time>${esc(e[2])}</time>`;
 const PF_SLOTS = 4;
+const PF_KNOW = [['Задача словами владельца', 'Что болит и где теряются заявки'], ['Бюджет и срок старта', 'Вилка в рублях и месяц начала'],
+  ['Кто принимает решение', 'С кем говорить после отклика'], ['Во сколько обходится проблема', 'Потери заказчика в месяц']];
+const PF_WHY = [['Заказчик выбирает по похожим проектам', 'В бесплатном профиле он видит два ваших проекта, остальные скрыты.'],
+  ['При равном совпадении вы стоите выше', 'Если две команды совпали с брифом одинаково, первой в подборе идёт команда с расширенным профилем.'],
+  ['Заказчик не уходит к соседям', 'На вашей странице нет блока похожих команд.']];
+let PF_EXT = false;
 let PF_FEED_I = PF_SLOTS, PF_FEED_SLOT = 0;
 
 const PF_STEPS = [['Реестры', 'ИНН и три внедрения с цифрой, реестры проверяем сами.'], ['Слово заказчиков', 'Два ваших клиента отвечают на пять вопросов по ссылке.'],
@@ -62,34 +68,34 @@ V.pHome = () => {
   <section class="pf-sec pf-pains p-rv" data-rv="pains" aria-labelledby="pf-pains-h"><div class="pf-in">
     <h2 id="pf-pains-h" class="p-h2">Почему заявки с бирж не окупаются</h2>
     <div class="pf-pgrid">
-      <article class="pf-pain"><div class="pf-pv"><span class="pf-q">Бюджет</span><span class="pf-qv">?</span></div><h3>Заявка без бюджета</h3><p>Сколько готов потратить заказчик, выясняется только на втором созвоне.</p></article>
-      <article class="pf-pain"><div class="pf-pv"><span class="pf-bub">Сделайте бота</span></div><h3>Задача в одну строку</h3><p>Что бот должен уметь и где работает компания, вы выясняете бесплатно.</p></article>
+      <article class="pf-pain"><div class="pf-pv"><span class="pf-q">Бюджет</span><span class="pf-qv">?</span></div><h3>Заявка без бюджета</h3><p>Сколько готов потратить заказчик и кто у него решает, выясняется только на втором созвоне.</p></article>
+      <article class="pf-pain"><div class="pf-pv"><span class="pf-bub">Сделайте бота</span></div><h3>Час созвона ради одной строки</h3><p>Что бот должен уметь и где работает компания, вы выясняете бесплатно и без гарантии заказа.</p></article>
       <article class="pf-pain"><div class="pf-pv"><span class="pf-big">30</span><span class="pf-q">откликов<br>на заказ</span></div><h3>Тридцать откликов на заказ</h3><p>Заказчик выбирает самого дешёвого, и сильная команда проигрывает в цене.</p></article>
     </div></div></section>
 
-  <section class="pf-sec pf-brief p-rv" id="pf-brief" data-rv="brief" aria-labelledby="pf-brief-h"><div class="pf-in">
-    <div class="pf-bhead"><p class="p-eye">Образец</p><h2 id="pf-brief-h" class="p-h2">Так выглядит бриф до вашего отклика</h2></div>
-    <div class="pf-bwrap">
-      <article class="pf-bcard" aria-label="Пример брифа, данные демонстрационные">
-        <header class="pf-bc-top"><span class="pf-bc-av" aria-hidden="true">ГА</span><span class="pf-bc-who"><b>Гостиница, Анапа</b><span>60 номеров · 35 сотрудников</span></span><span class="p-demo">демо</span></header>
-        <div class="pf-bc-g pf-an-wrap"><h3>Суть</h3><p class="pf-bc-q">Заявки идут из WhatsApp, с сайта и по телефону, около 40 в день. Вечером отвечать некому, и гости бронируют у соседей.</p>
-          <span class="pf-an pf-an-l"><i></i>Задача словами владельца</span></div>
-        <div class="pf-bc-g"><h3>Задачи</h3><ul class="pf-bc-tasks"><li><em>1</em><span>Ответ на заявку в WhatsApp и на сайте за 3 минуты</span><small>главная</small></li><li><em>2</em><span>Брони сразу в программу записи</span><small>следом</small></li></ul></div>
-        <div class="pf-bc-g pf-an-wrap"><h3>Бюджет и срок</h3><div class="pf-bc-two"><div><span>Бюджет</span><b>150-500 тыс. ₽</b></div><div><span>Старт</span><b>в течение месяца</b></div></div>
-          <span class="pf-an pf-an-r"><i></i>Бюджет и старт названы до отклика</span></div>
-        <div class="pf-bc-g"><h3>Компания</h3><ul class="pf-bc-kv"><li><span>Кто решает</span><b>собственник, CEO</b></li><li><span>Программы</span><b>Битрикс24, WhatsApp</b></li></ul></div>
-        <div class="pf-bc-cast pf-an-wrap"><div><span>Прогноз окупаемости заказчика</span><b>3,4 мес.</b></div><p>Потери по словам заказчика: 120 000 ₽ в месяц</p>
-          <span class="pf-an pf-an-l"><i></i>Заказчик уже посчитал, сколько теряет</span></div>
-        <footer class="pf-bc-foot"><span>Откликов: 1 из ${n}</span><span class="pf-bc-btn" aria-hidden="true">Откликнуться</span></footer>
-      </article>
+  <section class="pf-sec pf-brief p-rv" id="pf-brief" data-rv="brief" aria-labelledby="pf-brief-h"><div class="pf-in pf-bk">
+    <div class="pf-bk-t">
+      <h2 id="pf-brief-h" class="p-h2">Бюджет, срок и задача названы до первого созвона</h2>
+      <p class="pf-bk-l">То, что обычно выясняете на двух бесплатных созвонах, заказчик пишет в брифе сам. Вы читаете бриф целиком и только потом решаете, откликаться ли.</p>
+      <ul class="pf-know" aria-label="Что вы узнаёте до первого разговора">${PF_KNOW.map(k => `<li><b>${esc(k[0])}</b><span>${esc(k[1])}</span></li>`).join('')}</ul>
     </div>
-    <p class="pf-bnote">Пример брифа, данные демонстрационные.</p>
+    <article class="pf-bk-c" aria-label="Пример брифа, данные демонстрационные">
+      <header class="pf-bk-h"><span class="pf-bc-av" aria-hidden="true">ГА</span><span class="pf-bc-who"><b>Гостиница, Анапа</b><span>60 номеров, 35 сотрудников</span></span><span class="p-demo">демо</span></header>
+      <dl class="pf-bk-d">
+        <div class="hl"><dt>Задача</dt><dd>Заявки идут из WhatsApp, с сайта и по телефону, около 40 в день. Вечером отвечать некому, и гости бронируют у соседей.</dd></div>
+        <div class="hl two"><div><dt>Бюджет</dt><dd class="v">150-500 тыс. ₽</dd></div><div><dt>Старт</dt><dd class="v">в течение месяца</dd></div></div>
+        <div class="hl"><dt>Кто решает</dt><dd>Собственник, он же на первом звонке</dd></div>
+        <div class="hl"><dt>Потери по словам заказчика</dt><dd class="v">120 000 ₽ в месяц</dd></div>
+        <div class="lo"><dt>Программы</dt><dd>Битрикс24, WhatsApp</dd></div>
+      </dl>
+      <footer class="pf-bk-f"><span>Откликов: 1 из ${n}</span><span class="pf-bc-btn" aria-hidden="true">Откликнуться</span></footer>
+    </article>
   </div></section>
 
   <section class="pf-sec pf-four p-rv" data-rv="four" aria-labelledby="pf-four-h"><div class="pf-in pf-four-in">
     <div class="pf-four-t">
       <p class="pf-four-n" aria-hidden="true">${n}</p>
-      <h2 id="pf-four-h" class="p-h2">Один бриф, не больше ${({3:'трёх', 4:'четырёх', 5:'пяти'})[n] || n} откликов</h2>
+      <h2 id="pf-four-h" class="p-h2">Тридцати откликов не будет: на бриф не больше ${({3:'трёх', 4:'четырёх', 5:'пяти'})[n] || n}</h2>
       <p>Когда ${({3:'три', 4:'четыре', 5:'пять'})[n] || n} отклика набраны, бриф закрывается для остальных. Заказчик сравнивает подход и срок рядом с ценой.</p>
       <button class="pf-link" data-a="pfToSel">Как устроен отбор${P_DOWN}</button>
     </div>
@@ -100,7 +106,7 @@ V.pHome = () => {
   </div></section>
 
   <section class="pf-sec pf-money p-rv" id="pf-money" data-rv="money" aria-labelledby="pf-money-h"><div class="pf-in">
-    <h2 id="pf-money-h" class="p-h2">Платите за отклик, профиль бесплатный</h2>
+    <h2 id="pf-money-h" class="p-h2">Подписка на биржу без заказов не нужна: платите за отклик</h2>
     <div class="pf-mgrid">
       <article class="pf-mc pf-mc-main">
         <div class="pf-mc-h"><h3>Отклик на бриф</h3><span class="p-hyp">Цена прототипа, гипотеза</span></div>
@@ -123,7 +129,7 @@ V.pHome = () => {
       </article>
     </div>
     <div class="pf-calc" aria-labelledby="pf-calc-h">
-      <h3 id="pf-calc-h">Посчитайте на своих цифрах</h3>
+      <h3 id="pf-calc-h">Сколько стоит один выигранный проект</h3>
       <div class="pf-calc-in">
         <div class="pf-calc-f">
           <label for="pf-chk">Средний чек проекта <output id="pf-chk-o">${pFmt(PF.check)} ₽</output></label>
@@ -138,17 +144,19 @@ V.pHome = () => {
   </div></section>
 
   <section class="pf-sec pf-sel p-rv" id="pf-sel" data-rv="sel" aria-labelledby="pf-sel-h"><div class="pf-in">
-    <div class="pf-sel-h"><h2 id="pf-sel-h" class="p-h2">Отбор: четыре шага</h2><span class="pf-sel-t">около 75 минут</span></div>
+    <div class="pf-sel-h"><h2 id="pf-sel-h" class="p-h2">Против вас откликаются только команды, прошедшие тот же отбор</h2><span class="pf-sel-t">около 75 минут</span></div>
     <ol class="p-line pf-line">${PF_STEPS.map((s, i) => `<li style="--i:${i}"><i>${i + 1}</i><b>${esc(s[0])}</b><span>${esc(s[1])}</span></li>`).join('')}</ol>
     <div class="pf-sel-f"><p>Без подтверждённых внедрений отбор не пройти. Причину отказа называем.</p><button class="pbtn pbtn-d" data-a="pSel">Пройти отбор${P_ARR}</button></div>
   </div></section>
 
   <section class="pf-sec pf-prof p-rv" data-rv="prof" aria-labelledby="pf-prof-h"><div class="pf-in pf-prof-in">
-    <div class="pf-prof-t"><h2 id="pf-prof-h" class="p-h2">Расширенный профиль показывает весь ваш опыт</h2>
-      <ul class="pf-prof-l"><li>Все кейсы вместо двух и подбор по каждой вашей нише.</li><li>Выше в списке при равном совпадении с брифом.</li><li>Заказчик не видит на вашей странице блок конкурентов.</li></ul></div>
-    <div class="pf-prof-v" aria-label="Пример строки исполнителя в подборе заказчика, данные демонстрационные">
-      ${pfRow(false)}${pfRow(true)}
-      <p class="pf-prof-n">Строка исполнителя в подборе заказчика. Исполнитель демонстрационный.</p>
+    <div class="pf-prof-t"><h2 id="pf-prof-h" class="p-h2">Заказчик видит только два ваших проекта. Расширенный профиль показывает все</h2>
+      <ul class="pf-why">${PF_WHY.map(w => `<li><b>${esc(w[0])}</b><span>${esc(w[1])}</span></li>`).join('')}</ul>
+      <p class="pf-prof-p">Цену подписки назовём при запуске. Отбор и обычный профиль ничего не стоят.</p></div>
+    <div class="pf-prof-v">
+      <div class="pf-seg" role="group" aria-label="Какой профиль показать"><button type="button" data-a="pfTier" data-k="free" aria-pressed="${!PF_EXT}">Бесплатный</button><button type="button" data-a="pfTier" data-k="ext" aria-pressed="${PF_EXT}">Расширенный</button></div>
+      <div id="pf-row" aria-live="polite">${pfRow(PF_EXT)}</div>
+      <p class="pf-prof-n">Так строку команды видит заказчик в подборе. Команда и проекты демонстрационные.</p>
     </div>
   </div></section>
 
@@ -166,16 +174,25 @@ V.pHome = () => {
 };
 
 function pfRow(ext) {
-  const cases = ext ? ['Ассистент заявок для мини-отелей', 'Разбор звонков автосервиса', 'Поиск по регламентам', 'Учёт заказов кафе', 'Бот записи в клинику'] : ['Ассистент заявок для мини-отелей', 'Разбор звонков автосервиса'];
-  return `<div class="pf-row${ext ? ' ext' : ''}">
-    <p class="pf-row-k">${ext ? 'Расширенный' : 'Бесплатный'}</p>
-    <div class="pf-row-c">
-      <div class="pf-row-top"><span class="pf-row-av" aria-hidden="true">СК</span><span class="pf-row-n"><b>Северный код</b><span>Краснодар · демо</span></span><span class="pf-row-m">Совпадение ${ext ? 92 : 92}%</span></div>
-      <div class="pf-row-st">${['Реестры', 'Заказчики', 'Проба', 'Разговор'].map(s => `<span>${P_CHK}${s}</span>`).join('')}</div>
-      <div class="pf-row-cs">${cases.map(c => `<span>${esc(c)}</span>`).join('')}${ext ? '' : '<span class="more">ещё 3 скрыто</span>'}</div>
-      ${ext ? '<p class="pf-row-up">Выше в списке при равном совпадении</p>' : '<p class="pf-row-rv">На странице: блок Похожие команды</p>'}
-    </div></div>`;
+  const p = (typeof perf === 'object' && perf['p-polden']) || {id:'p-polden', name:'Студия Полдень', city:'Краснодар'};
+  const all = (D.cases || []).filter(c => c.performer === p.id).slice(0, 5), show = ext ? all : all.slice(0, 2), hid = all.length - show.length;
+  const ba = c => `<span class="gba-from">${num(c.base)} ${esc(c.unit)}</span>${typeof G_ARR === 'string' ? G_ARR : ''}<b>${num(c.fact)} ${esc(c.unit)}</b>`;
+  const low = t => typeof fxLow === 'function' ? fxLow(t) : t;
+  const mark = typeof gMark === 'function' ? gMark(p, 56) : '<span class="pf-mk0" aria-hidden="true"></span>';
+  const first = show[0], rest = show.slice(1);
+  return `<article class="pf-tr${ext ? ' ext' : ''}" aria-label="${ext ? 'Расширенный' : 'Бесплатный'} профиль: строка команды в подборе, демо">
+    <div class="pf-tr-top">${mark}<div class="pf-tr-id"><h3>Полдень</h3><p>Студия, ${esc(p.city || 'Краснодар')}</p></div>
+      <div class="pf-tr-m"><b>92%</b><i class="grw-bar" aria-hidden="true"><i style="width:92%"></i></i><span>совпадение с брифом</span></div></div>
+    ${ext ? '<p class="pf-tr-up">Выше при равном совпадении</p>' : ''}
+    ${first ? `<div class="pf-tr-pj"><p class="grw-pk">Похожий проект</p><span class="gba gba-l">${ba(first)}</span><p class="grw-pc">${esc(low(first.metric))}, ${esc(first.client)}</p></div>` : ''}
+    <ul class="pf-tr-more">${rest.map((c, k) => `<li style="--k:${k}"><span class="gba">${ba(c)}</span><span class="pf-tr-c">${esc(c.title)}, ${esc(c.client)}</span></li>`).join('')}
+      ${hid ? `<li class="pf-tr-hid"><span>Ещё ${({1:'один проект скрыт', 2:'два проекта скрыты', 3:'три проекта скрыты'})[hid] || hid + ' проектов скрыто'}</span></li>` : ''}</ul>
+    <div class="gstg pf-tr-stg"><ol aria-label="Отбор: пройдено 4 этапа из 4">${['Реестры', 'Слово заказчиков', 'Проба', 'Разговор'].map(t => `<li><i aria-hidden="true"></i><span>${t}</span></li>`).join('')}</ol></div>
+    <div class="pf-tr-f"><span class="p-demo">демо</span>${ext ? '' : '<span class="pf-tr-rv">На странице команды заказчик видит блок похожих команд</span>'}</div>
+  </article>`;
 }
+A.pfTier = d => { PF_EXT = d.k === 'ext'; const r = document.getElementById('pf-row'); if (r) r.innerHTML = pfRow(PF_EXT);
+  document.querySelectorAll('[data-a="pfTier"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (PF_EXT ? 'ext' : 'free')))); };
 function pfCalcHtml() {
   const price = pfPrice(PF.match), spend = price * 10, perWin = spend / PF.wins, share = perWin / PF.check * 100;
   const sh = share >= 10 ? Math.round(share) : Math.round(share * 10) / 10;
@@ -229,7 +246,7 @@ const peChip = () => {
 V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\//, '').slice(0, 40);
   return `<div class="pe">
   <section class="pe-hero" aria-labelledby="pe-h">${pGlow()}
-    <svg class="pe-chord" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="170"/><circle cx="200" cy="200" r="120" class="c2"/><path d="M62 300L330 108"/><circle cx="62" cy="300" r="7" class="d"/><circle cx="330" cy="108" r="7" class="d"/></svg>
+    <svg class="pe-chord" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="170"/><circle cx="200" cy="200" r="120" class="c2"/><path d="M62.47 299.92L339.26 102.49"/><circle cx="62.47" cy="299.92" r="7" class="d"/><circle cx="339.26" cy="102.49" r="7" class="d"/></svg>
     <div class="pe-hero-in">
       <p class="pf-pill">Разбор с инженером</p>
       <h1 id="pe-h">Сначала разбор, потом бюджет на ИИ</h1>
@@ -241,7 +258,7 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
 
   <section class="pe-sec pe-fears p-rv" data-rv="pe-fears" aria-labelledby="pe-f-h"><div class="pe-in">
     <h2 id="pe-f-h" class="p-h2">Чего опасаются перед внедрением</h2>
-    <ul class="pe-fl">${PE_FEARS.map((f, i) => `<li class="pe-f pe-f${i}"><p class="pe-fq">${esc(f[0])}</p><p class="pe-fa">${esc(f[1])}</p></li>`).join('')}</ul>
+    <ol class="pe-chat">${PE_FEARS.map((f, i) => `<li class="pe-ms pe-ms${i}" style="--i:${i}"><div class="pe-b pe-bq"><span class="pe-who">Владелец</span><p>${esc(f[0])}</p></div><div class="pe-b pe-ba"><span class="pe-who">Инженер</span><p>${esc(f[1])}</p></div></li>`).join('')}</ol>
   </div></section>
 
   <section class="pe-sec pe-doc p-rv" data-rv="pe-doc" aria-labelledby="pe-d-h"><div class="pe-in pe-doc-in">
@@ -281,6 +298,11 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
       <p class="pe-proto">В прототипе заявка никуда не уходит, данные не сохраняются.</p>
     </form>`}
   </div></section>
+
+  <section class="pe-next" aria-labelledby="pe-n-h"><div class="pe-in pe-next-in">
+    <h2 id="pe-n-h">Не готовы к разбору? Посмотрите, что уже внедрили в вашей отрасли</h2>
+    <button class="pbtn pbtn-d" data-a="${typeof A.n3cases === 'function' ? 'n3cases' : 'peCases'}">Смотреть кейсы отрасли${P_ARR}</button>
+  </div></section>
   </div>`; };
 
 A.peToForm = () => { pScroll('eng-form'); setTimeout(() => { const el = document.getElementById('eng-company'); if (el) el.focus({preventScroll:true}); }, pCalm ? 0 : 600); };
@@ -307,7 +329,7 @@ renderNav = (orig => function () {
   const top = document.getElementById('top'), v = S.view;
   document.body.classList.toggle('pe-on', v === 'engineer');
   document.body.classList.toggle('pf-on', v === 'pHome');
-  if (v === 'engineer') top.classList.add('pe-top');
+  if (v === 'engineer') { top.classList.add('pe-top'); const f = document.getElementById('foot'); if (f) { if (typeof xFoot === 'function') xFoot(); f.hidden = false; } }
   if (v !== 'pHome') return;
   top.className = 'top pf-top' + (window.scrollY > pfSolidAt() ? ' pf-solid' : '');
   top.innerHTML = `<div class="top-in pf-nav"><button class="brand" data-a="home" aria-label="Хорда, исполнителям, наверх">${LOGO}Хорда</button><span class="proto-word pf-proto">прототип</span><span class="sp"></span>
@@ -326,6 +348,19 @@ function pReveal() {
   if (P_IO) P_IO.disconnect();
   P_IO = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); P_SEEN.add(x.target.dataset.rv); P_IO.unobserve(x.target); } }), {rootMargin:'0px 0px -8% 0px', threshold:0.08});
   els.forEach(el => { if (P_SEEN.has(el.dataset.rv)) el.classList.add('in', 'now'); else P_IO.observe(el); });
+  peChatReveal();
+}
+/* FE9: сообщения переписки страхов всплывают по одной паре, каждая со своим наблюдателем, один раз */
+const PE_MS_SEEN = new Set();
+let PE_IO = null;
+function peChatReveal() {
+  const chat = document.querySelector('#app .pe-chat'); if (!chat) return;
+  if (PE_IO) { PE_IO.disconnect(); PE_IO = null; }
+  if (pCalm || typeof IntersectionObserver !== 'function') return;
+  chat.classList.add('pe-anim');
+  PE_IO = new IntersectionObserver(list => list.forEach(x => { if (!x.isIntersecting) return;
+    x.target.classList.add('on'); PE_MS_SEEN.add(x.target.style.getPropertyValue('--i')); PE_IO.unobserve(x.target); }), {rootMargin:'0px 0px -12% 0px', threshold:0.35});
+  chat.querySelectorAll('.pe-ms').forEach(li => { if (PE_MS_SEEN.has(li.style.getPropertyValue('--i'))) li.classList.add('on', 'now'); else PE_IO.observe(li); });
 }
 render = (orig => function (top) {
   orig(top);
