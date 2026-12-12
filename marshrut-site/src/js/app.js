@@ -195,11 +195,11 @@ function budgetMove(el) { const b = S.budget, lo = el.dataset.r === 'lo', gap = 
 /* ---------- каркас страницы ---------- */
 const WIDTH = {pSel:'wide', pS2:'mid', pS3:'mid', pS4:'mid', request:'wide', pInbox:'wide'};
 const FOCUS = {describe:18, pain:18, scan:34, loss:50, budget:76, ready:100, market:100, contact:100, sent:100};
-const LOGO = '<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="9" fill="#2F4BFF"/><path d="M8.5 19c0-6.5 11-3.5 11-10" stroke="#FFC83A" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="8.5" cy="19.5" r="2.7" fill="#fff"/><circle cx="19.5" cy="8.5" r="2.7" fill="#fff"/></svg>';
+const LOGO = '<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="9" fill="#2F4BFF"/><circle cx="14" cy="14" r="8.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6"/><path d="M6 16.9L19.5 7.5" stroke="#FFC83A" stroke-width="2.4" stroke-linecap="round"/><circle cx="6" cy="16.9" r="2.4" fill="#fff"/><circle cx="19.5" cy="7.5" r="2.4" fill="#fff"/></svg>';
 const isFocus = () => S.role === 'customer' && S.view in FOCUS;
 function renderNav() {
   const top = document.getElementById('top'), bar = document.getElementById('pbar'), focus = isFocus();
-  const brand = `<button class="brand" data-a="home" aria-label="Маршрут, на главную">${LOGO}Маршрут</button>`;
+  const brand = `<button class="brand" data-a="home" aria-label="Хорда, на главную">${LOGO}Хорда</button>`;
   top.className = 'top' + (focus ? ' focus' : '');
   bar.hidden = !focus; if (focus) { bar.firstElementChild.style.width = FOCUS[S.view] + '%'; bar.setAttribute('aria-valuenow', FOCUS[S.view]); }
   document.getElementById('foot').hidden = focus;

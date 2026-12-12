@@ -1,0 +1,584 @@
+[
+  {
+    "id": "p-polden",
+    "name": "Студия Полдень",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Ассистенты для гостиниц и сферы услуг: заявки, бронирования, базы знаний",
+    "industries": [
+      "hospitality",
+      "services",
+      "medicine"
+    ],
+    "stack": [
+      "Битрикс24",
+      "WhatsApp",
+      "Telegram",
+      "Сайт",
+      "TravelLine"
+    ],
+    "solution_ids": [
+      "requests-assistant",
+      "knowledge-assistant",
+      "call-analytics"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 4,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 7,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-prichal",
+    "name": "Бюро Третий причал",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Новороссийск",
+    "about": "Автоматизация заказов и документов для оптовиков и перевозчиков",
+    "industries": [
+      "logistics",
+      "trade",
+      "manufacturing"
+    ],
+    "stack": [
+      "1С",
+      "Почта",
+      "Excel",
+      "WhatsApp",
+      "МойСклад"
+    ],
+    "solution_ids": [
+      "orders-to-1c",
+      "docs-recognition",
+      "receivables",
+      "demand-forecast"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 6,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 9,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-signal",
+    "name": "Мастерская Сигнал-Юг",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Разбор звонков и первая линия продаж",
+    "industries": [
+      "trade",
+      "services",
+      "medicine"
+    ],
+    "stack": [
+      "Телефония",
+      "amoCRM",
+      "Битрикс24",
+      "WhatsApp"
+    ],
+    "solution_ids": [
+      "call-analytics",
+      "requests-assistant",
+      "knowledge-assistant",
+      "product-cards"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 3,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 5,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-akatsiya",
+    "name": "Агентство Белая акация",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Сочи",
+    "about": "Цифровые сервисы для отелей и ресторанов побережья",
+    "industries": [
+      "hospitality"
+    ],
+    "stack": [
+      "Сайт",
+      "WhatsApp",
+      "Telegram",
+      "amoCRM",
+      "iiko"
+    ],
+    "solution_ids": [
+      "requests-assistant",
+      "demand-forecast"
+    ],
+    "verified_by_association": false,
+    "can_start_in_days": 10,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 4,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 2,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-mayak",
+    "name": "Студия Малый маяк",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Анапа",
+    "about": "Ассистенты заявок и витрины для гостиниц и магазинов побережья",
+    "industries": [
+      "hospitality",
+      "trade"
+    ],
+    "stack": [
+      "Маркетплейсы",
+      "МойСклад",
+      "Excel",
+      "Сайт"
+    ],
+    "solution_ids": [
+      "product-cards",
+      "requests-assistant"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 5,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 3,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-step",
+    "name": "Лаборатория Степной ветер",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Армавир",
+    "about": "Прогноз закупок и учёт для переработчиков и оптовых складов",
+    "industries": [
+      "food",
+      "trade",
+      "agro"
+    ],
+    "stack": [
+      "1С",
+      "Excel",
+      "МойСклад",
+      "Агроучёт",
+      "Спутниковые снимки"
+    ],
+    "solution_ids": [
+      "demand-forecast",
+      "orders-to-1c",
+      "product-cards",
+      "field-monitoring"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 8,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 6,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-uchet",
+    "name": "Команда Ровный счёт",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Первичка, сверки и дебиторка для бухгалтерии",
+    "industries": [
+      "food",
+      "construction",
+      "services",
+      "manufacturing",
+      "medicine"
+    ],
+    "stack": [
+      "1С",
+      "Контур",
+      "Excel",
+      "Почта"
+    ],
+    "solution_ids": [
+      "docs-recognition",
+      "receivables",
+      "demand-forecast"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 5,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 11,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-marina",
+    "name": "Марина С., интегратор 1С",
+    "kind": "specialist",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Связывает мессенджеры и почту с 1С, работает одна",
+    "industries": [
+      "trade",
+      "food"
+    ],
+    "stack": [
+      "1С",
+      "Excel",
+      "Почта",
+      "WhatsApp"
+    ],
+    "solution_ids": [
+      "orders-to-1c",
+      "docs-recognition",
+      "receivables"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 2,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 4,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-timur",
+    "name": "Тимур О., разработчик ассистентов",
+    "kind": "specialist",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Ассистенты в мессенджерах для сферы услуг",
+    "industries": [
+      "services",
+      "hospitality",
+      "medicine"
+    ],
+    "stack": [
+      "Telegram",
+      "WhatsApp",
+      "Сайт",
+      "Битрикс24"
+    ],
+    "solution_ids": [
+      "requests-assistant",
+      "knowledge-assistant",
+      "call-analytics"
+    ],
+    "verified_by_association": true,
+    "can_start_in_days": 1,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 2,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-olga",
+    "name": "Ольга В., аналитик продаж",
+    "kind": "specialist",
+    "mentor_id": null,
+    "city": "Геленджик",
+    "about": "Разбор звонков и контент для отделов продаж",
+    "industries": [
+      "trade",
+      "services",
+      "medicine"
+    ],
+    "stack": [
+      "amoCRM",
+      "Телефония",
+      "Excel",
+      "Маркетплейсы"
+    ],
+    "solution_ids": [
+      "call-analytics",
+      "product-cards"
+    ],
+    "verified_by_association": false,
+    "can_start_in_days": 3,
+    "is_demo": true,
+    "reliability": {
+      "registered_years": 0.5,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    }
+  },
+  {
+    "id": "p-zavod",
+    "name": "Инженерное бюро Цех данных",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Контроль брака по камерам и прогноз поломок для производственных линий",
+    "industries": [
+      "manufacturing",
+      "food"
+    ],
+    "stack": [
+      "Камеры на линии",
+      "SCADA",
+      "MES",
+      "1С",
+      "Excel",
+      "Датчики оборудования"
+    ],
+    "solution_ids": [
+      "quality-vision",
+      "equipment-monitoring"
+    ],
+    "verified_by_association": true,
+    "reliability": {
+      "registered_years": 8,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    },
+    "can_start_in_days": 7,
+    "is_demo": true
+  },
+  {
+    "id": "p-pole",
+    "name": "Команда Агросигнал",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Тимашёвск",
+    "about": "Мониторинг полей и техники, сортировка продукции для хозяйств и переработчиков",
+    "industries": [
+      "agro",
+      "food"
+    ],
+    "stack": [
+      "Телематика техники",
+      "Датчики оборудования",
+      "Камеры на линии",
+      "1С",
+      "Excel",
+      "Агроучёт",
+      "Спутниковые снимки"
+    ],
+    "solution_ids": [
+      "equipment-monitoring",
+      "quality-vision",
+      "demand-forecast",
+      "field-monitoring"
+    ],
+    "verified_by_association": true,
+    "reliability": {
+      "registered_years": 5,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    },
+    "can_start_in_days": 7,
+    "is_demo": true
+  },
+  {
+    "id": "p-kontur",
+    "name": "Лаборатория Чистый контур",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Новороссийск",
+    "about": "Контроль качества по камерам для пищевых и упаковочных линий",
+    "industries": [
+      "manufacturing",
+      "food",
+      "agro"
+    ],
+    "stack": [
+      "Камеры на линии",
+      "MES",
+      "1С",
+      "Excel"
+    ],
+    "solution_ids": [
+      "quality-vision",
+      "equipment-monitoring"
+    ],
+    "verified_by_association": true,
+    "reliability": {
+      "registered_years": 4,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    },
+    "can_start_in_days": 14,
+    "is_demo": true
+  },
+  {
+    "id": "p-vysota",
+    "name": "Студия Высота",
+    "kind": "studio",
+    "mentor_id": null,
+    "city": "Краснодар",
+    "about": "Облёты полей дронами и карты проблемных участков для хозяйств края",
+    "industries": [
+      "agro"
+    ],
+    "stack": [
+      "Дроны",
+      "Спутниковые снимки",
+      "Агроучёт",
+      "1С",
+      "Excel"
+    ],
+    "solution_ids": [
+      "field-monitoring"
+    ],
+    "verified_by_association": true,
+    "reliability": {
+      "registered_years": 3,
+      "court_cases_as_defendant": 0,
+      "enforcement_proceedings": 0,
+      "in_unfair_suppliers_registry": false,
+      "bankruptcy": false,
+      "checked_at": "2026-12-05"
+    },
+    "can_start_in_days": 10,
+    "is_demo": true
+  },
+  {
+    "id": "p-dasha",
+    "name": "Даша Л., начинающий разработчик",
+    "kind": "junior",
+    "mentor_id": "p-polden",
+    "city": "Краснодар",
+    "about": "Первый проект сдала в паре со Студией Полдень",
+    "industries": [
+      "hospitality"
+    ],
+    "stack": [
+      "Telegram",
+      "WhatsApp",
+      "Сайт"
+    ],
+    "solution_ids": [
+      "requests-assistant"
+    ],
+    "verified_by_association": false,
+    "can_start_in_days": 2,
+    "is_demo": true,
+    "reliability": null
+  },
+  {
+    "id": "p-artem",
+    "name": "Артём К., начинающий аналитик",
+    "kind": "junior",
+    "mentor_id": "p-uchet",
+    "city": "Краснодар",
+    "about": "Студент, берёт микрозадачи по первичке под присмотром наставника",
+    "industries": [
+      "food"
+    ],
+    "stack": [
+      "1С",
+      "Excel"
+    ],
+    "solution_ids": [
+      "docs-recognition",
+      "receivables"
+    ],
+    "verified_by_association": false,
+    "can_start_in_days": 2,
+    "is_demo": true,
+    "reliability": null
+  },
+  {
+    "id": "p-nikita",
+    "name": "Никита Р., начинающий интегратор",
+    "kind": "junior",
+    "mentor_id": "p-prichal",
+    "city": "Новороссийск",
+    "about": "Выпускник, берёт разбор заказов в паре с наставником",
+    "industries": [
+      "trade"
+    ],
+    "stack": [
+      "1С",
+      "WhatsApp",
+      "Почта"
+    ],
+    "solution_ids": [
+      "orders-to-1c"
+    ],
+    "verified_by_association": false,
+    "can_start_in_days": 3,
+    "is_demo": true,
+    "reliability": null
+  },
+  {
+    "id": "p-gleb",
+    "name": "Глеб Т., начинающий инженер данных",
+    "kind": "junior",
+    "mentor_id": "p-zavod",
+    "city": "Краснодар",
+    "about": "Размечает кадры с линии и настраивает отчёты, первый проект ведёт в паре с бюро Цех данных",
+    "industries": [
+      "manufacturing"
+    ],
+    "stack": [
+      "Камеры на линии",
+      "Excel"
+    ],
+    "solution_ids": [
+      "quality-vision"
+    ],
+    "verified_by_association": false,
+    "reliability": null,
+    "can_start_in_days": 3,
+    "is_demo": true
+  }
+]

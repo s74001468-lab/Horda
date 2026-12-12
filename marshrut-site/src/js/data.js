@@ -4,13 +4,16 @@ const D = /*DATA*/null;
 const MARKET = /*MARKET*/[];
 const PHOTOS = /*PHOTOS*/{};
 const ACKK = /*ACKK*/[];
+const CTEXT = /*CTEXT*/{};
+const VIZ = /*VIZ*/{}; /* цифра для обложки кейса: id -> {kind, big, from, cap, dir, soft, motif} */
+const QBANK = /*QBANK*/null; /* банк вопросов брифа: {tasks:{id:[q1,q2,q3], other:[...]}, common:{start, company, role, budget, loss}} */ /* понятные подписи кейсов: id -> {brand, headline, what_short, hover, points, caveat} */
 const SECTORS = [
   {id:'agro', name:'АПК и сельское хозяйство', ind:['agro']}, {id:'tourism', name:'Туризм, отели, рестораны', ind:['hospitality']},
   {id:'trade', name:'Торговля', ind:['trade']}, {id:'industry', name:'Производство', ind:['manufacturing', 'food']},
   {id:'medicine', name:'Медицина', ind:['medicine']}, {id:'construction', name:'Стройка и недвижимость', ind:['construction']},
   {id:'logistics', name:'Логистика и склады', ind:['logistics']}, {id:'it', name:'ИТ и услуги', ind:['services']}
 ];
-const MAXP = 3; /* сколько исполнителей получают бриф: в условии кейса 2-3, у Sortlist 4 */
+const MAXP = 4; /* сколько предложений исполнителей получает заказчик: решение капитана от 12 декабря (в условии кейса 2-3) */
 const sols = Object.fromEntries(D.solutions.map(s => [s.id, s]));
 const inds = Object.fromEntries(D.industries.map(i => [i.id, i]));
 const perf = Object.fromEntries(D.performers.map(p => [p.id, p]));
@@ -53,7 +56,7 @@ const S = {
 
 /* ---------- расчёты ---------- */
 const round1000 = n => Math.max(1000, Math.round(n / 1000) * 1000);
-const months = n => Math.max(0.5, Math.round(n * 2) / 2);
+const months = n => Math.max(0.1, Math.round(n * 10) / 10); /* до десятой доли месяца: число на экране совпадает с калькулятором */
 const monthsText = (a, b) => { if (a > 36) return 'дольше 3 лет'; const hi = b > 36 ? 'дольше 3 лет' : num(b) + ' мес.'; return a === b ? num(a) + ' мес.' : num(a) + ' - ' + hi; };
 function calc(task, loss) {
   const s = sols[task];
@@ -77,7 +80,10 @@ function parsePhrase(text) {
   return {id:best, score};
 }
 function money(v) {
-  const t = String(v).toLowerCase().replace(/\s+/g, ''), m = t.match(/\d+(?:[.,]\d+)?/); if (!m) return 0;
+  let t = String(v).toLowerCase().replace(/\s+/g, ''); const unit = /млн|миллион|тыс/.test(t);
+  /* без слов тыс и млн точка или запятая перед тройкой цифр это разделитель тысяч: 120.000, 1,250,000 */
+  if (!unit) t = t.replace(/(\d)[.,](?=\d{3}(?:\D|$))/g, '$1');
+  const m = t.match(/\d+(?:[.,]\d+)?/); if (!m) return 0;
   return Math.round(parseFloat(m[0].replace(',', '.')) * (/млн|миллион/.test(t) ? 1e6 : /тыс/.test(t) ? 1e3 : 1));
 }
 /* разбор описания: в прототипе по словам, в сервисе это работа языковой модели */

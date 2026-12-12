@@ -1,0 +1,173 @@
+[
+  {
+    "id": "demo-plant",
+    "title": "Завод напитков: брак на линии розлива",
+    "role": "operations",
+    "industry_id": "manufacturing",
+    "channel": "association",
+    "company_label": "Завод напитков Южная линия (демо)",
+    "phrase": "На линии розлива два контролёра смотрят брак глазами и пропускают около 3% бракованных бутылок. Возвраты от сетей обходятся в 400 тысяч в месяц. Данные по браку ведём в 1С и Excel. Бюджет до 2 млн, результат нужен за 4 месяца.",
+    "answers": [
+      {
+        "question_id": "hours",
+        "labels": [
+          "Больше 40 часов"
+        ]
+      }
+    ],
+    "expected": {
+      "solution_id": "quality-vision",
+      "from_phrase": {
+        "hours_per_week": null,
+        "kpi_baseline": 3,
+        "budget_rub": 2000000,
+        "deadline_weeks": 16,
+        "systems": [
+          "1С",
+          "Excel"
+        ]
+      },
+      "quality_score": 6,
+      "verdict": "ready",
+      "top_performer_id": "p-zavod"
+    }
+  },
+  {
+    "id": "demo-hotel",
+    "title": "Мини-отели: заявки в мессенджерах",
+    "role": "commercial",
+    "industry_id": "hospitality",
+    "channel": "association",
+    "company_label": "Сеть мини-отелей Берег (демо)",
+    "phrase": "В сезон не успеваем отвечать на заявки в WhatsApp и на сайте: два администратора тратят на это около 30 часов в неделю, гость ждёт ответа минут 45. Ночью никто не отвечает, гости бронируют у соседей.",
+    "answers": [
+      {
+        "question_id": "losses",
+        "labels": [
+          "50-200 тысяч ₽"
+        ]
+      },
+      {
+        "question_id": "budget",
+        "labels": [
+          "До 300 тысяч ₽"
+        ]
+      },
+      {
+        "question_id": "deadline",
+        "labels": [
+          "За месяц"
+        ]
+      }
+    ],
+    "expected": {
+      "solution_id": "requests-assistant",
+      "from_phrase": {
+        "hours_per_week": 30,
+        "kpi_baseline": 45,
+        "budget_rub": null,
+        "deadline_weeks": null,
+        "systems": [
+          "WhatsApp",
+          "Сайт"
+        ]
+      },
+      "quality_score": 6,
+      "verdict": "ready",
+      "top_performer_id": "p-polden"
+    }
+  },
+  {
+    "id": "demo-calls",
+    "title": "Готовая задача: речевая аналитика звонков",
+    "role": "commercial",
+    "industry_id": "trade",
+    "channel": "direct",
+    "company_label": "Оптовая компания Кубань-Снаб (демо)",
+    "phrase": "Нужна речевая аналитика звонков отдела продаж: 6 менеджеров, руководитель тратит на прослушивание 10 часов в неделю. Телефония Mango и Битрикс24. Бюджет 300 тысяч, срок 2 месяца.",
+    "answers": [
+      {
+        "question_id": "losses",
+        "labels": [
+          "Не считали"
+        ]
+      }
+    ],
+    "expected": {
+      "solution_id": "call-analytics",
+      "from_phrase": {
+        "hours_per_week": 10,
+        "kpi_baseline": 10,
+        "budget_rub": 300000,
+        "deadline_weeks": 8,
+        "systems": [
+          "Телефония",
+          "Битрикс24"
+        ]
+      },
+      "quality_score": 6,
+      "verdict": "ready",
+      "top_performer_id": "p-signal"
+    }
+  },
+  {
+    "id": "demo-clinic",
+    "title": "Сырая задача: сначала консультация",
+    "role": "operations",
+    "industry_id": "services",
+    "channel": "direct",
+    "company_label": "Учебный центр Перспектива (демо)",
+    "phrase": "Администраторы отвечают на одни и те же вопросы клиентов в мессенджерах, заявки на запись ждут ответа часами.",
+    "answers": [
+      {
+        "question_id": "hours",
+        "labels": [
+          "Не знаю"
+        ]
+      },
+      {
+        "question_id": "losses",
+        "labels": [
+          "Не считали"
+        ]
+      },
+      {
+        "question_id": "systems",
+        "labels": [
+          "Бумага или ничего из списка"
+        ]
+      },
+      {
+        "question_id": "baseline",
+        "labels": [
+          "Не замеряли"
+        ]
+      },
+      {
+        "question_id": "budget",
+        "labels": [
+          "Пока не знаю"
+        ]
+      },
+      {
+        "question_id": "deadline",
+        "labels": [
+          "Пока не знаю"
+        ]
+      }
+    ],
+    "expected": {
+      "solution_id": "requests-assistant",
+      "from_phrase": {
+        "hours_per_week": null,
+        "kpi_baseline": null,
+        "budget_rub": null,
+        "deadline_weeks": null,
+        "systems": []
+      },
+      "quality_score": 1,
+      "verdict": "it_diagnostics",
+      "top_performer_id": null
+    }
+  }
+]

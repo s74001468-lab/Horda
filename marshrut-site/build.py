@@ -27,7 +27,7 @@ for p in sorted(glob.glob(here + 'data/photos/*.jpg')):
     photos[os.path.basename(p)[:-4]] = 'data:image/jpeg;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 ackk = json.loads(blob('data/ackk.json', '{"companies":[]}'))
 js = (js.replace('/*DATA*/null', blob('data/seed.json', 'null')).replace('/*MARKET*/[]', blob('data/market.json', '[]'))
-        .replace('/*PHOTOS*/{}', json.dumps(photos, separators=(',', ':'))).replace('/*ACKK*/[]', json.dumps(ackk.get('companies', []), ensure_ascii=False, separators=(',', ':'))))
+        .replace('/*PHOTOS*/{}', json.dumps(photos, separators=(',', ':'))).replace('/*CTEXT*/{}', blob('data/cases_text.json', '{}')).replace('/*QBANK*/null', blob('data/questions.json', 'null')).replace('/*VIZ*/{}', blob('data/cases_viz.json', '{}')).replace('/*ACKK*/[]', json.dumps(ackk.get('companies', []), ensure_ascii=False, separators=(',', ':'))))
 assert '</script' not in js.lower()
 out = r('src/shell.html').replace('/*FONTS*/', '\n'.join(faces)).replace('/*CSS*/', css).replace('/*JS*/', js)
 os.makedirs(here + 'dist', exist_ok=True)

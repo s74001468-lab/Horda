@@ -1,0 +1,7 @@
+/* ---------- Хорда, версия 13, FE4: картины обложек ----------
+   Картина заполняет плашку (preserveAspectRatio xMidYMax slice), зерно лежит слоем из CSS-переменной --x-sgrain (шум с canvas). */
+.xt-bg{position:absolute;inset:0;display:block;overflow:hidden;background:var(--bg) center/cover no-repeat;transform-origin:50% 100%;transition:transform .8s var(--ease)}
+.xt-bg .sc{position:absolute;left:0;top:-16%;width:100%;height:116%;display:block}
+.xt-bg::after{content:'';position:absolute;inset:0;background-image:var(--x-sgrain,none);background-size:96px 96px;opacity:.09;mix-blend-mode:overlay;pointer-events:none}
+.xt-bg.ph::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,10,20,.2),rgba(8,10,20,.35))}
+@media (prefers-reduced-motion:reduce){.xt-bg{transition:none}}

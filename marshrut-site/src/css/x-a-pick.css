@@ -1,0 +1,14 @@
+/* общий выбор из списка с поиском: видно четыре строки */
+.pks{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;color:var(--ink);text-align:left}
+.pks-f{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-bottom:1px solid var(--line);color:#8A90A2}
+.pks-f input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.pks:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px rgba(47,75,255,.14)}
+.pks-l{max-height:192px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+.pks-o{display:flex;flex-direction:column;justify-content:center;gap:1px;width:100%;min-height:46px;padding:5px 12px;border:0;border-radius:10px;background:none;font:inherit;font-size:15.5px;line-height:1.25;color:inherit;text-align:left;cursor:pointer}
+.pks-o small{font-size:13.5px;color:#6B7285}
+.pks-o.on,.pks-o:hover{background:#F2F4F9}
+.pks-o.sel span{font-weight:600}
+.pks-o.sel::after{content:"";position:absolute}
+.pks-own span{color:var(--blue)}
+.pks-e{margin:0;padding:14px 12px;font-size:15px;color:#6B7285}
+.pks-f input,.pks-f input:focus,.pks-f input:hover{min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none}

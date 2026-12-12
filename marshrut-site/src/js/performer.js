@@ -12,7 +12,7 @@ function reqRows(r) {
 }
 V.pHome = () => { const ex = {task:'call-analytics', industry:'trade', people:2, systems:['Битрикс24', 'Телефония'], sum:1, words:'40 менеджеров, хотим видеть, на чём срываются сделки'}; return `
   <section class="phero"><div class="phero-in">
-    <h1>Запросы от бизнеса края с <mark>готовым брифом</mark>. Каждый получают максимум трое</h1>
+    <h1>Запросы от бизнеса края с <mark>готовым брифом</mark>. Каждый получают максимум ${({2:'двое', 3:'трое', 4:'четверо'})[MAXP] || MAXP}</h1>
     <p class="sub">Заказчик сам называет задачу и бюджет. Вы отвечаете ценой, сроком и целью. Размещение бесплатное: платите, только когда заказчик сам открыл ваш контакт.</p>
     <div class="cta"><button class="btn primary lg" data-a="pSel">Подать заявку в реестр</button><button class="btn lg" data-a="pInbox">Я уже в реестре</button></div>
   </div></section>

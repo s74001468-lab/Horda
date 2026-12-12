@@ -79,7 +79,7 @@ V.pSel = () => { const s = S.sel, d = selDecision();
   <div class="grid g2">${SEL.map((e, i) => { const res = stageResult(i); return `<div class="card"><span class="tag st-${stClass(i)}">${stLabel(i)}</span><h2>${i + 1}. ${e.n}</h2><p class="small">${e.what}</p>
     <div class="kv"><span>Ваше время</span><span>около ${e.min} минут</span></div><div class="kv"><span>Кто проверяет</span><span>${e.who}</span></div><div class="kv"><span>Чтобы пройти</span><span>${e.cond}</span></div>${res ? `<div class="kv"><span>Сейчас</span><span>${esc(res)}</span></div>` : ''}${btn(i)}</div>`; }).join('')}</div>
   <div class="grid g2">
-    <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше трёх исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Плата берётся за открытый контакт, сумма пока не утверждена</span></li></ul></div>
+    <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Плата берётся за открытый контакт, сумма пока не утверждена</span></li></ul></div>
     <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
   </div>
   <div class="proto"><b>Только в прототипе</b><span>Отбор хранится в памяти страницы: после обновления он начнётся заново.</span><div class="actions"><button class="btn quiet" data-a="selReset">Начать отбор заново</button></div></div>`; };
@@ -110,7 +110,7 @@ V.pS1 = () => { const s = S.sel, a = s.app, e = s.appErrs;
     <button class="btn primary" type="submit">Отправить заявку</button>
   </form>`; };
 
-function refText(r) { return `Здравствуйте! Мы проходим отбор в реестр исполнителей Маршрута. Сервис просит вас подтвердить наш проект: пять вопросов кнопками, три минуты. Ссылка: marshrut.example/z/${r.code}. Если ответы разойдутся с нашим описанием, оператор может позвонить вам один раз.`; }
+function refText(r) { return `Здравствуйте! Мы проходим отбор в реестр исполнителей Хорды. Сервис просит вас подтвердить наш проект: пять вопросов кнопками, три минуты. Ссылка: marshrut.example/z/${r.code}. Если ответы разойдутся с нашим описанием, оператор может позвонить вам один раз.`; }
 V.pS2 = () => { const s = S.sel, d = selDecision(), stop = !!d && !d.ok, open = s.refs.filter(r => !r.ans), chk = s.refs.map((r, n) => [r, n]).filter(x => refState(x[0]) === 'check');
   const tag = r => { const st = refState(r); return st === 'ok' ? ['done', 'проект подтверждён'] : st === 'no' ? ['fail', 'проект не подтверждён'] : st === 'check' ? ['wait', 'перепроверяет оператор'] : stop ? ['todo', 'остановлен'] : r.sent ? ['wait', 'ждём ответа'] : ['doing', 'перешлите ссылку']; };
   return `${backBtn()}${selBar(1)}
@@ -132,7 +132,7 @@ V.pS2f = () => { const s = S.sel, r = s.refs[s.refOpen], d = s.refDraft, no = d.
   return `${backBtn()}
   <p class="small">Так форму видит ваш заказчик</p>
   <h1>Пять вопросов об исполнителе</h1>
-  <p class="lead">Три минуты. Ответы увидит сервис Маршрут, исполнителю покажут только итог.</p>
+  <p class="lead">Три минуты. Ответы увидит сервис Хорда, исполнителю покажут только итог.</p>
   <div class="note">Исполнитель описал проект так: ${esc(r.what)}</div>
   <button class="link" data-a="refFill">Заполнить пустое примером</button>
   <form class="stack" data-f="refForm" novalidate>
@@ -140,7 +140,7 @@ V.pS2f = () => { const s = S.sel, r = s.refs[s.refOpen], d = s.refDraft, no = d.
     ${no ? `<p class="note">Остальные вопросы не нужны. Оператор позвонит в вашу компанию один раз, чтобы исключить ошибку.</p>` : `<div class="stack-s"><label for="rf-text">Одной фразой: как с ним работалось? Можно пропустить</label><input id="rf-text" type="text" data-bind="sel.refDraft.text" value="${esc(d.text)}" autocomplete="off"></div>`}
     <div class="stack-s"><label for="rf-who">Ваша компания и должность</label><input id="rf-who" type="text" data-bind="sel.refDraft.who" value="${esc(d.who)}" autocomplete="off"></div>
     <div class="stack-s"><label for="rf-inn">ИНН компании, если помните</label><p class="small">Сверяем по ЕГРЮЛ, что вы не связаны с исполнителем.</p><input id="rf-inn" type="text" inputmode="numeric" data-bind="sel.refDraft.inn" value="${esc(d.inn)}" autocomplete="off"></div>
-    <p class="small">Отправляя ответы, вы соглашаетесь, что Маршрут обработает ваш контакт для проверки исполнителя.</p>
+    <p class="small">Отправляя ответы, вы соглашаетесь, что Хорда обработает ваш контакт для проверки исполнителя.</p>
     ${s.refErr ? `<p class="err" role="alert">${esc(s.refErr)}</p>` : ''}
     <button class="btn primary" type="submit">Отправить ответы</button>
   </form>`; };

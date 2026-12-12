@@ -1,0 +1,362 @@
+{
+ "agro-1": {
+  "kind": "percent",
+  "big": "+15%",
+  "from": null,
+  "cap": "производительность техники",
+  "dir": "up",
+  "soft": true,
+  "motif": "field"
+ },
+ "agro-2": {
+  "kind": "percent",
+  "big": "+5,3%",
+  "from": null,
+  "cap": "рентабельность пшеницы",
+  "dir": "up",
+  "soft": true,
+  "motif": "field"
+ },
+ "agro-3": {
+  "kind": "none",
+  "big": null,
+  "from": null,
+  "cap": "план уборки автоматически",
+  "dir": "flat",
+  "soft": false,
+  "motif": "field"
+ },
+ "agro-4": {
+  "kind": "money",
+  "big": "50 млн",
+  "from": null,
+  "cap": "рублей выгоды в год",
+  "dir": "up",
+  "soft": true,
+  "motif": "vision"
+ },
+ "agro-5": {
+  "kind": "beforeafter",
+  "big": "0,7%",
+  "from": "4,5%",
+  "cap": "списания свежих овощей",
+  "dir": "down",
+  "soft": true,
+  "motif": "route"
+ },
+ "construction-1": {
+  "kind": "percent",
+  "big": "+35%",
+  "from": null,
+  "cap": "больше онлайн-обращений",
+  "dir": "up",
+  "soft": true,
+  "motif": "other"
+ },
+ "construction-2": {
+  "kind": "none",
+  "big": null,
+  "from": null,
+  "cap": "план разговора менеджеру",
+  "dir": "flat",
+  "soft": false,
+  "motif": "data"
+ },
+ "construction-3": {
+  "kind": "money",
+  "big": "10-20",
+  "from": null,
+  "cap": "млн ₽ экономии на объект",
+  "dir": "up",
+  "soft": true,
+  "motif": "vision"
+ },
+ "construction-4": {
+  "kind": "beforeafter",
+  "big": "100%",
+  "from": "12%",
+  "cap": "звонков на оценке",
+  "dir": "up",
+  "soft": false,
+  "motif": "voice"
+ },
+ "construction-5": {
+  "kind": "beforeafter",
+  "big": "87%",
+  "from": "67%",
+  "cap": "точность ответов жильцам",
+  "dir": "up",
+  "soft": true,
+  "motif": "chat"
+ },
+ "tourism-1": {
+  "kind": "count",
+  "big": "1500+",
+  "from": null,
+  "cap": "лыжников получили видеоразбор",
+  "dir": "flat",
+  "soft": false,
+  "motif": "vision"
+ },
+ "tourism-2": {
+  "kind": "percent",
+  "big": "−25%",
+  "from": null,
+  "cap": "жалоб гостей",
+  "dir": "down",
+  "soft": true,
+  "motif": "vision"
+ },
+ "tourism-3": {
+  "kind": "percent",
+  "big": "+6,3%",
+  "from": null,
+  "cap": "выручка пилотных отелей",
+  "dir": "up",
+  "soft": true,
+  "motif": "forecast"
+ },
+ "tourism-4": {
+  "kind": "times",
+  "big": "2×",
+  "from": null,
+  "cap": "больше отзывов за месяц",
+  "dir": "up",
+  "soft": true,
+  "motif": "chat"
+ },
+ "tourism-5": {
+  "kind": "percent",
+  "big": "16,6%",
+  "from": null,
+  "cap": "обращений без оператора",
+  "dir": "up",
+  "soft": false,
+  "motif": "voice"
+ },
+ "logistics-1": {
+  "kind": "none",
+  "big": null,
+  "from": null,
+  "cap": "электронные документы экспортёров",
+  "dir": "flat",
+  "soft": false,
+  "motif": "docs"
+ },
+ "logistics-2": {
+  "kind": "percent",
+  "big": "до −20%",
+  "from": null,
+  "cap": "затрат на логистику",
+  "dir": "down",
+  "soft": true,
+  "motif": "route"
+ },
+ "logistics-3": {
+  "kind": "beforeafter",
+  "big": "26 ДТП",
+  "from": "89 ДТП",
+  "cap": "аварий против контрольной группы",
+  "dir": "down",
+  "soft": true,
+  "motif": "route"
+ },
+ "logistics-4": {
+  "kind": "percent",
+  "big": "−50%",
+  "from": null,
+  "cap": "брака при отборе",
+  "dir": "down",
+  "soft": false,
+  "motif": "route"
+ },
+ "logistics-5": {
+  "kind": "percent",
+  "big": "до 98%",
+  "from": null,
+  "cap": "точность прогноза доставок",
+  "dir": "up",
+  "soft": true,
+  "motif": "forecast"
+ },
+ "industry-1": {
+  "kind": "times",
+  "big": "17×",
+  "from": null,
+  "cap": "меньше брака по шву",
+  "dir": "down",
+  "soft": false,
+  "motif": "vision"
+ },
+ "industry-2": {
+  "kind": "count",
+  "big": "270 000",
+  "from": null,
+  "cap": "заявок обработали боты за год",
+  "dir": "flat",
+  "soft": true,
+  "motif": "other"
+ },
+ "industry-3": {
+  "kind": "none",
+  "big": null,
+  "from": null,
+  "cap": "модель прогноза спроса",
+  "dir": "flat",
+  "soft": false,
+  "motif": "forecast"
+ },
+ "industry-4": {
+  "kind": "percent",
+  "big": "−3,87%",
+  "from": null,
+  "cap": "удельный расход энергии",
+  "dir": "down",
+  "soft": true,
+  "motif": "data"
+ },
+ "industry-5": {
+  "kind": "percent",
+  "big": "+15%",
+  "from": null,
+  "cap": "эффективность станков",
+  "dir": "up",
+  "soft": false,
+  "motif": "data"
+ },
+ "medicine-1": {
+  "kind": "percent",
+  "big": "60%",
+  "from": null,
+  "cap": "подтверждений делает робот",
+  "dir": "up",
+  "soft": false,
+  "motif": "voice"
+ },
+ "medicine-2": {
+  "kind": "none",
+  "big": null,
+  "from": null,
+  "cap": "расшифровка ЭКГ нейросетью",
+  "dir": "flat",
+  "soft": false,
+  "motif": "data"
+ },
+ "medicine-3": {
+  "kind": "percent",
+  "big": "+4%",
+  "from": null,
+  "cap": "конверсия звонка в запись",
+  "dir": "up",
+  "soft": false,
+  "motif": "voice"
+ },
+ "medicine-4": {
+  "kind": "times",
+  "big": "2×",
+  "from": null,
+  "cap": "меньше ручного ввода",
+  "dir": "down",
+  "soft": true,
+  "motif": "voice"
+ },
+ "medicine-5": {
+  "kind": "count",
+  "big": "36 363",
+  "from": null,
+  "cap": "флюорограмм разобрал ИИ",
+  "dir": "flat",
+  "soft": false,
+  "motif": "vision"
+ },
+ "it-1": {
+  "kind": "times",
+  "big": "2×",
+  "from": null,
+  "cap": "быстрее обслуживание в кассе",
+  "dir": "up",
+  "soft": true,
+  "motif": "docs"
+ },
+ "it-2": {
+  "kind": "count",
+  "big": "23 тыс.",
+  "from": null,
+  "cap": "абонентов получили звонок",
+  "dir": "flat",
+  "soft": true,
+  "motif": "voice"
+ },
+ "it-3": {
+  "kind": "beforeafter",
+  "big": "1 мин",
+  "from": "27 мин",
+  "cap": "до первого ответа клиенту",
+  "dir": "down",
+  "soft": false,
+  "motif": "chat"
+ },
+ "it-4": {
+  "kind": "times",
+  "big": "100×",
+  "from": null,
+  "cap": "больше звонков под контролем",
+  "dir": "up",
+  "soft": false,
+  "motif": "voice"
+ },
+ "it-5": {
+  "kind": "beforeafter",
+  "big": "1,3 с",
+  "from": "30 мин",
+  "cap": "на ответ вместо поиска",
+  "dir": "down",
+  "soft": true,
+  "motif": "data"
+ },
+ "trade-1": {
+  "kind": "beforeafter",
+  "big": "15 мин",
+  "from": "1 ч",
+  "cap": "на проверку выкладки",
+  "dir": "down",
+  "soft": false,
+  "motif": "vision"
+ },
+ "trade-2": {
+  "kind": "percent",
+  "big": "−4%",
+  "from": null,
+  "cap": "списаний гастронома",
+  "dir": "down",
+  "soft": false,
+  "motif": "forecast"
+ },
+ "trade-3": {
+  "kind": "percent",
+  "big": "−95%",
+  "from": null,
+  "cap": "стоимость карточки товара",
+  "dir": "down",
+  "soft": true,
+  "motif": "other"
+ },
+ "trade-4": {
+  "kind": "times",
+  "big": "2×",
+  "from": null,
+  "cap": "меньше нагрузка поддержки",
+  "dir": "down",
+  "soft": true,
+  "motif": "chat"
+ },
+ "trade-5": {
+  "kind": "percent",
+  "big": "+8%",
+  "from": null,
+  "cap": "конверсия звонков в визит",
+  "dir": "up",
+  "soft": true,
+  "motif": "voice"
+ }
+}
