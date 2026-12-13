@@ -505,6 +505,9 @@
     ctxPaint();
   }
 
+  /* для x-z-motion.js: идёт ли сейчас запрос сути брифа. Экран Собираем бриф ждёт его, чтобы бриф открылся уже с готовым текстом */
+  try { window.__xzBrief = { pending: () => { try { const k = briefKey(); if (!k) return false; const m = memo.get(k.key); return !!(m && !m.done); } catch (e) { return false; } } }; } catch (e) {}
+
   /* команды: что сайт уже показывает о каждой */
   const OUTCOME = {full:'цель достигнута', partial:'цель достигнута частично', missed:'цель не достигнута'};
   function matchKey() {

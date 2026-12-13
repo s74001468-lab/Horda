@@ -1,0 +1,41 @@
+/* ---------- движение: плывущие ряды кейсов на время ожидания модели и раскрытие кейса из плитки ----------
+   Наш файл. Файлы сайта не тронуты: ряды дописывает x-z-motion.js в экраны scan и fgen, раскрытие идёт поверх xOpen и xShut.
+   У кого включено уменьшение движения, ряды стоят, а кейс открывается как раньше. */
+
+/* ряды во всю ширину окна, края растворяются в фоне страницы */
+/* ширину и сдвиг влево ставит скрипт по ширине окна без полосы прокрутки: 100vw дал бы прокрутку вбок */
+.xz-rows{position:relative;margin:44px 0 0;display:flex;flex-direction:column;gap:14px;overflow:hidden;padding:4px 0 8px;animation:xzRowsIn .6s cubic-bezier(.2,.8,.2,1) .15s both;text-align:left}
+.xz-rows::before,.xz-rows::after{content:'';position:absolute;top:0;bottom:0;width:min(160px,18vw);z-index:2;pointer-events:none}
+.xz-rows::before{left:0;background:linear-gradient(90deg,var(--xz-bg,#fff) 10%,rgba(255,255,255,0))}
+.xz-rows::after{right:0;background:linear-gradient(270deg,var(--xz-bg,#fff) 10%,rgba(255,255,255,0))}
+@keyframes xzRowsIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.xz-row{display:flex;gap:14px;width:max-content;will-change:transform}
+/* верхний и нижний ряд едут вправо, средний влево */
+.xz-row.r1{animation:xzRight 70s linear infinite}
+.xz-row.r2{animation:xzLeft 62s linear infinite}
+.xz-row.r3{animation:xzRight 78s linear infinite;margin-left:-120px}
+@keyframes xzLeft{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes xzRight{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.xz-mini{width:300px;flex-shrink:0;box-sizing:border-box;border:1px solid #E6E9F2;border-radius:16px;padding:14px 16px 15px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.xz-mini-h{display:flex;align-items:center;gap:10px;min-width:0}
+.xz-mini-i{width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;font-style:normal}
+.xz-mini-n{display:flex;flex-direction:column;min-width:0}
+.xz-mini-n b{font-size:15px;font-weight:600;color:var(--ink,#0E1326);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.xz-mini-n small{font-size:12.5px;color:#7A8196;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.xz-mini p{margin:0;font-size:14px;line-height:1.45;color:#4A5168;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xz-wait{margin-top:14px;font-size:14px;color:var(--mute,#565D75)}
+@media (max-width:640px){
+  .xz-rows{margin-top:32px;gap:10px}
+  .xz-row{gap:10px}
+  .xz-mini{width:240px;padding:12px 13px;border-radius:14px}
+  .xz-mini p{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .xz-row.r1,.xz-row.r2,.xz-row.r3{animation:none}
+  .xz-rows{animation:none}
+}
+
+/* раскрытие кейса: пока идёт наше движение, встроенное проявление окна выключено */
+.xc.xz-grow .xc-scrim,.xc.xz-grow .xc-main,.xc.xz-grow .xc-side{animation:none!important}
+.xz-ghost{position:fixed;z-index:61;margin:0;pointer-events:none;overflow:hidden;border-radius:16px;transform-origin:0 0;will-change:transform,opacity}
+.xz-ghost > *{width:100%;height:100%}
