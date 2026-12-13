@@ -190,7 +190,7 @@ V.pS3 = () => { const s = S.sel, x = s.sample, t = sols[sampleTask()], r = s.sam
     <div class="stack-s"><label for="s3-goal">Цель в цифре: что изменится у заказчика</label><textarea id="s3-goal" data-bind="sel.sample.goal"${ai(e, 'goal')}>${esc(x.goal)}</textarea>${fe(e, 'goal')}</div>
     <div class="stack-s"><label for="s3-q">Вопросы заказчику, до пяти</label><textarea id="s3-q" data-bind="sel.sample.questions"${ai(e, 'q')}>${esc(x.questions)}</textarea>${fe(e, 'q')}</div>
     <div class="stack-s"><label for="s3-ans">Ответ директору простыми словами</label><p class="small">Что из его просьбы получится, что нет и где система может ошибиться.</p><textarea id="s3-ans" rows="4" data-bind="sel.sample.answer"${ai(e, 'ans')}>${esc(x.answer)}</textarea>${fe(e, 'ans')}</div>
-    <div class="stack-s"><label for="s3-scheme">Схема решения для коллеги из реестра, до 150 слов</label><p class="small">Коллега увидит только этот блок: без вашего имени и без цены. Оценщика можно отвести.</p><textarea id="s3-scheme" rows="6" data-bind="sel.sample.scheme"${ai(e, 'scheme')}>${esc(x.scheme)}</textarea>${fe(e, 'scheme')}</div>
+    <div class="stack-s"><label for="s3-scheme">Схема решения для коллеги из реестра, от 40 до 150 слов</label><p class="small">Коллега увидит только этот блок: без вашего имени и без цены. Оценщика можно отвести.</p><textarea id="s3-scheme" rows="6" data-bind="sel.sample.scheme"${ai(e, 'scheme')}>${esc(x.scheme)}</textarea>${fe(e, 'scheme')}</div>
     <button class="btn primary" type="submit">Отправить пробу</button>
   </form>`; };
 

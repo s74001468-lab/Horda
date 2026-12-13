@@ -703,3 +703,8 @@ html.xc-lock{overflow:hidden}
 /* когда в шапке есть и Избранное, и Мой запрос, слова Хорда рядом со знаком места нет */
 @media (max-width:480px){.xnav:has(.xnav-fav):has(.xnav-req) .brand{font-size:0;gap:0}}
 @media (max-width:344px){.xnav .brand{font-size:0;gap:0}.xh-saved{font-size:13px;padding:0 2px}.xh-sv-a,.xh-sv-q{padding:0 7px}.xs-band{padding:26px 14px}.xs-band .xbtn{padding:0 18px;font-size:15px}}
+
+/* телефон: подсказка в поле поиска помещается целиком */
+@media (max-width:420px){
+  .xq input::placeholder,#xfind::placeholder{font-size:14px}
+}

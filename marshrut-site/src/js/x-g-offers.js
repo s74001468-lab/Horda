@@ -62,7 +62,7 @@ function gRow(p, i) { const r = S.request, P = gProj(), of = gOffer(p, r, i), m 
       ${best ? `<div class="grw-pj"><p class="grw-pk">${same ? 'Похожий проект' : 'Ближайший проект'}</p>${gBA(best)}<p class="grw-pc">${esc(fxLow(best.metric))}, ${esc(best.client)}</p></div>`
         : `<div class="grw-pj grw-pj0"><p class="grw-pk">Похожий проект</p><p class="grw-pc">Проектов по этой задаче в базе пока нет</p></div>`}
     </div>
-    ${gStages(m, 'grw-stg')}
+    ${gStages(fxProbeScore(p), 'grw-stg')}
     ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Контакт сохранён. Команды демонстрационные, поэтому звонка не будет.</span></div>` : ''}
     <div class="grw-a"><span class="fdemo">демо</span><span class="sp"></span>
       <button class="btn fbtn fbtn-q" data-a="gOpen" data-id="${p.id}" aria-describedby="rw-${p.id}">Подробнее</button>
@@ -79,10 +79,10 @@ V.fproj = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
     <button role="tab" id="tab-brief" aria-selected="${P.tab === 'brief'}" aria-controls="tp" data-a="fxTab" data-id="brief">Бриф</button>
     <span class="sp"></span><button class="link freset" data-a="resetRequest">Начать заново</button></div>
   <div id="tp" role="tabpanel" aria-labelledby="tab-${P.tab}">
-  ${P.tab === 'offers' ? `<div class="fof-head"><h1>${gCount(n)} под вашу задачу</h1>
-      <p>Все прошли отбор и прочитали бриф. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
+  ${P.tab === 'offers' ? `<div class="fof-head"><h1>${gCount(n)} ${Math.max(0, ...list.map(p => (r.match || {})[p.id] || 0)) >= 50 ? 'под вашу задачу' : 'с опытом в соседних задачах'}</h1>
+      <p>Все прошли отбор, бриф уже у них. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
     <div class="frws grws">${list.map(gRow).join('')}</div>
-    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии ответы приходят за несколько дней, здесь показаны сразу. Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
+    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии команда отвечает в течение рабочего дня, здесь ответ показан сразу. В список попадают команды с совпадением от 50%. Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
     <p class="fof-foot"><button class="link" data-a="asPerformer">Как ваш бриф видят исполнители</button><button class="link freset" data-a="resetRequest">Начать заново</button></p>`
   : `<h1 class="sr">Бриф</h1><div class="fbr-cards fbr-one">${fxCards(true)}</div><p class="fnote">Правки сохраняются в этом браузере вместе с запросом. <button class="link" data-a="resetRequest">Начать заново</button></p>`}
   </div></div>${gDlg()}${fxModal()}`; };
@@ -104,7 +104,7 @@ function gTile(c, r) { const same = c.solution === r.task, parts = c.client.spli
     <p class="gpt-o gpt-${c.outcome}"><i aria-hidden="true"></i>${G_OUTC[c.outcome]}</p></li>`; }
 V.fco = () => { const r = S.request, P = gProj(), p = r && perf[P.co];
   if (!p) return `<div class="fpage fcol"><h1>Команда не найдена</h1>${fxNext('myRequest', 'К командам')}</div>`;
-  const nm = gName(p), m = (r.match || {})[p.id] || 50, of = gOffer(p, r), pr = fxProjects(p, r), probe = fxProbe(m), chosen = P.chosen === p.id, other = P.chosen && !chosen ? perf[P.chosen] : null;
+  const nm = gName(p), m = (r.match || {})[p.id] || 50, of = gOffer(p, r), pr = fxProjects(p, r), probe = fxProbe(fxProbeScore(p)), chosen = P.chosen === p.id, other = P.chosen && !chosen ? perf[P.chosen] : null;
   const ck = p.checked ? new Date(p.checked + 'T12:00:00') : null, st = G_STG_TEXT(p);
   return `<div class="fpage gco${fxA()}">
   <button class="gco-back" data-a="back">${ICON.left}<span>К командам</span></button>
@@ -117,7 +117,7 @@ V.fco = () => { const r = S.request, P = gProj(), p = r && perf[P.co];
     <ul class="gco-why">${fxWhy(p, r).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   </section>
   <section class="gco-offer" aria-labelledby="gco-of-h"><h2 id="gco-of-h">Ориентир для вашей задачи</h2>
-    <dl><div><dt>Цена</dt><dd>${of.price}</dd></div><div><dt>Срок</dt><dd>${of.weeks}</dd></div><div class="gco-goal"><dt>Берётся достичь</dt><dd>${esc(fxCap(of.o.goal))}</dd></div></dl>
+    <dl><div><dt>Цена</dt><dd>${of.price}</dd></div><div><dt>Срок</dt><dd>${of.weeks}</dd></div>${casesOf(r.task, p.id).some(c => c.outcome === 'full') ? `<div class="gco-goal"><dt>Берётся достичь</dt><dd>${esc(fxCap(of.o.goal))}</dd></div>` : ''}</dl>
     <p>Точную цену и срок команда пришлёт после запроса, когда увидит ваш контакт и задаст вопросы.</p></section>
   <section class="gco-sel" aria-labelledby="gco-sel-h"><div class="gco-sh"><h2 id="gco-sel-h">Как команда прошла отбор</h2>${ck ? `<span>Проверено ${fmtDate(ck)}</span>` : ''}</div>
     <ol class="gco-stg">${G_STAGES.map((s, i) => `<li><i aria-hidden="true">${FX_CHK}</i><b>${s}</b><span>${st[i]}</span></li>`).join('')}</ol>
@@ -193,7 +193,7 @@ V.fseen = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
     <p><b>${phone ? 'Ваш телефон' : 'Вашу почту'}</b><span>${esc(gMask(r.contact))}</span></p>
     <p class="gsn-n">Контакт откроется одной команде, когда вы нажмёте Запросить цену.</p></section>
   ${of ? `<section class="gans" aria-labelledby="gans-h"><h2 id="gans-h">Образец ответа исполнителя</h2>
-    <dl><div><dt>Ориентир цены</dt><dd>${of.price}</dd></div><div><dt>Срок</dt><dd>${of.weeks}</dd></div><div class="gco-goal"><dt>Берётся достичь</dt><dd>${esc(fxCap(of.o.goal))}</dd></div></dl>
+    <dl><div><dt>Ориентир цены</dt><dd>${of.price}</dd></div><div><dt>Срок</dt><dd>${of.weeks}</dd></div>${first && casesOf(r.task, first.id).some(c => c.outcome === 'full') ? `<div class="gco-goal"><dt>Берётся достичь</dt><dd>${esc(fxCap(of.o.goal))}</dd></div>` : ''}</dl>
     <p>Так выглядит ответ каждой из ${FX_GEN_N[n] || n} ${plural(n, 'команды', 'команд', 'команд')}.</p></section>` : ''}
   <div class="facts gseen-a"><button class="btn primary fbtn" data-a="back">Вернуться к командам</button></div>
   </div>`; };
@@ -201,7 +201,8 @@ V.fseen = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
 /* ---------- каркас: сохранение, возврат к строке, старые сохранения ---------- */
 function gClean() { if (S.caseId && !D.cases.some(c => c.id === S.caseId)) S.caseId = null; const r = S.request; if (!r) return; r.to = (r.to || []).filter(id => perf[id] && perf[id].kind !== 'specialist');
   const P = gProj(); if (P.chosen && !r.to.includes(P.chosen)) P.chosen = null; P.dlg = null;
-  if (r.to.length < MAXP && sols[r.task]) { const keep = S.task; S.task = r.task; defaultPicks().forEach(id => { if (r.to.length < MAXP && !r.to.includes(id)) r.to.push(id); }); S.task = keep; }
+  /* список, сокращённый до сильных совпадений (r.trim), слабыми командами не добиваем */
+  if (!r.trim && r.to.length < MAXP && sols[r.task]) { const keep = S.task; S.task = r.task; defaultPicks().forEach(id => { if (r.to.length < MAXP && !r.to.includes(id)) r.to.push(id); }); S.task = keep; }
   if (r.match && r.to.some(id => r.match[id] == null)) fxMatchAll(r); }
 fxRestore = (orig => function (d) { orig(d); gClean(); S.picks = S.request ? S.request.to.slice() : S.picks; })(fxRestore);
 gClean();

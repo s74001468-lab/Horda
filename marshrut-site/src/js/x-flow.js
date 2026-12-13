@@ -5,7 +5,7 @@
    Глобальные функции для других файлов: startFromSector, startKnow, startFromCase, savedRequest. Действия: A.know, A.dontknow, A.same, A.myRequest, A.resetRequest. */
 
 /* отрасли: подписи из таблицы А4, предложный падеж для строк */
-const FX_SEC = {agro:'Сельское хозяйство', tourism:'Гостиницы и рестораны', trade:'Торговля', industry:'Производство', medicine:'Медицина и клиники', construction:'Строительство и недвижимость', logistics:'Перевозки и склад', it:'ИТ и услуги для бизнеса'};
+const FX_SEC = {agro:'Сельское хозяйство', tourism:'Гостиницы и рестораны', trade:'Торговля', industry:'Производство', medicine:'Медицина и клиники', construction:'Строительство и недвижимость', logistics:'Перевозки и склад', it:'Услуги для бизнеса и населения'};
 const FX_SEC_IN = {agro:'в сельском хозяйстве', tourism:'в гостиницах и ресторанах', trade:'в торговле', industry:'на производстве', medicine:'в медицине и клиниках', construction:'в строительстве и недвижимости', logistics:'в перевозках и на складах', it:'в ИТ и услугах для бизнеса'};
 /* словарь синонимов: слово человека сводится к одной из восьми отраслей. Сначала список того, что честно не сводится */
 const FX_SEC_NONE = /авто\s?сервис|автомастерск|авторемонт|кузов|шиномонтаж|автомойк|детейлинг|(^|\s)сто(\s|$)|тюнинг|автозапчаст|детск|детсад|садик|ясли/i;
@@ -288,7 +288,7 @@ F.fxEng = () => { const e = S.eng;
 let REC = null;
 function voiceStop() { if (REC) { try { REC.abort(); } catch (e) {} REC = null; } if (S.voice === 'rec') S.voice = 'idle'; }
 const voiceNote = () => S.voice === 'off' ? 'Голосовой ввод работает в Chrome с доступом к микрофону. Здесь его нет: наберите текст в поле.'
-  : S.voice === 'denied' ? 'Доступ к микрофону закрыт. Голос работает в Chrome с доступом к микрофону, а пока наберите текст в поле.'
+  : S.voice === 'denied' ? 'Доступ к микрофону закрыт. Разрешите микрофон для этого сайта в настройках браузера или наберите текст в поле.'
   : S.voice === 'rec' ? 'Говорите: текст допишется в поле. Нажмите ещё раз, чтобы остановить.' : '';
 function voiceUi() { const b = document.getElementById('vbtn'); if (!b) return render();
   b.setAttribute('aria-pressed', S.voice === 'rec'); b.classList.toggle('rec', S.voice === 'rec'); b.querySelector('span').textContent = S.voice === 'rec' ? 'Идёт запись. Остановить' : 'Надиктовать';
@@ -521,7 +521,7 @@ A.nextTask = d => { const ind = S.request && S.request.industry; resetPath(); S.
 
 /* ---------- мягкий облик: срок старта, компания, роль, должность ---------- */
 const FX_LEFT = {fwhen:4, fcomp:3, frole:2, fpos:1};
-const fxLeft = v => `<p class="fleft"><span class="fleft-d" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i < 4 - FX_LEFT[v] ? ' class="on"' : ''}></i>`).join('')}</span>Почти готово. Осталось вопросов: ${FX_LEFT[v]}</p>`;
+const fxLeft = v => `<p class="fleft"><span class="fleft-d" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i${i < 4 - FX_LEFT[v] ? ' class="on"' : ''}></i>`).join('')}</span>Почти готово: ещё ${FX_LEFT[v]} ${plural(FX_LEFT[v], 'короткий вопрос', 'коротких вопроса', 'коротких вопросов')}</p>`;
 V.fwhen = () => { const q = QBANK.common.start; return `<div class="fpage fsoft${fxA()}">
   ${fxLeft('fwhen')}
   <h1>${fxH(q.h)}</h1>
@@ -559,15 +559,14 @@ V.frole = () => { const q = QBANK.common.role; return `<div class="fpage fsoft${
 A.froleNext = () => { const e = ansErr('role'); if (e) return fxFail(e); S.err = ''; if (S.seen && S.fx.pos) return fxToReady(); go('fpos'); };
 
 /* должность: обязательный шаг, поиск по английской и русской строке */
-const posText = p => { p = p === undefined ? S.fx.pos : p; if (!p) return null; if (p.own) return p.own; const o = QBANK.common.position.o[p.i]; return o ? o.en + ', ' + low(o.ru) : null; };
+const posText = p => { p = p === undefined ? S.fx.pos : p; if (!p) return null; if (p.own) return p.own; const o = QBANK.common.position.o[p.i]; return o ? o.ru : null; };
 V.fpos = () => { const q = QBANK.common.position, p = S.fx.pos, ok = !!p;
   return `<div class="fpage fsoft fpos${fxA()}">
   ${fxLeft('fpos')}
   <h1>${fxH(q.h)}</h1>
   <p class="fsub">${esc(q.search.hint)}.</p>
-  <div class="fpks">${pickSearch({id:'pos', drop:true, items:q.o.map((o, i) => ({v:i, t:o.en, sub:o.ru})), value:p && !p.own ? p.i : '', shown:ok ? posText() : '', ph:'Укажите вашу должность', act:'fxPos', own:'Другая', label:'Должности', empty:'Такой должности нет в списке. Нажмите Enter, чтобы вписать свою'})}</div>
+  <div class="fpks">${pickSearch({id:'pos', drop:true, items:q.o.map((o, i) => ({v:i, t:o.ru, sub:o.en})), value:p && !p.own ? p.i : '', shown:ok ? posText() : '', ph:'Укажите вашу должность', act:'fxPos', own:'Другая', label:'Должности', empty:'Такой должности нет в списке. Нажмите ввод, чтобы вписать свою'})}</div>
   ${ok ? `<p class="fpos-ok" role="status"><i aria-hidden="true">${FX_CHK}</i><span>Исполнители увидят, что бриф прислал ${esc(fxPosWho())}.</span></p>` : ''}
-  ${p && p.own ? '<p class="fnote">В рабочей версии должность уточняет языковая модель.</p>' : ''}
   ${fxErr('q-err')}
   ${fxNext('fposNext', 'Собрать бриф', ok ? '' : '<span class="fnext-h" id="next-h">Выберите должность, чтобы продолжить</span>', !ok)}</div>`; };
 A.fxPos = d => { S.err = ''; if (d.v === '__own') { const t = String(d.text || '').trim(); if (t.length < 2) return; S.fx.pos = {own:fxCap(t)}; } else S.fx.pos = {i:+d.v};
@@ -603,7 +602,7 @@ const ctxText = () => S.fx.ctx != null ? S.fx.ctx : ctxAuto();
 function bGroups() { const f = S.fx, set = qsetId(), q = k => set + ':' + k, also = fxAlso(), sec = secText();
   return {
     tasks:[
-      {k:'task', l:'Главная задача', v:fxMainLabel(), sub:f.ownTask ? 'Ближайшая типовая: ' + fxLow(taskLabel(S.task)) : '', ed:'go', main:true},
+      {k:'task', l:'Главная задача', v:fxMainLabel(), sub:'', ed:'go', main:true},
       {k:'also', l:'Следом', v:also.length ? also.join(', ') : null, list:also, chips:true, ed:'go'},
       {k:q('scope'), l:qSpec(q('scope')).lab, v:ansText(q('scope')), list:ansList(q('scope')), chips:true, ed:'modal'},
       {k:q('scale'), l:qSpec(q('scale')).lab, v:ansText(q('scale')), ed:'modal'},
@@ -648,7 +647,8 @@ function fxCount() { const g = bGroups(), all = [...g.tasks, ...g.company, ...g.
 
 /* ---------- прогноз окупаемости: первая тёмная карточка ---------- */
 const fxWide = c => c.pay[1] > c.pay[0] * 4;
-function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; return fxWide(c) ? 'от ' + num(c.pay[0]) + ' мес.' : monthsText(c.pay[0], c.pay[1]); }
+/* вилку показываем целиком: лучший край отдельно выглядит неправдоподобно */
+function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; if (fxWide(c)) return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; return monthsText(c.pay[0], c.pay[1]); }
 function fxCast(ro) { const s = sols[S.task], sh = s.share, f = S.fx, has = S.loss != null && S.loss > 0 && !f.lossEdit, pct = sh.min === sh.max ? sh.min + '%' : sh.min + '-' + sh.max + '%';
   const facts = `<dl class="fcast-f"><div><dt>Цена похожих работ</dt><dd>${rangeShort(s.price.min, s.price.max)}</dd></div><div><dt>Срок работ</dt><dd>${weeksRange(s)}</dd></div><div><dt>Улучшение в похожих проектах</dt><dd>до ${sh.max}%</dd></div></dl>`;
   if (!has && ro) return '';
@@ -660,14 +660,14 @@ function fxCast(ro) { const s = sols[S.task], sh = s.share, f = S.fx, has = S.lo
       <p class="fcast-n">Без этой суммы срок окупаемости не посчитать. Поле необязательное.${f.lossEdit ? ' <button class="link" type="button" data-a="fxLossX">Отмена</button>' : ''}</p></form></section>`;
   const c = calc(S.task, S.loss), wide = fxWide(c), mo = v => v > 36 ? 'дольше 3 лет' : num(v) + ' мес.';
   return `<section class="fcard fcast" id="fb-cast" aria-labelledby="fbh-cast">${fxCardH('cast', 'Прогноз окупаемости')}
-    <div class="fcast-top"><div><p class="fcast-k">Окупится примерно за</p><p class="fcast-v">${fxPayText(c)}</p></div>
+    <div class="fcast-top"><div><p class="fcast-k">Срок окупаемости</p><p class="fcast-v">${fxPayText(c)}</p></div>
       <div class="fcast-side"><p><span>Возврат в месяц</span><b>${range(c.ret[0], c.ret[1])}</b></p><p><span>Цена работ</span><b>${rangeShort(s.price.min, s.price.max)}</b></p></div></div>
     <p class="fcast-src">${f.lossSrc === 'text' ? `Взяли ${rub(S.loss)} в месяц из вашего описания` : `Вы назвали ${rub(S.loss)} в месяц`}.${ro ? '' : ' <button class="link" data-a="fxLossEdit">Изменить сумму</button>'}</p>
     <p class="fcast-for">Расчёт по главной задаче: ${esc(fxLow(fxMainLabel()))}</p>
     <details class="fhow"${f.howOpen ? ' open' : ''}><summary data-a="fxHow">Как посчитано</summary><ol>
       <li><b>Возврат в месяц</b><span>${rub(S.loss)} × ${pct} = ${range(c.ret[0], c.ret[1])}</span></li>
       <li><b>Окупаемость</b><span>${rub(s.price.min)} ÷ ${rub(c.ret[1])} = ${mo(c.pay[0])}<br>${rub(s.price.max)} ÷ ${rub(c.ret[0])} = ${mo(c.pay[1])}</span></li>
-      ${wide ? `<li><b>Почему от</b><span>Лучший и худший случай расходятся больше чем в четыре раза, поэтому называем нижнюю границу: ${mo(c.pay[0])} при недорогой работе и высокой доле улучшения.</span></li>` : ''}</ol>
+      </ol>
       <p class="fcast-n">Доля улучшения взята из ${sh.n} ${plural(sh.n, 'похожего проекта', 'похожих проектов', 'похожих проектов')} демонстрационной базы. Точный срок назовёт исполнитель.</p></details></section>`; }
 F.fxLoss = () => { const f = S.fx, m = money(f.lossDraft);
   if (m < 1000) { f.lossErr = 'Назовите сумму числом, например 120 000 или 1,5 млн.'; render(); focusId('loss-in'); return; }
@@ -687,7 +687,7 @@ V.ready = () => { const [n, N] = fxCount(); return `<div class="fpage fbr${fxA()
   <div class="fdock"><div class="fdock-in">
     <div class="fring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="${FX_RC}" stroke-dashoffset="${(FX_RC * (1 - n / N)).toFixed(1)}"/></svg><span class="fring-n">${n}/${N}</span></div>
     <div class="fdock-t"><b><span class="fdock-w">Бриф заполнен: </span>${n} из ${N}</b><span>Бесплатно. Бриф увидят не больше ${FX_GEN_N[MAXP] || MAXP} исполнителей, выбирать никого не обязательно.</span></div>
-    <button class="btn primary fbtn" data-a="fxSend">Посмотреть исполнителей${FX_ARR}</button>
+    <button class="btn primary fbtn" data-a="fxSend">Получить предложения команд${FX_ARR}</button>
   </div></div>${fxModal()}`; };
 /* оглавление: прокрутка к разделу и подсветка текущего */
 A.fxToc = d => { const el = document.getElementById('fb-' + d.id); if (!el) return; const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth <= 1080 ? 76 : 96);
@@ -762,7 +762,7 @@ F.fxContact = () => { const c = S.fx.code, ph = c.mode === 'phone';
 V.fcode = () => { const c = S.fx.code, ph = c.mode === 'phone', who = ph ? c.phone : c.email.trim();
   return `<div class="fpage fcol fcode${fxA()}">
   <h1>${ph ? 'Введите код из СМС' : 'Введите код из письма'}</h1>
-  <p class="fsub">Код ушёл на ${esc(who)}. <button class="link" data-a="back">Изменить</button></p>
+  <p class="fsub">Подтверждаем ${esc(who)}. <button class="link" data-a="fxCodeBack">Изменить</button></p>
   <form data-f="fxCode" novalidate>
     <div class="fdig" role="group" aria-label="Код из 4 цифр">${[0, 1, 2, 3].map(i => `<input id="fd-${i}" class="fd" type="text" inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" value="${esc(c.d[i])}" aria-label="Цифра ${i + 1}"${c.err ? ' aria-invalid="true"' : ''}>`).join('')}</div>
     ${c.err ? `<p class="err ferr" id="cd-err" role="alert">${esc(c.err)}</p>` : ''}
@@ -776,6 +776,8 @@ let FX_TICK = null;
 function fxCodeTick() { if (S.view !== 'fcode') { if (FX_TICK) { clearInterval(FX_TICK); FX_TICK = null; } return; }
   if (!FX_TICK) FX_TICK = setInterval(() => { const el = document.getElementById('fcode-t'); if (!el || S.view !== 'fcode') return fxCodeTick(); if (el.querySelector('button')) return; el.innerHTML = fxTimerHtml(); }, 1000); }
 A.fxResend = () => { const c = S.fx.code; c.at = Date.now(); c.hint = String(1000 + Math.floor(Math.random() * 9000)); c.d = ['', '', '', '']; c.err = ''; render(); focusId('fd-0'); };
+/* Изменить с экрана кода: ошибка кода не должна висеть под полем телефона */
+A.fxCodeBack = () => { const c = S.fx.code; c.err = ''; c.d = []; A.back(); };
 A.fxFillCode = () => { const c = S.fx.code; c.d = c.hint.split(''); c.err = ''; render(); focusId('fcode-ok'); };
 F.fxCode = () => { const c = S.fx.code; if (c.d.join('').replace(/\D/g, '').length !== 4) { c.err = 'Код состоит из 4 цифр'; render(); focusId('fd-' + Math.max(0, c.d.findIndex(x => !x))); return; } c.err = ''; fxMakeRequest(); };
 document.addEventListener('input', e => { const el = e.target; if (!el.classList || !el.classList.contains('fd')) return; const c = S.fx.code, i = +el.id.slice(3), v = el.value.replace(/\D/g, '');
@@ -805,6 +807,8 @@ function fxMakeRequest() { S.picks = null; fixPicks();
     budget:budgetText() || (S.budget.mode === 'none' ? 'пока не знаю, подскажут исполнители' : null), contact, survey:false, to, offers:{}, opened:{}, later:false, outcome:null, outcomeFor:null, due:dueText(),
     calc:S.loss != null ? calc(S.task, S.loss) : null, at:new Date()};
   fxMatchAll(S.request);
+  /* бриф получают команды с совпадением от 50%; если таких меньше двух, две самые близкие */
+  { const r = S.request, strong = r.to.filter(id => (r.match[id] || 0) >= 50); r.to = strong.length >= 2 ? strong : r.to.slice(0, 2); r.trim = true; }
   S.request.to.forEach((id, i) => { S.request.offers[id] = mkOffer(perf[id], S.request, i); });
   S.fx.proj = {tab:'offers', chosen:null, open:{}};
   S.me = null; S.view = 'fproj'; S.stack = [['home', 'customer']]; render(true); }
@@ -819,11 +823,15 @@ const FX_OUT_ORDER = {full:0, partial:1, missed:2};
 function fxProjects(p, r) { const all = D.cases.filter(c => c.performer === p.id).sort((a, b) => (b.solution === r.task) - (a.solution === r.task) || FX_OUT_ORDER[a.outcome] - FX_OUT_ORDER[b.outcome]);
   const ok = all.filter(c => c.outcome !== 'missed'); return [...ok, ...all.filter(c => c.outcome === 'missed')]; }
 const fxHead = c => (CTEXT[c.id] && CTEXT[c.id].headline) || `${c.metric}: ${num(c.base)} → ${num(c.fact)} ${c.unit}`;
+/* итог пробы по проектам самой команды: проба проходит при отборе, до любого брифа */
+function fxProbeScore(p) { const cs = D.cases.filter(c => c.performer === p.id), full = cs.filter(c => c.outcome === 'full').length; return cs.some(c => c.outcome === 'missed') ? 55 : full >= 2 ? 85 : 70; }
 function fxProbe(m) { return m >= 80 ? ['strong', 'Проба: сильная работа'] : m >= 62 ? ['mid', 'Проба: зачтена'] : ['weak', 'Проба: зачтена с оговорками']; }
 function fxWhy(p, r) { const out = [], cs = casesOf(r.task, p.id), ind = r.industry, sys = p.stack.filter(x => r.systems.includes(x));
-  if (cs.length) out.push(`${cs.length} ${plural(cs.length, 'проект', 'проекта', 'проектов')} по такой же задаче${cs.some(c => c.outcome === 'full') ? ', цель достигнута' : ''}`);
+  const full = cs.filter(c => c.outcome === 'full').length;
+  if (cs.length) out.push(`${cs.length} ${plural(cs.length, 'проект', 'проекта', 'проектов')} по такой же задаче${!full ? '' : full === cs.length ? (cs.length > 1 ? ', цель достигнута во всех' : ', цель достигнута') : `, цель достигнута в ${full} из ${cs.length}`}`);
   else out.push('По этой задаче берётся впервые, опыт в соседних');
-  if (ind && p.industries.includes(ind)) { const sc = fxSecOfInd(ind); out.push('Работал в вашей отрасли: ' + fxLow(sc ? fxSecName(sc.id) : inds[ind].name)); }
+  /* отрасль: только если у команды есть проект в этой отрасли, а не по её собственному списку */
+  if (ind && D.cases.some(c => c.performer === p.id && c.industry === ind)) { const sc = fxSecOfInd(ind); out.push('Работал в вашей отрасли: ' + fxLow(sc ? fxSecName(sc.id) : inds[ind].name)); }
   if (sys.length) out.push('Знает ваши программы: ' + sys.slice(0, 3).join(', '));
   out.push(`На рынке ${num(p.years)} ${plural(Math.ceil(p.years), 'год', 'года', 'лет')}, по реестрам судов и долгов нет`);
   return out.slice(0, 3); }

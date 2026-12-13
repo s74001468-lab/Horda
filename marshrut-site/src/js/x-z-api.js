@@ -533,7 +533,8 @@
   /* место под пояснение одной высоты и до ответа, и после: строки не сдвигают вёрстку */
   const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box';
   /* место под пояснение держим заранее: на узком экране текст занимает 4-5 строк, иначе карточки ниже прыгают */
-  const whyMin = () => ';min-height:' + (innerWidth < 480 ? 124 : innerWidth < 760 ? 86 : 63) + 'px';
+  /* одна высота блоков пояснения нужна только в ряд на компьютере; на телефоне карточки идут столбиком, и пустые строки лишние */
+  const whyMin = () => innerWidth < 760 ? '' : ';min-height:63px';
   function teamsPaint() {
     if (S.view !== 'fproj' || !S.fx.proj || S.fx.proj.tab !== 'offers') return;
     const k = matchKey(); if (!k) return;
@@ -711,29 +712,8 @@
   /* ---------- 13. честные подписи на прогнозе и карточках команд ----------
      Находки жюри и тайных покупателей: Окупится примерно за от 1,1 мес., крупно только лучший случай,
      Работал в вашей отрасли у команды без проекта в этой отрасли, прочитали бриф до отправки, нет согласия у поля телефона */
-  /* окупаемость: при широкой вилке показываем её целиком, а не только нижнюю границу */
-  hook('fxPayText', () => { if (typeof fxPayText !== 'function') return;
-    const origPay = fxPayText;
-    fxPayText = function (c) {
-      try { if (c && c.pay && c.pay[0] <= 36 && typeof fxWide === 'function' && fxWide(c) && typeof num === 'function')
-        return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; } catch (e) {}
-      return origPay.apply(this, arguments); }; });
-  /* отрасль: только если у команды есть проект в отрасли заказчика */
-  hook('fxWhy', () => { if (typeof fxWhy !== 'function') return;
-    const origWhy = fxWhy;
-    fxWhy = function (p, r) {
-      const out = origWhy.apply(this, arguments);
-      try { if (Array.isArray(out) && p && r && r.industry && D && Array.isArray(D.cases)) {
-        const has = D.cases.some(c => c.performer === p.id && c.industry === r.industry);
-        if (!has) return out.filter(x => !/^Работал в вашей отрасли/.test(String(x))); } } catch (e) {}
-      return out; }; });
   function honestPaint() {
     const app = document.getElementById('app'); if (!app) return;
-    /* заголовок прогноза под вилку */
-    app.querySelectorAll('.fcast-k').forEach(k => { if (/^Окупится примерно за$/.test(k.textContent.trim())) k.textContent = 'Срок окупаемости'; });
-    /* пояснение Почему от больше не нужно: вилка показана целиком */
-    app.querySelectorAll('.fcast li').forEach(li => { const b = li.querySelector('b'); if (b && /^Почему от$/.test(b.textContent.trim())) li.remove(); });
-    if (S.view === 'fproj') app.querySelectorAll('.fpage p').forEach(n => { if (/^Все прошли отбор и прочитали бриф\./.test(n.textContent)) n.textContent = n.textContent.replace('Все прошли отбор и прочитали бриф.', 'Все прошли отбор, бриф уже у них.'); });
     if (S.view === 'fseen') { try { const P = typeof gProj === 'function' ? gProj() : null, who = P && P.chosen && typeof perf !== 'undefined' && perf[P.chosen] ? perf[P.chosen].name : '';
       if (who) { app.querySelectorAll('.fpage p').forEach(n => { const t = n.textContent;
         if (/^Контакт откроется одной команде/.test(t)) n.textContent = 'Контакт открыт одной команде: ' + who + '. Вы запросили у неё цену.';
@@ -917,6 +897,8 @@
     resetPath = function () { const r = origPath.apply(this, arguments); try { metaBack(); } catch (e) {} return r; }; });
   /* x-flow.js уже вернул сохранённый запрос до загрузки этого файла */
   hook('память после загрузки', aiRevive);
+  /* для x-z-keep.js: после возврата пути из памяти вкладки подписи задач и вопросы модели встают на место */
+  try { window.__xzRevive = aiRevive; } catch (e) {}
 
   /* ---------- 5. восстановление при загрузке: первая отрисовка сервер не ждёт ---------- */
   const calmInput = () => { const a = document.activeElement; return !(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')); };
