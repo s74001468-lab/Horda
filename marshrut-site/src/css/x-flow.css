@@ -604,10 +604,8 @@ body.fm-open{overflow:hidden}
    Задачи, вопросы, контакт (fcol) и срок, компания, должность (fsoft) стоят в одной колонке шириной 760 по центру.
    Кнопка Дальше выравнивается по правому краю карточки и полей, а не по краю колонки. */
 @media (min-width:761px){
-  .fpage.fcol{max-width:760px}
-  .fpage.fcol > *{max-width:620px}
-  .fsoft > .facts,.fsoft > .fpks + .facts,.fpos > .facts{max-width:620px}
-  .fcol > .facts{max-width:620px}
+  .fpage.fcol,.fpage.fsoft{max-width:680px}
+  .fpage.fcol > *,.fpage.fsoft > *,.fpage.fsoft .fsoft-card{max-width:none}
 }
 /* вилка окупаемости длиннее одного числа: на телефоне переносится, а не раздвигает страницу */
 @media (max-width:480px){.fv .fcast-v,.fcast-v{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,8.5vw,40px);line-height:1.1}}

@@ -63,7 +63,7 @@ V.pReq = () => { const me = S.me, r = inbox().find(x => x.id === S.openReq), s =
   ${r.survey ? `<p class="note">Заказчик хочет сначала платный разбор задачи: назовите его цену отдельной строкой.</p>` : ''}
   ${r.declined[me.id] ? `<div class="card"><h2>Вы отказались от запроса</h2><p class="small">Заказчик увидит, что задача не по вашему профилю. На место в подборе это не влияет.</p></div>`
   : o ? `<div class="ok">Ответ отправлен: ${rub(o.price)}, ${weeksWord(o.weeks)}${o.sprice ? ', разбор ' + rub(o.sprice) : ''}.</div>
-    ${r.opened[me.id] ? `<div class="card"><h2>Заказчик обменялся с вами контактами</h2><p>${esc(r.contact)}</p><p class="small">В этот момент площадка берёт плату за контакт. Сумма не утверждена, сейчас ничего не списывается.</p></div>` : `<p class="small">Контакт откроется, когда заказчик нажмёт кнопку под вашим ответом.</p>`}
+    ${r.opened[me.id] ? `<div class="card"><h2>Заказчик обменялся с вами контактами</h2><p>${esc(r.contact)}</p><p class="small">Плата берётся за отклик, ориентир 1 200 - 3 500 ₽. В прототипе ничего не списывается.</p></div>` : `<p class="small">Контакт откроется, когда заказчик нажмёт кнопку под вашим ответом.</p>`}
     ${r.outcome && r.outcomeFor === me.id ? `<div class="card"><span class="tag first">проект подтверждён заказчиком</span><p>Результат: ${OUT[r.outcome]}. Запись добавлена в ваш профиль и видна следующим заказчикам.</p></div>` : ''}
     ${r.demo ? '' : `<div class="proto"><b>Для показа</b><button class="btn quiet" data-a="toCustomer">Вернуться в роль заказчика и посмотреть ответ</button></div>`}`
   : `<form class="stack" data-f="offer">

@@ -80,9 +80,9 @@ V.fproj = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
     <span class="sp"></span><button class="link freset" data-a="resetRequest">Начать заново</button></div>
   <div id="tp" role="tabpanel" aria-labelledby="tab-${P.tab}">
   ${P.tab === 'offers' ? `<div class="fof-head"><h1>${gCount(n)} ${Math.max(0, ...list.map(p => (r.match || {})[p.id] || 0)) >= 50 ? 'под вашу задачу' : 'с опытом в соседних задачах'}</h1>
-      <p>Все прошли отбор, бриф уже у них. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
+      <p>${n === 2 ? 'Обе прошли' : 'Все прошли'} отбор, бриф уже у них. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
     <div class="frws grws">${list.map(gRow).join('')}</div>
-    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии команда отвечает в течение рабочего дня, здесь ответ показан сразу. В список попадают команды с совпадением от 50%. Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
+    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии команда отвечает в течение рабочего дня. ${list.every(p => ((r.match || {})[p.id] || 0) >= 50) ? 'В список попадают команды с совпадением от 50%.' : 'Команд с совпадением от 50% меньше двух, поэтому показаны две самые близкие.'} Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
     <p class="fof-foot"><button class="link" data-a="asPerformer">Как ваш бриф видят исполнители</button><button class="link freset" data-a="resetRequest">Начать заново</button></p>`
   : `<h1 class="sr">Бриф</h1><div class="fbr-cards fbr-one">${fxCards(true)}</div><p class="fnote">Правки сохраняются в этом браузере вместе с запросом. <button class="link" data-a="resetRequest">Начать заново</button></p>`}
   </div></div>${gDlg()}${fxModal()}`; };
@@ -156,9 +156,9 @@ function gDlg() { const P = gProj(), g = P.dlg, r = S.request; if (!g || !r || !
       <div class="gdlg-id">${gMark(p, 52)}<div><p>${esc(gName(p).type)}, ${esc(p.city)}</p><h2 id="fm-h">Запросить цену у команды ${esc(gName(p).short)}?</h2></div></div>
       <dl class="gdlg-q"><div><dt>Ориентир цены</dt><dd>${of.price}</dd></div><div><dt>Ориентир срока</dt><dd>${of.weeks}</dd></div></dl>
       <ul class="gdlg-l"><li>Команда получит ваш контакт и пришлёт точную цену и срок в течение рабочего дня.</li>
-        <li>Остальные ${FX_CARD_F[n] || n} ${plural(n, 'команда остаётся', 'команды остаются', 'команд остаются')} в подборе.</li>
+        <li>${n === 1 ? 'Вторая команда остаётся' : `Остальные ${FX_CARD_F[n] || n} ${plural(n, 'команда остаётся', 'команды остаются', 'команд остаются')}`} в подборе.</li>
         <li>Договор вы подписываете с командой напрямую.</li></ul>
-      <p class="gdlg-n">Отклик для исполнителя платный, поэтому запрос уходит одной команде.</p>
+      <p class="gdlg-n">Запрос цены уходит одной команде, чтобы вам не звонили все сразу.</p>
       <div class="facts"><button class="btn fbtn fbtn-q" data-a="gDlgX">Вернуться к сравнению</button><button class="btn primary fbtn" id="gdlg-go" data-a="gAskOk">Запросить цену</button></div></div></div>`;
   return `<div class="fmodal gdlg" role="dialog" aria-modal="true" aria-labelledby="fm-h" aria-describedby="gdlg-d"><div class="fmodal-bg" data-a="gDlgX"></div>
     <div class="fmodal-box"><button class="fround fm-x" data-a="gDlgX" aria-label="Закрыть, оставить как есть">${ICON.close}</button>

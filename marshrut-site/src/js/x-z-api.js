@@ -463,7 +463,7 @@
     let text = '';
     try { const was = metaOrig.has(S.task) ? metaOrig.get(S.task) : null, base = cut((was && was.label) || (metaOrig.has(S.task) && sols[S.task] ? sols[S.task].title : ''), 120);
       const cur = cut((metaTab() || {})[S.task] && metaTab()[S.task].label, 120);
-      if (cast && base && cur && base !== cur) text = 'Цена и срок: ориентир по типу работ из каталога, ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
+      if (cast && base && cur && base !== cur) text = 'Цена и срок взяты из каталога для похожего типа работ: ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
     if (!text) { if (old) old.remove(); return; }
     if (old && old.previousElementSibling === cast) { if (old.textContent !== text) old.textContent = text; return; }
     if (old) old.remove();

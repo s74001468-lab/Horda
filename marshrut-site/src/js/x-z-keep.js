@@ -51,7 +51,11 @@
           seen:!!d.seen, scanned:!!d.scanned, fx:f, via:'A', role:'customer', err:''});
         if (S.form) S.form.words = typeof d.words === 'string' ? d.words : '';
         S.stack = Array.isArray(d.stack) ? d.stack.filter(x => Array.isArray(x) && typeof x[0] === 'string') : [];
+        /* возврат с экрана ожидания: наверху стека тот же шаг, иначе первое Назад ничего не сделает */
+        if (S.stack.length && S.stack[S.stack.length - 1][0] === d.view) S.stack.pop();
         if (!S.stack.length) S.stack = [['home', 'customer']];
+        /* записи истории браузера до перезагрузки несут номера 1..k: свой счёт начинаем выше, чтобы первое Назад браузера сработало */
+        S.hpos = S.hseq = 1e6;
         if (['ready', 'contact', 'fcode'].includes(d.view) && typeof fixPicks === 'function') { S.picks = null; fixPicks(); }
         try { if (typeof window.__xzRevive === 'function') window.__xzRevive(); } catch (e) {}
         S.view = d.view;

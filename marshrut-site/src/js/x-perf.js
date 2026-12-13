@@ -283,9 +283,9 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
 
   <section class="pe-form p-rv" id="eng-form" data-rv="pe-form" aria-labelledby="eg-4"><div class="pe-in pe-form-in">
     ${e.done ? `<div class="pe-done" role="status"><span class="pe-done-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}. Заявка у нас</h2>
-      <p>Менеджер позвонит в ближайший рабочий день и договорится о встрече с инженером.</p>
+      <p>В рабочей версии менеджер позвонит в ближайший рабочий день и договорится о встрече с инженером.</p>
       <button class="pbtn pbtn-w" data-a="peCases">Посмотреть проекты отрасли${P_ARR}</button>
-      <p class="pe-proto">Заявка сохранена. Это прототип: менеджер не позвонит.</p></div>`
+      <p class="pe-proto">Заявка сохранена. В прототипе звонка не будет.</p></div>`
     : `<div class="pe-form-t"><h2 id="eg-4">Запишитесь на разбор</h2>
       <p>Разбор платный. Стоимость менеджер назовёт до встречи с инженером, заявка ни к чему не обязывает.</p></div>
     <form data-f="peEng" novalidate class="pe-card">

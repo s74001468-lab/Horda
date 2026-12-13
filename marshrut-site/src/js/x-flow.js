@@ -648,7 +648,7 @@ function fxCount() { const g = bGroups(), all = [...g.tasks, ...g.company, ...g.
 /* ---------- прогноз окупаемости: первая тёмная карточка ---------- */
 const fxWide = c => c.pay[1] > c.pay[0] * 4;
 /* вилку показываем целиком: лучший край отдельно выглядит неправдоподобно */
-function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; if (fxWide(c)) return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; return monthsText(c.pay[0], c.pay[1]); }
+function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; if (c.pay[1] > 36) return 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше'; if (fxWide(c)) return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; return monthsText(c.pay[0], c.pay[1]); }
 function fxCast(ro) { const s = sols[S.task], sh = s.share, f = S.fx, has = S.loss != null && S.loss > 0 && !f.lossEdit, pct = sh.min === sh.max ? sh.min + '%' : sh.min + '-' + sh.max + '%';
   const facts = `<dl class="fcast-f"><div><dt>Цена похожих работ</dt><dd>${rangeShort(s.price.min, s.price.max)}</dd></div><div><dt>Срок работ</dt><dd>${weeksRange(s)}</dd></div><div><dt>Улучшение в похожих проектах</dt><dd>до ${sh.max}%</dd></div></dl>`;
   if (!has && ro) return '';
@@ -761,7 +761,7 @@ F.fxContact = () => { const c = S.fx.code, ph = c.mode === 'phone';
   c.err = ''; c.d = ['', '', '', '']; c.at = Date.now(); c.hint = String(1000 + Math.floor(Math.random() * 9000)); go('fcode'); setTimeout(() => focusId('fd-0'), 30); };
 V.fcode = () => { const c = S.fx.code, ph = c.mode === 'phone', who = ph ? c.phone : c.email.trim();
   return `<div class="fpage fcol fcode${fxA()}">
-  <h1>${ph ? 'Введите код из СМС' : 'Введите код из письма'}</h1>
+  <h1>Введите код подтверждения</h1>
   <p class="fsub">Подтверждаем ${esc(who)}. <button class="link" data-a="fxCodeBack">Изменить</button></p>
   <form data-f="fxCode" novalidate>
     <div class="fdig" role="group" aria-label="Код из 4 цифр">${[0, 1, 2, 3].map(i => `<input id="fd-${i}" class="fd" type="text" inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" value="${esc(c.d[i])}" aria-label="Цифра ${i + 1}"${c.err ? ' aria-invalid="true"' : ''}>`).join('')}</div>

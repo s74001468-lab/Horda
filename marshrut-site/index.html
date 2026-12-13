@@ -1273,10 +1273,8 @@ body.fm-open{overflow:hidden}
    Задачи, вопросы, контакт (fcol) и срок, компания, должность (fsoft) стоят в одной колонке шириной 760 по центру.
    Кнопка Дальше выравнивается по правому краю карточки и полей, а не по краю колонки. */
 @media (min-width:761px){
-  .fpage.fcol{max-width:760px}
-  .fpage.fcol > *{max-width:620px}
-  .fsoft > .facts,.fsoft > .fpks + .facts,.fpos > .facts{max-width:620px}
-  .fcol > .facts{max-width:620px}
+  .fpage.fcol,.fpage.fsoft{max-width:680px}
+  .fpage.fcol > *,.fpage.fsoft > *,.fpage.fsoft .fsoft-card{max-width:none}
 }
 /* вилка окупаемости длиннее одного числа: на телефоне переносится, а не раздвигает страницу */
 @media (max-width:480px){.fv .fcast-v,.fcast-v{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,8.5vw,40px);line-height:1.1}}
@@ -3585,7 +3583,7 @@ V.pReq = () => { const me = S.me, r = inbox().find(x => x.id === S.openReq), s =
   ${r.survey ? `<p class="note">Заказчик хочет сначала платный разбор задачи: назовите его цену отдельной строкой.</p>` : ''}
   ${r.declined[me.id] ? `<div class="card"><h2>Вы отказались от запроса</h2><p class="small">Заказчик увидит, что задача не по вашему профилю. На место в подборе это не влияет.</p></div>`
   : o ? `<div class="ok">Ответ отправлен: ${rub(o.price)}, ${weeksWord(o.weeks)}${o.sprice ? ', разбор ' + rub(o.sprice) : ''}.</div>
-    ${r.opened[me.id] ? `<div class="card"><h2>Заказчик обменялся с вами контактами</h2><p>${esc(r.contact)}</p><p class="small">В этот момент площадка берёт плату за контакт. Сумма не утверждена, сейчас ничего не списывается.</p></div>` : `<p class="small">Контакт откроется, когда заказчик нажмёт кнопку под вашим ответом.</p>`}
+    ${r.opened[me.id] ? `<div class="card"><h2>Заказчик обменялся с вами контактами</h2><p>${esc(r.contact)}</p><p class="small">Плата берётся за отклик, ориентир 1 200 - 3 500 ₽. В прототипе ничего не списывается.</p></div>` : `<p class="small">Контакт откроется, когда заказчик нажмёт кнопку под вашим ответом.</p>`}
     ${r.outcome && r.outcomeFor === me.id ? `<div class="card"><span class="tag first">проект подтверждён заказчиком</span><p>Результат: ${OUT[r.outcome]}. Запись добавлена в ваш профиль и видна следующим заказчикам.</p></div>` : ''}
     ${r.demo ? '' : `<div class="proto"><b>Для показа</b><button class="btn quiet" data-a="toCustomer">Вернуться в роль заказчика и посмотреть ответ</button></div>`}`
   : `<form class="stack" data-f="offer">
@@ -3695,7 +3693,7 @@ V.pSel = () => { const s = S.sel, d = selDecision();
   ${d ? decisionCard(d) : ''}
   <ol class="hsel" aria-label="Шаги отбора">${SEL.map((e, i) => hselRow(e, i, btn)).join('')}</ol>
   <div class="grid g2">
-    <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Плата берётся за открытый контакт, сумма пока не утверждена</span></li></ul></div>
+    <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Платите только за отклик на бриф, ориентир 1 200 - 3 500 ₽</span></li></ul></div>
     <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
   </div>
   <div class="proto"><b>Для показа</b><span>Отбор хранится в памяти страницы: после обновления он начнётся заново.</span><div class="actions"><button class="btn quiet" data-a="selReset">Начать отбор заново</button></div></div>`; };
@@ -6813,7 +6811,7 @@ function fxCount() { const g = bGroups(), all = [...g.tasks, ...g.company, ...g.
 /* ---------- прогноз окупаемости: первая тёмная карточка ---------- */
 const fxWide = c => c.pay[1] > c.pay[0] * 4;
 /* вилку показываем целиком: лучший край отдельно выглядит неправдоподобно */
-function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; if (fxWide(c)) return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; return monthsText(c.pay[0], c.pay[1]); }
+function fxPayText(c) { if (!c || !c.pay) return ''; if (c.pay[0] > 36) return 'дольше 3 лет'; if (c.pay[1] > 36) return 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше'; if (fxWide(c)) return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; return monthsText(c.pay[0], c.pay[1]); }
 function fxCast(ro) { const s = sols[S.task], sh = s.share, f = S.fx, has = S.loss != null && S.loss > 0 && !f.lossEdit, pct = sh.min === sh.max ? sh.min + '%' : sh.min + '-' + sh.max + '%';
   const facts = `<dl class="fcast-f"><div><dt>Цена похожих работ</dt><dd>${rangeShort(s.price.min, s.price.max)}</dd></div><div><dt>Срок работ</dt><dd>${weeksRange(s)}</dd></div><div><dt>Улучшение в похожих проектах</dt><dd>до ${sh.max}%</dd></div></dl>`;
   if (!has && ro) return '';
@@ -6926,7 +6924,7 @@ F.fxContact = () => { const c = S.fx.code, ph = c.mode === 'phone';
   c.err = ''; c.d = ['', '', '', '']; c.at = Date.now(); c.hint = String(1000 + Math.floor(Math.random() * 9000)); go('fcode'); setTimeout(() => focusId('fd-0'), 30); };
 V.fcode = () => { const c = S.fx.code, ph = c.mode === 'phone', who = ph ? c.phone : c.email.trim();
   return `<div class="fpage fcol fcode${fxA()}">
-  <h1>${ph ? 'Введите код из СМС' : 'Введите код из письма'}</h1>
+  <h1>Введите код подтверждения</h1>
   <p class="fsub">Подтверждаем ${esc(who)}. <button class="link" data-a="fxCodeBack">Изменить</button></p>
   <form data-f="fxCode" novalidate>
     <div class="fdig" role="group" aria-label="Код из 4 цифр">${[0, 1, 2, 3].map(i => `<input id="fd-${i}" class="fd" type="text" inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" value="${esc(c.d[i])}" aria-label="Цифра ${i + 1}"${c.err ? ' aria-invalid="true"' : ''}>`).join('')}</div>
@@ -7146,9 +7144,9 @@ V.fproj = () => { const r = S.request; if (!r) return `<div class="fpage fcol"><
     <span class="sp"></span><button class="link freset" data-a="resetRequest">Начать заново</button></div>
   <div id="tp" role="tabpanel" aria-labelledby="tab-${P.tab}">
   ${P.tab === 'offers' ? `<div class="fof-head"><h1>${gCount(n)} ${Math.max(0, ...list.map(p => (r.match || {})[p.id] || 0)) >= 50 ? 'под вашу задачу' : 'с опытом в соседних задачах'}</h1>
-      <p>Все прошли отбор, бриф уже у них. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
+      <p>${n === 2 ? 'Обе прошли' : 'Все прошли'} отбор, бриф уже у них. Сравните подход и похожие проекты, у одной команды запросите точную цену.</p></div>
     <div class="frws grws">${list.map(gRow).join('')}</div>
-    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии команда отвечает в течение рабочего дня, здесь ответ показан сразу. В список попадают команды с совпадением от 50%. Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
+    <p class="fnote gnote">Команды и их проекты демонстрационные. В рабочей версии команда отвечает в течение рабочего дня. ${list.every(p => ((r.match || {})[p.id] || 0) >= 50) ? 'В список попадают команды с совпадением от 50%.' : 'Команд с совпадением от 50% меньше двух, поэтому показаны две самые близкие.'} Совпадение с брифом считаем по задаче, подтверждённым проектам, отрасли и программам.</p>
     <p class="fof-foot"><button class="link" data-a="asPerformer">Как ваш бриф видят исполнители</button><button class="link freset" data-a="resetRequest">Начать заново</button></p>`
   : `<h1 class="sr">Бриф</h1><div class="fbr-cards fbr-one">${fxCards(true)}</div><p class="fnote">Правки сохраняются в этом браузере вместе с запросом. <button class="link" data-a="resetRequest">Начать заново</button></p>`}
   </div></div>${gDlg()}${fxModal()}`; };
@@ -7222,9 +7220,9 @@ function gDlg() { const P = gProj(), g = P.dlg, r = S.request; if (!g || !r || !
       <div class="gdlg-id">${gMark(p, 52)}<div><p>${esc(gName(p).type)}, ${esc(p.city)}</p><h2 id="fm-h">Запросить цену у команды ${esc(gName(p).short)}?</h2></div></div>
       <dl class="gdlg-q"><div><dt>Ориентир цены</dt><dd>${of.price}</dd></div><div><dt>Ориентир срока</dt><dd>${of.weeks}</dd></div></dl>
       <ul class="gdlg-l"><li>Команда получит ваш контакт и пришлёт точную цену и срок в течение рабочего дня.</li>
-        <li>Остальные ${FX_CARD_F[n] || n} ${plural(n, 'команда остаётся', 'команды остаются', 'команд остаются')} в подборе.</li>
+        <li>${n === 1 ? 'Вторая команда остаётся' : `Остальные ${FX_CARD_F[n] || n} ${plural(n, 'команда остаётся', 'команды остаются', 'команд остаются')}`} в подборе.</li>
         <li>Договор вы подписываете с командой напрямую.</li></ul>
-      <p class="gdlg-n">Отклик для исполнителя платный, поэтому запрос уходит одной команде.</p>
+      <p class="gdlg-n">Запрос цены уходит одной команде, чтобы вам не звонили все сразу.</p>
       <div class="facts"><button class="btn fbtn fbtn-q" data-a="gDlgX">Вернуться к сравнению</button><button class="btn primary fbtn" id="gdlg-go" data-a="gAskOk">Запросить цену</button></div></div></div>`;
   return `<div class="fmodal gdlg" role="dialog" aria-modal="true" aria-labelledby="fm-h" aria-describedby="gdlg-d"><div class="fmodal-bg" data-a="gDlgX"></div>
     <div class="fmodal-box"><button class="fround fm-x" data-a="gDlgX" aria-label="Закрыть, оставить как есть">${ICON.close}</button>
@@ -7290,7 +7288,7 @@ render = (orig => function (top) { orig(top);
 /* ---------- отрасли: подписи и слова для поиска (copy.md, таблица А4) ---------- */
 const XSEC = Object.fromEntries(SECTORS.map(s => [s.id, s]));
 const XLBL = {agro:'Сельское хозяйство', tourism:'Гостиницы и рестораны', trade:'Торговля', industry:'Производство', medicine:'Медицина и клиники',
-  construction:'Строительство и недвижимость', logistics:'Перевозки и склад', it:'ИТ и услуги для бизнеса'};
+  construction:'Строительство и недвижимость', logistics:'Перевозки и склад', it:'Услуги и ИТ'};
 const XFIND = {agro:'агро агрохолдинг ферма фермер зерно зерновое пшеница теплица животноводство птицефабрика виноградник сад урожай поле хозяйство',
   tourism:'гостиница отель хостел ресторан кафе кофейня бар столовая общепит санаторий турбаза курорт туризм база отдыха доставка еды',
   trade:'магазин розница опт оптовый маркетплейс дистрибуция дистрибьютор автосалон салон торговля сеть магазинов интернет-магазин',
@@ -7769,7 +7767,7 @@ function xBelow() {
     ['Я пока не знаю, какая задача нужна.', 'Назовите отрасль и посмотрите, что сделали компании вашего профиля. Или закажите разбор, и инженер найдёт задачу вместе с вами.'],
     ['Кто увидит данные компании?', `Бриф получают не больше ${mp === 4 ? 'четырёх' : mp} команд, прошедших отбор. Ваш контакт получит только та, у которой вы запросите цену.`],
     ['Я обязан кого-то выбрать?', 'Нет. Можно сравнить предложения и отложить внедрение. Бриф сохранится, к нему легко вернуться.'],
-    ['Чем это удобнее поиска в интернете?', `Исполнители уже прошли отбор и прочитали вашу задачу. Вы сравниваете ${XNUMA[mp] === 'четыре' ? 'четыре' : mp} предложения в одном формате и никого не обзваниваете.`],
+    ['Чем это удобнее поиска в интернете?', `Исполнители уже прошли отбор и получили вашу задачу. Вы сравниваете до ${mp === 4 ? 'четырёх' : mp} предложений в одном формате и никого не обзваниваете.`],
     ['Откуда цифры в кейсах?', 'Из открытых публикаций компаний и деловых СМИ, у каждого кейса ссылка и год. Эти компании не клиенты Хорды.']];
   /* выноски у образца брифа: что снимается с владельца. Стоят по обе стороны карточки */
   const XB_N = {pay:['Срок окупаемости виден до старта', 'Расчёт открыт, любую цифру можно поправить'], ctx:['Задачу формулируем вместе', 'Вы рассказываете своими словами, постановку собирает сервис'], ask:['Уточняем то, что спросит исполнитель', 'Вы отвечаете один раз, без созвонов'], bud:['Бюджет и срок названы заранее', 'Команда приходит с ценой под ваши рамки']};
@@ -7782,7 +7780,7 @@ function xBelow() {
     <ol class="xs-steps">
       <li><span class="xs-n" aria-hidden="true">01</span><h3>Расскажите, что мешает работать</h3><p>Своими словами, текстом или голосом. Хватит пары предложений.</p></li>
       <li><span class="xs-n" aria-hidden="true">02</span><h3>Узнайте, с чего начать</h3><p>Бриф с ориентиром цены и окупаемости по похожим проектам, ещё до разговора с исполнителем.</p></li>
-      <li><span class="xs-n" aria-hidden="true">03</span><h3>Выберите команду из четырёх</h3><p>Все прошли отбор и читали ваш бриф. Договор вы подписываете с командой напрямую.</p></li>
+      <li><span class="xs-n" aria-hidden="true">03</span><h3>Выберите команду</h3><p>Бриф получают до четырёх команд, все прошли отбор. Договор вы подписываете с командой напрямую.</p></li>
     </ol>
     <div class="xs-act"><button class="xbtn dark" type="button" data-a="xknow">Описать задачу ${XARR}</button><p>Бесплатно для бизнеса и ни к чему не обязывает.</p></div>
   </div></section>
@@ -8016,7 +8014,7 @@ V.cases = () => {
     ${list.length ? `<div class="xm-cols c${cols}">${xMasonry(list, cols, {freq:true, nosec:!!sel})}</div>`
       : S.xfav && !n ? `<div class="xl-empty"><h2>Здесь соберутся кейсы, которые вам подошли</h2><p>Отмечайте то, что хотели бы повторить у себя. С подборкой проще говорить с исполнителем или инженером.</p><button class="xbtn dark" type="button" data-a="xreset">Смотреть кейсы</button></div>`
       : `<div class="xl-empty"><h2>Под эти условия кейсов нет</h2><p>Попробуйте другую отрасль или опишите задачу своими словами.</p><button class="xbtn dark" type="button" data-a="xreset">Сбросить фильтр</button></div>`}
-    <div class="xl-end"><div><h2>Не нашли свой случай?</h2><p>Опишите задачу своими словами: соберём бриф с прогнозом и пришлём ${XNUM[MAXP] || MAXP} ${plural(MAXP, 'предложение', 'предложения', 'предложений')} от исполнителей, прошедших отбор.</p></div><button class="xbtn light" type="button" data-a="know">Описать задачу ${XARR}</button></div>`;
+    <div class="xl-end"><div><h2>Не нашли свой случай?</h2><p>Опишите задачу своими словами: соберём бриф с прогнозом и пришлём до ${MAXP === 4 ? 'четырёх' : MAXP} предложений от исполнителей, прошедших отбор.</p></div><button class="xbtn light" type="button" data-a="know">Описать задачу ${XARR}</button></div>`;
 };
 document.addEventListener('click', e => { if (!S.xmenu || S.view !== 'cases') return; if (e.target.closest && (e.target.closest('.xf-dd') || !e.target.isConnected)) return; S.xmenu = false; render(); });
 document.addEventListener('keydown', e => {
@@ -8320,9 +8318,9 @@ V.engineer = () => { const e = S.eng, co = e.company.trim().replace(/^https?:\/\
 
   <section class="pe-form p-rv" id="eng-form" data-rv="pe-form" aria-labelledby="eg-4"><div class="pe-in pe-form-in">
     ${e.done ? `<div class="pe-done" role="status"><span class="pe-done-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}. Заявка у нас</h2>
-      <p>Менеджер позвонит в ближайший рабочий день и договорится о встрече с инженером.</p>
+      <p>В рабочей версии менеджер позвонит в ближайший рабочий день и договорится о встрече с инженером.</p>
       <button class="pbtn pbtn-w" data-a="peCases">Посмотреть проекты отрасли${P_ARR}</button>
-      <p class="pe-proto">Заявка сохранена. Это прототип: менеджер не позвонит.</p></div>`
+      <p class="pe-proto">Заявка сохранена. В прототипе звонка не будет.</p></div>`
     : `<div class="pe-form-t"><h2 id="eg-4">Запишитесь на разбор</h2>
       <p>Разбор платный. Стоимость менеджер назовёт до встречи с инженером, заявка ни к чему не обязывает.</p></div>
     <form data-f="peEng" novalidate class="pe-card">
@@ -8876,7 +8874,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     let text = '';
     try { const was = metaOrig.has(S.task) ? metaOrig.get(S.task) : null, base = cut((was && was.label) || (metaOrig.has(S.task) && sols[S.task] ? sols[S.task].title : ''), 120);
       const cur = cut((metaTab() || {})[S.task] && metaTab()[S.task].label, 120);
-      if (cast && base && cur && base !== cur) text = 'Цена и срок: ориентир по типу работ из каталога, ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
+      if (cast && base && cur && base !== cur) text = 'Цена и срок взяты из каталога для похожего типа работ: ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
     if (!text) { if (old) old.remove(); return; }
     if (old && old.previousElementSibling === cast) { if (old.textContent !== text) old.textContent = text; return; }
     if (old) old.remove();
@@ -9408,7 +9406,11 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
           seen:!!d.seen, scanned:!!d.scanned, fx:f, via:'A', role:'customer', err:''});
         if (S.form) S.form.words = typeof d.words === 'string' ? d.words : '';
         S.stack = Array.isArray(d.stack) ? d.stack.filter(x => Array.isArray(x) && typeof x[0] === 'string') : [];
+        /* возврат с экрана ожидания: наверху стека тот же шаг, иначе первое Назад ничего не сделает */
+        if (S.stack.length && S.stack[S.stack.length - 1][0] === d.view) S.stack.pop();
         if (!S.stack.length) S.stack = [['home', 'customer']];
+        /* записи истории браузера до перезагрузки несут номера 1..k: свой счёт начинаем выше, чтобы первое Назад браузера сработало */
+        S.hpos = S.hseq = 1e6;
         if (['ready', 'contact', 'fcode'].includes(d.view) && typeof fixPicks === 'function') { S.picks = null; fixPicks(); }
         try { if (typeof window.__xzRevive === 'function') window.__xzRevive(); } catch (e) {}
         S.view = d.view;
