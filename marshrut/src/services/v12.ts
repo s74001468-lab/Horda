@@ -1,14 +1,55 @@
+import { z } from 'zod';
 import type { Industry, Solution } from '../contracts';
-import { V12_LIMITS, type ParseResponse, type V12Provider } from '../contracts/v12';
+import { CARD_LIMITS, V12_LIMITS, type ParseResponse, type TaskCard, type V12Provider } from '../contracts/v12';
 import { systemStem } from '../core/diagnostic';
 import { maskPersonal } from '../core/mask';
-import { mockParse, parsePhrase, type ModelDeps } from './diagnostic';
+import { generateJson } from '../llm';
+import { inventedNumbers, mockParse, numbersIn, type ModelDeps } from './diagnostic';
+import { allowedNumbers, forbiddenIn, plainText } from './v12-brief';
+import { parseSystemPrompt } from './v12-prompts';
 
 /**
- * Разбор свободного текста для /api/v12/parse поверх узла разбора фразы.
- * Модель зовётся только внутри parsePhrase (generateJson), отказ модели даёт разбор по словарю.
- * Задачи: сначала то, что выбрала модель, дальше добор из словаря каталога. Не больше четырёх id.
+ * Разбор свободного текста для /api/v12/parse: узел task_parse.
+ * Модель называет, чем занимается компания, выбирает отрасль и от одной до трёх задач словами заказчика.
+ * Тип работ у каждой задачи из каталога: по нему сайт подбирает команды. Отказ модели даёт разбор по словарю без карточек.
+ * Задачи в ответе: сначала карточки модели, дальше добор из словаря каталога. Не больше четырёх id.
  */
+
+export const PROMPT_VERSION_PARSE = 'v1';
+
+/**
+ * Способ, которым тип работ решает задачу. Модель выбирает тип по способу, а не по совпадению слов:
+ * птицефабрике, которая не видит, какая птица набрала вес, ближе контроль по камере, чем прогноз спроса.
+ */
+const METHOD: Record<string, string> = {
+  'requests-assistant': 'Ответы клиентам на обращения из мессенджеров, с сайта и по телефону, запись и передача готовой заявки человеку',
+  'orders-to-1c': 'Перенос заказов, заявок и правок из сообщений, почты и файлов в учётную программу или общий список без ручного набора',
+  'docs-recognition': 'Распознавание бумажных и сканированных документов и сверка с учётом',
+  receivables: 'Контроль оплат: напоминания должникам и прогноз поступлений',
+  'call-analytics': 'Расшифровка и разбор телефонных разговоров с клиентами',
+  'knowledge-assistant': 'Ответы сотрудникам по регламентам, инструкциям и внутренним документам',
+  'product-cards': 'Подготовка описаний и карточек товаров',
+  'demand-forecast': 'Расчёт и прогноз по накопленным данным: сколько продадут, сколько закупить или произвести, сколько будет стоить',
+  'quality-vision': 'Камера смотрит на продукцию, сырьё, животных или объект и находит отклонения: брак, размер, вес, состояние',
+  'equipment-monitoring': 'Датчики и данные с оборудования и техники: предупреждение о поломках и отклонениях в работе',
+  'field-monitoring': 'Съёмка полей и угодий с воздуха, карта проблемных участков',
+};
+
+/** Ответ модели. Пределы с запасом: длинная строка не должна отклонять весь ответ, точные пределы держит отбор ниже */
+export const TaskParseSchema = z.object({
+  understood: z.boolean(),
+  niche: z.string().max(200).default(''),
+  industry: z.string().max(60).default(''),
+  cards: z
+    .array(z.object({ id: z.string().max(80), label: z.string().max(240), sub: z.string().max(400).default('') }))
+    .max(6)
+    .default([]),
+  systems: z.array(z.string().max(80)).max(12).default([]),
+  // Быстрые модели иногда возвращают сумму строкой: принимаем и число, и строку
+  loss_month_rub: z.union([z.number(), z.string()]).default(0),
+  loss_quote: z.string().max(300).default(''),
+});
+export type TaskParse = z.infer<typeof TaskParseSchema>;
 
 const normalize = (text: string) => text.toLowerCase().replace(/ё/g, 'е');
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -99,6 +140,79 @@ function providerName(raw: string, key: string): V12Provider {
   return 'rules';
 }
 
+const flat = (text: string) => normalize(text).replace(/\s+/g, ' ').trim();
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const noEndDot = (text: string) => text.replace(/[.;,:\s]+$/, '');
+
+/** Основы значимых слов: от пяти букв, первые пять */
+const stemsOf = (text: string) => new Set((normalize(text).match(/[а-яa-z]{5,}/g) ?? []).map((word) => word.slice(0, 5)));
+/** Сколько значимых слов у двух подписей общие */
+export const sharedStems = (a: string, b: string) => {
+  const other = stemsOf(b);
+  return [...stemsOf(a)].filter((stem) => other.has(stem)).length;
+};
+
+/** Строка не длиннее предела: лишние части после запятой отбрасываются с конца. Не уложилась и одна часть: пусто */
+export function fitClauses(text: string, max: number): string {
+  let out = text;
+  while (out.length > max) {
+    const cut = out.lastIndexOf(', ');
+    if (cut < 0) return '';
+    out = out.slice(0, cut);
+  }
+  return out;
+}
+
+/** Что не так с подписью карточки: число не из описания, цена, срок, проценты, обещание. null, если всё в порядке */
+const badCardText = (text: string, allowed: Set<number>, said: string) =>
+  inventedNumbers(text, allowed) ?? forbiddenIn(text, false, [], said, true);
+
+/**
+ * Карточки модели после проверки: тип из каталога, без повторов, подпись без чисел и обещаний.
+ * Плохая подпись выбрасывает карточку, плохая вторая строка только саму строку.
+ */
+export function cleanCards(cards: TaskParse['cards'], catalog: Solution[], text: string): { cards: TaskCard[]; why: string | null } {
+  const allowed = allowedNumbers(text);
+  const out: TaskCard[] = [];
+  let why: string | null = null;
+  for (const card of cards) {
+    if (out.length >= CARD_LIMITS.cards) break;
+    if (!catalog.some((solution) => solution.id === card.id)) {
+      why ??= `id ${card.id} нет в каталоге`;
+      continue;
+    }
+    if (out.some((item) => item.id === card.id)) continue;
+    const label = upperFirst(noEndDot(plainText(card.label)));
+    // Вторая карточка о том же самом, что и уже принятая, человеку ничего не добавляет
+    if (out.some((item) => sharedStems(item.label, label) >= 2)) continue;
+    const bad = label.length < 6 || label.length > CARD_LIMITS.label ? 'подпись карточки должна быть от 6 до 46 знаков' : badCardText(label, allowed, text);
+    if (bad) {
+      why ??= `карточка ${card.id}: ${bad}`;
+      continue;
+    }
+    const sub = fitClauses(noEndDot(plainText(card.sub ?? '')), CARD_LIMITS.sub);
+    out.push({ id: card.id, label, sub: sub && !badCardText(sub, allowed, text) ? sub : '' });
+  }
+  return { cards: out, why };
+}
+
+/** Потери от модели принимаются только с дословной цитатой из описания, в которой стоит эта сумма */
+export function quotedLoss(raw: number | string, quote: string, text: string): number | null {
+  const value = typeof raw === 'number' ? raw : Number(String(raw).replace(/[\s ]/g, '').replace(',', '.'));
+  if (!Number.isFinite(value) || value <= 0 || value > 1e10) return null;
+  const piece = flat(quote);
+  if (piece.length < 3 || !flat(text).includes(piece)) return null;
+  return numbersIn(quote).some((n) => n === value || n * 1000 === value || n * 1e6 === value) ? Math.round(value) : null;
+}
+
+/** Чем занимается компания: короткая строка без чисел, со строчной буквы */
+function cleanNiche(raw: string): string | null {
+  const text = noEndDot(plainText(raw));
+  if (text.length < 3 || text.length > CARD_LIMITS.niche || /\d/.test(text) || forbiddenIn(text)) return null;
+  // Сокращения вроде ИП и ООО остаются как есть
+  return /^[А-ЯЁA-Z][а-яёa-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
 export interface ParseInput {
   text: string;
   industry: string | null;
@@ -112,28 +226,62 @@ export async function parseText(
 ): Promise<ParseResponse & { attempts: number }> {
   const started = Date.now();
   const masked = maskPersonal(input.text.trim().slice(0, V12_LIMITS.text)).text;
-  const industry = industries.find((item) => item.id === input.industry) ?? null;
-  const result = await parsePhrase({ phrase: masked, role: 'operations', industry }, catalog, deps);
-  const facts = result.facts;
+  const given = industries.find((item) => item.id === input.industry) ?? null;
+  const rules = mockParse(masked, catalog, given?.id ?? null);
+  // Названия каталога модели не показываем: из них в подпись карточки утекали чужие слова вроде на линии
+  const lines = catalog.map((solution) => ({ id: solution.id, method: METHOD[solution.id] ?? `${solution.title}. ${solution.result}` }));
 
-  const tasks = Array.from(new Set([...(facts?.solution_ids ?? []), ...dictionaryTasks(masked, catalog)])).slice(0, V12_LIMITS.maxTasks);
-  const systems = Array.from(new Set([...(facts?.systems ?? []), ...systemsIn(masked, catalog)]));
+  const answer = await generateJson({
+    node: 'task_parse',
+    version: PROMPT_VERSION_PARSE,
+    system: parseSystemPrompt(lines, industries, given?.id ?? null),
+    user: masked,
+    schema: TaskParseSchema,
+    fallback: (): TaskParse => ({ understood: false, niche: '', industry: '', cards: [], systems: [], loss_month_rub: 0, loss_quote: '' }),
+    maxTokens: 500,
+    // Модель поняла задачу, но ни одна карточка не годится: одна попытка исправиться
+    check: (data) => {
+      if (!data.understood) return null;
+      const { cards, why } = cleanCards(data.cards, catalog, masked);
+      return cards.length ? null : (why ?? 'нужна хотя бы одна карточка задачи');
+    },
+    ...deps,
+  });
+  const provider = providerName(answer.provider, normalize(masked).replace(/\s+/g, ' '));
+  const byModel = provider !== 'rules' && answer.data.understood;
+  const cards = byModel ? cleanCards(answer.data.cards, catalog, masked).cards : [];
 
-  // Потери только с числом из текста: факты принимают число лишь с цитатой из ввода
-  let loss = facts?.error_cost_month_rub ?? null;
-  if (loss == null) {
-    const rules = mockParse(masked, catalog, industry?.id ?? null);
-    loss = rules.error_cost_known ? rules.error_cost_month_rub : null;
-  }
+  const tasks = Array.from(new Set([...cards.map((card) => card.id), ...dictionaryTasks(masked, catalog)])).slice(0, V12_LIMITS.maxTasks);
+  // Системы от модели принимаются, только если названы в описании
+  const source = flat(masked).replace(/1c/g, '1с');
+  const known = Array.from(new Set(catalog.flatMap((solution) => solution.systems)));
+  const named = byModel
+    ? answer.data.systems
+        .map((item) => known.find((system) => flat(system) === flat(item).replace(/1c/g, '1с')))
+        .filter((system): system is string => system != null && source.includes(systemStem(system)))
+    : [];
+  const systems = Array.from(new Set([...named, ...systemsIn(masked, catalog)]));
+
+  // Потери только с числом из текста: сначала правило, затем число модели с дословной цитатой
+  const loss = rules.error_cost_known
+    ? rules.error_cost_month_rub
+    : byModel
+      ? quotedLoss(answer.data.loss_month_rub, answer.data.loss_quote, masked)
+      : null;
+
+  // Отрасль: выбранная на сайте, затем названная моделью, затем по словам и по главной задаче
+  const modelIndustry = byModel ? (industries.find((item) => item.id === answer.data.industry.trim())?.id ?? null) : null;
 
   return {
     tasks,
     systems,
     city: cityIn(masked),
-    industry: industryFor(masked, input.industry, tasks, industries, catalog),
+    industry: given?.id ?? modelIndustry ?? industryFor(masked, null, tasks, industries, catalog),
     loss,
-    provider: providerName(result.provider, normalize(masked).replace(/\s+/g, ' ')),
+    cards,
+    niche: byModel ? cleanNiche(answer.data.niche) : null,
+    provider,
     ms: Date.now() - started,
-    attempts: result.attempts,
+    attempts: answer.attempts,
   };
 }

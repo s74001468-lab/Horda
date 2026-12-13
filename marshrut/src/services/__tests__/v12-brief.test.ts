@@ -68,6 +68,30 @@ describe('суть брифа', () => {
     expect(result.questions).toEqual(['Сколько будет стоить связка сайта и 1С и какой срок запуска?', 'Кто будет поддерживать решение после запуска?']);
   });
 
+  it('постановка для исполнителя принимается целиком, диапазон чисел остаётся диапазоном', async () => {
+    const summary = 'Менеджеры не успевают отвечать на заявки с сайта, и мы теряем гостей. Нужно, чтобы каждая заявка получала ответ.';
+    const spec = {
+      now: 'Заявки приходят с сайта и по телефону, менеджеры отвечают вручную и не успевают.',
+      need: 'Заявка с сайта получает ответ сразу — менеджер подключается к готовой заявке.',
+      done: 'Заявки с сайта не остаются без ответа.',
+    };
+    const good = await briefSummary(BRIEF, { providers: [fakeModel([JSON.stringify({ summary, insights: [], questions: [], spec })], 'deepseek')] });
+    expect(BriefResponseSchema.safeParse(good).success).toBe(true);
+    expect(good.spec).toEqual({ ...spec, need: 'Заявка с сайта получает ответ сразу: менеджер подключается к готовой заявке.' });
+    expect(plainText('У вас 5–20 птичников — начните с одного')).toBe('У вас 5-20 птичников: начните с одного');
+  });
+
+  it('постановка с выдуманным числом, сроком или пустой строкой не показывается, суть остаётся', async () => {
+    const summary = 'Менеджеры не успевают отвечать на заявки с сайта, и мы теряем гостей. Нужно, чтобы каждая заявка получала ответ.';
+    const base = { now: 'Заявки приходят с сайта и по телефону, менеджеры отвечают вручную.', need: 'Заявка с сайта получает ответ сразу.', done: 'Заявки не остаются без ответа.' };
+    for (const spec of [{ ...base, done: 'Время ответа падает до 3 минут.' }, { ...base, need: 'Запуск за 2 недели, заявки получают ответ сразу.' }, { ...base, now: '' }, null]) {
+      clearLLMCache();
+      const result = await briefSummary(BRIEF, { providers: [fakeModel([JSON.stringify({ summary, insights: [], questions: [], spec })])] });
+      expect(result.summary).toBe(summary);
+      expect(result.spec).toBeNull();
+    }
+  });
+
   it('ответ без списков принимается: списки пустые', async () => {
     const summary = 'Менеджеры гостиницы в Анапе не успевают отвечать на заявки с сайта, и гости уходят. Нам нужно, чтобы каждая заявка получала ответ сразу.';
     const result = await briefSummary(BRIEF, { providers: [fakeModel([JSON.stringify({ summary })])] });

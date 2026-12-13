@@ -5,8 +5,9 @@ import { bad, guarded, readJson, visitor } from '@/server/visitor';
 import { briefSummary } from '@/services/v12-brief';
 
 /**
- * Суть брифа словами модели, наблюдения про компанию и вопросы к командам. Без модели, при отказе, при непрошедшей проверке
- * и при исчерпанном дневном лимите ответ summary: null, insights и questions пустые, provider: rules, и сайт оставляет свой текст.
+ * Суть брифа словами модели, постановка для исполнителя, наблюдения про компанию и вопросы к командам. Без модели, при отказе,
+ * при непрошедшей проверке и при исчерпанном дневном лимите ответ summary: null, spec: null, insights и questions пустые,
+ * provider: rules, и сайт оставляет свой текст.
  */
 export async function POST(request: Request) {
   return guarded(async () => {
@@ -24,8 +25,8 @@ export async function POST(request: Request) {
         signal: request.signal,
       });
       calls = result.attempts;
-      const { summary, insights, questions, provider, ms } = result;
-      return NextResponse.json({ summary, insights, questions, provider, ms });
+      const { summary, insights, questions, spec, provider, ms } = result;
+      return NextResponse.json({ summary, insights, questions, spec, provider, ms });
     } finally {
       slot.release(calls);
     }

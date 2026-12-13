@@ -99,10 +99,45 @@ export const MatchBodySchema = BriefInputSchema.extend({
 });
 export type MatchBody = z.infer<typeof MatchBodySchema>;
 
+/** Пределы вопроса под нишу заказчика: заголовок, подпись строки брифа, подсказка, вариант ответа */
+export const QUESTION_LIMITS = { h: 90, lab: 28, hint: 90, option: 48, options: 4, minOptions: 3 } as const;
+export const QUESTION_KEYS = ['scope', 'scale', 'goal'] as const;
+export type QuestionKey = (typeof QUESTION_KEYS)[number];
+
+/** Типовой вопрос банка сайта: по нему модель понимает, что именно нужно узнать */
+export const BaseQuestionSchema = z.object({
+  key: z.enum(QUESTION_KEYS),
+  h: Short(200).min(1),
+  lab: Short(60).optional().default(''),
+  type: z.enum(['multi', 'single']),
+  o: z.array(Short(120)).max(6).optional().default([]),
+});
+export type BaseQuestion = z.infer<typeof BaseQuestionSchema>;
+
+export const QuestionsBodySchema = z.object({
+  text: Short(V12_LIMITS.text).optional().default(''),
+  industry: Opt(120),
+  /** Чем занимается компания словами заказчика: птицефабрика, автосервис */
+  niche: Opt(80),
+  task: Short(200).min(1),
+  sub: Opt(200),
+  base: z.array(BaseQuestionSchema).min(1).max(3),
+});
+export type QuestionsBody = z.infer<typeof QuestionsBodySchema>;
+
 // ---------- ответы ----------
 
 export const ProviderSchema = z.enum(['deepseek', 'gigachat', 'yandex', 'rules']);
 export type V12Provider = z.infer<typeof ProviderSchema>;
+
+export const CARD_LIMITS = { cards: 3, label: 60, sub: 84, niche: 60 } as const;
+/** Карточка задачи: id типа работ из каталога (по нему подбираются команды) и подписи словами заказчика */
+export const TaskCardSchema = z.object({
+  id: z.string().min(1).max(60),
+  label: z.string().min(1).max(CARD_LIMITS.label),
+  sub: z.string().max(CARD_LIMITS.sub),
+});
+export type TaskCard = z.infer<typeof TaskCardSchema>;
 
 export const ParseResponseSchema = z.object({
   tasks: z.array(z.string()).max(V12_LIMITS.maxTasks),
@@ -110,6 +145,10 @@ export const ParseResponseSchema = z.object({
   city: z.string().nullable(),
   industry: z.string().nullable(),
   loss: z.number().nonnegative().nullable(),
+  /** Задачи словами заказчика. Только от модели: без неё пустой список, сайт показывает свои карточки */
+  cards: z.array(TaskCardSchema).max(CARD_LIMITS.cards),
+  /** Чем занимается компания словами заказчика. Только от модели */
+  niche: z.string().max(CARD_LIMITS.niche).nullable(),
   provider: ProviderSchema,
   ms: z.number().int().nonnegative(),
 });
@@ -117,12 +156,22 @@ export type ParseResponse = z.infer<typeof ParseResponseSchema>;
 
 export const BRIEF_LIST_LIMITS = { items: 3, insight: 200, question: 160 } as const;
 
+export const SPEC_LIMIT = 220;
+export const BriefSpecSchema = z.object({
+  now: z.string().min(1).max(SPEC_LIMIT),
+  need: z.string().min(1).max(SPEC_LIMIT),
+  done: z.string().min(1).max(SPEC_LIMIT),
+});
+export type BriefSpec = z.infer<typeof BriefSpecSchema>;
+
 export const BriefResponseSchema = z.object({
   summary: z.string().max(500).nullable(),
   /** Наблюдения про эту компанию. Без модели пустой список */
   insights: z.array(z.string().max(BRIEF_LIST_LIMITS.insight)).max(BRIEF_LIST_LIMITS.items),
   /** Что спросить у команд на первом разговоре. Без модели пустой список */
   questions: z.array(z.string().max(BRIEF_LIST_LIMITS.question)).max(BRIEF_LIST_LIMITS.items),
+  /** Постановка для исполнителя: как сейчас, что нужно, по чему поймём, что готово. Без модели null */
+  spec: BriefSpecSchema.nullable(),
   provider: ProviderSchema,
   ms: z.number().int().nonnegative(),
 });
@@ -135,6 +184,28 @@ export const MatchResponseSchema = z.object({
   ms: z.number().int().nonnegative(),
 });
 export type MatchResponse = z.infer<typeof MatchResponseSchema>;
+
+export const V12QuestionSchema = z.object({
+  key: z.enum(QUESTION_KEYS),
+  /** Простой текст без разметки */
+  h: z.string().min(1).max(QUESTION_LIMITS.h),
+  /** Подстрока h, которую сайт выделяет цветом */
+  mark: z.string().nullable(),
+  lab: z.string().min(1).max(QUESTION_LIMITS.lab),
+  hint: z.string().max(QUESTION_LIMITS.hint).nullable(),
+  o: z.array(z.string().min(1).max(QUESTION_LIMITS.option)).min(QUESTION_LIMITS.minOptions).max(QUESTION_LIMITS.options),
+  /** Варианты, которые прямо следуют из описания заказчика. Подмножество o */
+  picked: z.array(z.string()),
+});
+export type V12Question = z.infer<typeof V12QuestionSchema>;
+
+/** Вопросы под нишу заказчика. Без модели пустой список: сайт оставляет вопросы своего банка */
+export const QuestionsResponseSchema = z.object({
+  questions: z.array(V12QuestionSchema).max(QUESTION_KEYS.length),
+  provider: ProviderSchema,
+  ms: z.number().int().nonnegative(),
+});
+export type QuestionsResponse = z.infer<typeof QuestionsResponseSchema>;
 
 export const OkSchema =z.object({ ok: z.literal(true) });
 export const ErrorSchema = z.object({ error: z.string() });

@@ -6,7 +6,8 @@ import { bad, guarded, readJson, visitor } from '@/server/visitor';
 import { parseText } from '@/services/v12';
 
 /**
- * Разбор свободного описания задачи. Первой идёт модель через слой src/llm, при отказе или без ключей разбор по словарю.
+ * Разбор свободного описания задачи. Первой идёт модель через слой src/llm: отрасль, ниша и задачи словами заказчика (cards).
+ * При отказе или без ключей разбор по словарю, cards пустые и сайт показывает свои карточки.
  * Дневной лимит посетителя исчерпан: модель не вызывается, ответ по словарю.
  */
 export async function POST(request: Request) {
@@ -25,8 +26,8 @@ export async function POST(request: Request) {
         signal: request.signal,
       });
       calls = result.attempts;
-      const { tasks, systems, city, industry, loss, provider, ms } = result;
-      return NextResponse.json({ tasks, systems, city, industry, loss, provider, ms });
+      const { tasks, systems, city, industry, loss, cards, niche, provider, ms } = result;
+      return NextResponse.json({ tasks, systems, city, industry, loss, cards, niche, provider, ms });
     } finally {
       slot.release(calls);
     }

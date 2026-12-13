@@ -10,8 +10,9 @@ import type { LLMProvider } from '../types';
  * Минуту считаем сами (ORIGAPI_RPM, по умолчанию 56): когда запас кончился, вызов не уходит в сеть,
  * слой сразу идёт к запасной модели и человек не ждёт заведомый отказ.
  * Моделей две (DEEPSEEK_MODELS, по умолчанию deepseek-v4-pro и deepseek-v4.1-flash). Старшая точнее, но временами
- * отвечает по 8 секунд и дольше (замечено 13 декабря в 04:00). Если она молчит дольше DEEPSEEK_HEDGE_MS, тот же запрос
- * уходит быстрой модели, берётся первый ответ, и следующие полторы минуты вызовы идут сразу к быстрой.
+ * отвечает по 8 секунд и дольше (замечено 13 декабря в 04:00). Если она молчит дольше порога (hedgeMs), тот же запрос
+ * уходит быстрой модели и берётся первый ответ. Быстрая успела раньше или не ответил никто: следующие полторы минуты
+ * вызовы идут сразу к быстрой. Старшая успела раньше: она просто писала длинный ответ, память о медленной работе не включается.
  * Потом старшую проверяет фоновая проба: человек её не ждёт.
  */
 const CHAT_URL = 'https://origapi.net/v1/chat/completions';
@@ -62,7 +63,12 @@ const models = (): string[] =>
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
-const hedgeMs = () => Number(process.env.DEEPSEEK_HEDGE_MS ?? 5500);
+/**
+ * Сколько ждать старшую модель до страховки. Длинный ответ пишется дольше короткого, поэтому порог растёт с maxTokens:
+ * разбор (500) ждёт 4,5 с, пояснения к командам (700) 4,9 с, вопросы (1000) 5,5 с, бриф (1100) 5,7 с.
+ */
+const hedgeMs = (maxTokens = 0) =>
+  Number(process.env.DEEPSEEK_HEDGE_MS ?? 3500) + maxTokens * Number(process.env.DEEPSEEK_HEDGE_PER_TOKEN_MS ?? 2);
 /** Сколько вызовы идут сразу к быстрой модели после медленного ответа старшей */
 const SLOW_HOLD_MS = 90_000;
 
@@ -183,26 +189,40 @@ export const deepseek: LLMProvider = {
         mainCtl.abort();
         spareCtl.abort();
       };
-      const timer = setTimeout(() => {
-        if (done) return;
-        // Старшая не уложилась: помним это, следующие вызовы пойдут сразу к быстрой
+      // Старшая проиграла быстрой или не ответил никто: следующие вызовы пойдут сразу к быстрой
+      const markSlow = () => {
         speed.slow = true;
         speed.slowUntil = Date.now() + SLOW_HOLD_MS;
-        if (!freeKey()) return;
+      };
+      const timer = setTimeout(() => {
+        if (done || !freeKey()) return;
         hedged = true;
         call({ ...request, model: spare, signal: both(signal, spareCtl.signal) }).then(
-          (text) => finish(() => resolve(text)),
+          (text) =>
+            finish(() => {
+              markSlow();
+              resolve(text);
+            }),
           () => {
             spareFailed = true;
-            if (mainError) finish(() => reject(mainError));
+            if (mainError)
+              finish(() => {
+                markSlow();
+                reject(mainError);
+              });
           },
         );
-      }, hedgeMs());
+      }, hedgeMs(maxTokens));
       call({ ...request, model: main, signal: both(signal, mainCtl.signal) }).then(
         (text) => finish(() => resolve(text)),
         (error: Error) => {
           mainError = error;
-          if (!hedged || spareFailed) finish(() => reject(error));
+          if (!hedged) finish(() => reject(error));
+          else if (spareFailed)
+            finish(() => {
+              markSlow();
+              reject(error);
+            });
         },
       );
     });

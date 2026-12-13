@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BRIEF_LIST_LIMITS, type BriefInput, type BriefResponse, type MatchBody, type MatchResponse, type V12Provider } from '../contracts/v12';
+import { BRIEF_LIST_LIMITS, SPEC_LIMIT, type BriefInput, type BriefResponse, type BriefSpec, type MatchBody, type MatchResponse, type V12Provider } from '../contracts/v12';
 import { maskPersonal } from '../core/mask';
 import { generateJson } from '../llm';
 import { inventedNumbers, numbersIn, type ModelDeps } from './diagnostic';
@@ -11,7 +11,7 @@ import { BRIEF_SYSTEM, MATCH_SYSTEM } from './v12-prompts';
  * Без модели, при отказе или непрошедшей проверке ответ пустой: сайт оставляет свой текст.
  */
 
-export const PROMPT_VERSION_V12 = { brief_summary: 'v3', team_reasons: 'v5' } as const;
+export const PROMPT_VERSION_V12 = { brief_summary: 'v4', team_reasons: 'v5', niche_questions: 'v1' } as const;
 
 // ---------- общее ----------
 
@@ -87,7 +87,14 @@ const flat = (text: string) => text.toLowerCase().replace(/ё/g, 'е').replace(/
 
 /** Правила текстов: без кавычек-ёлочек и длинного тире. Правим сами, модель за это не переспрашиваем */
 export const plainText = (text: string) =>
-  text.replace(/\s*[—–]\s*/g, ': ').replace(/[«»]/g, '').replace(/:\s*:/g, ':').replace(/\s+/g, ' ').trim();
+  text
+    // Диапазон чисел остаётся диапазоном: 5–20 птичников это 5-20, а не 5: 20
+    .replace(/(\d)\s*[—–]\s*(?=\d)/g, '$1-')
+    .replace(/\s*[—–]\s*/g, ': ')
+    .replace(/[«»]/g, '')
+    .replace(/:\s*:/g, ':')
+    .replace(/\s+/g, ' ')
+    .trim();
 /**
  * Сумма из входа с рублями (теряем около 120 тысяч рублей в месяц) это факт заказчика, а не цена работ.
  * Её убираем перед проверкой слов, чтобы рубли из входа не отклоняли текст. Числа проверяются отдельно и до этого.
@@ -124,7 +131,7 @@ export function forbiddenIn(text: string, percentOk = false, skip: string[] = []
 
 // Слой модели отвечает cache на повтор и не помнит, кто ответил первым. Помним сами по ключу ввода
 const answeredBy = new Map<string, V12Provider>();
-function providerOf(raw: string, key: string): V12Provider | null {
+export function providerOf(raw: string, key: string): V12Provider | null {
   if (raw === 'deepseek' || raw === 'gigachat' || raw === 'yandex') {
     answeredBy.set(key, raw);
     if (answeredBy.size > 1000) answeredBy.delete(answeredBy.keys().next().value as string);
@@ -158,7 +165,28 @@ export const BriefSummarySchema = z.object({
   summary: z.string().max(500),
   insights: z.array(z.string().max(400)).max(6).default([]),
   questions: z.array(z.string().max(400)).max(6).default([]),
+  /** Постановка для исполнителя: как сейчас, что нужно, по чему поймём, что готово */
+  spec: z
+    .object({ now: z.string().max(500).default(''), need: z.string().max(500).default(''), done: z.string().max(500).default('') })
+    .nullable()
+    .optional(),
 });
+
+/** Постановка принимается целиком: все три строки на месте, в пределах длины и прошли проверку. Иначе её нет */
+function cleanSpec(raw: { now?: string; need?: string; done?: string } | null | undefined, why: (text: string) => string | null): BriefSpec | null {
+  if (!raw) return null;
+  const line = (text: string | undefined) => {
+    const out = plainText(text ?? '');
+    const bad = out.length < 12 ? 'строка пустая' : out.length > SPEC_LIMIT ? `строка длиннее ${SPEC_LIMIT} знаков` : why(out);
+    // Причина идёт в журнал: по ней видно, какое правило мешает постановке чаще всего
+    if (bad) console.warn('[llm]', 'brief_summary', 'spec', bad);
+    return bad ? null : out;
+  };
+  const now = line(raw.now);
+  const need = line(raw.need);
+  const done = line(raw.done);
+  return now && need && done ? { now, need, done } : null;
+}
 
 /** Все строки значения, без названий полей */
 const stringsOf = (value: unknown, into: string[] = []): string[] => {
@@ -196,8 +224,8 @@ export async function briefSummary(input: BriefInput, deps: ModelDeps = {}): Pro
     system: BRIEF_SYSTEM,
     user,
     schema: BriefSummarySchema,
-    fallback: () => ({ summary: '', insights: [], questions: [] }),
-    maxTokens: 800,
+    fallback: () => ({ summary: '', insights: [], questions: [], spec: null }),
+    maxTokens: 1100,
     // Повтор модели только из-за сути. Наблюдения и вопросы отбираются поштучно после ответа
     check: (data) => {
       const text = plainText(data.summary);
@@ -208,14 +236,16 @@ export async function briefSummary(input: BriefInput, deps: ModelDeps = {}): Pro
   });
   const provider = providerOf(answer.provider, `brief\n${user}`);
   const summary = provider ? plainText(answer.data.summary) : '';
-  if (!provider || !summary) return { summary: null, insights: [], questions: [], provider: 'rules', ms: Date.now() - started, attempts: answer.attempts };
+  if (!provider || !summary) return { summary: null, insights: [], questions: [], spec: null, provider: 'rules', ms: Date.now() - started, attempts: answer.attempts };
   const insights = cleanList(answer.data.insights ?? [], BRIEF_LIST_LIMITS.insight, (text) => inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed), false, [], said, true));
   const questions = cleanList(
     answer.data.questions ?? [],
     BRIEF_LIST_LIMITS.question,
     (text) => inventedNumbers(text, allowed) ?? forbiddenIn(text, false, QUESTION_SKIP, said),
   );
-  return { summary, insights, questions, provider, ms: Date.now() - started, attempts: answer.attempts };
+  // Постановка читается исполнителем: те же правила, что у сути, слова заказчика о цене повторять можно
+  const spec = cleanSpec(answer.data.spec, (text) => inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed), false, [], said, true));
+  return { summary, insights, questions, spec, provider, ms: Date.now() - started, attempts: answer.attempts };
 }
 
 // ---------- узел 2: почему подходят эти команды ----------

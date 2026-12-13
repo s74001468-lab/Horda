@@ -53,6 +53,22 @@ describe('DeepSeek: старшая модель и страховка быстр
     expect(seen).toEqual(['pro', 'flash', 'flash']);
   });
 
+  it('старшая ответила после порога, но раньше быстрой: это длинный ответ, а не медленная работа', async () => {
+    const seen = fakeService({ pro: 90, flash: 'never' });
+    expect(await ask()).toContain('pro');
+    expect(seen).toEqual(['pro', 'flash']);
+    // Память о медленной работе не включилась: следующий вызов снова начинает со старшей
+    expect(await ask()).toContain('pro');
+    expect(seen.slice(2)).toEqual(['pro', 'flash']);
+  });
+
+  it('порог страховки растёт с длиной ответа', async () => {
+    const seen = fakeService({ pro: 90, flash: 5 });
+    // 40 мс и по 2 мс на знак ответа: при maxTokens 100 порог 240 мс, старшая успевает без страховки
+    expect(await deepseek.complete({ system: 's', user: 'u', jsonSchema: {}, maxTokens: 100 })).toContain('pro');
+    expect(seen).toEqual(['pro']);
+  });
+
   it('старшая отказала сразу: ошибка уходит наверх без ожидания, быстрая не зовётся', async () => {
     const seen = fakeService({ pro: 429, flash: 5 });
     const started = Date.now();

@@ -3,8 +3,7 @@ import { ParseResponseSchema } from '../../contracts/v12';
 import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
 import { seed } from '../../seed';
-import { mockParse } from '../diagnostic';
-import { cityIn, dictionaryTasks, parseText, systemsIn } from '../v12';
+import { cityIn, dictionaryTasks, fitClauses, parseText, quotedLoss, sharedStems, systemsIn } from '../v12';
 
 const PHRASE = 'Менеджеры не успевают отвечать на заявки с сайта, теряем около 120 тысяч в месяц, работаем в 1С';
 
@@ -41,7 +40,7 @@ describe('разбор текста версии 12 без модели', () => 
 
   it('бессмыслица даёт пустой разбор', async () => {
     const result = await parseText({ text: 'привет', industry: null }, seed.solutions, seed.industries, { providers: [] });
-    expect(result).toMatchObject({ tasks: [], systems: [], city: null, loss: null, provider: 'rules' });
+    expect(result).toMatchObject({ tasks: [], systems: [], city: null, loss: null, cards: [], niche: null, provider: 'rules' });
   });
 
   it('город, системы и словарь', () => {
@@ -53,24 +52,124 @@ describe('разбор текста версии 12 без модели', () => 
   });
 });
 
+const reply = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    understood: true,
+    niche: 'Птицефабрика',
+    industry: 'agro',
+    cards: [{ id: 'quality-vision', label: 'видеть, какая птица набрала вес.', sub: 'Видно, какую партию пора отправлять на забой, а какую докармливать' }],
+    systems: [],
+    loss_month_rub: 0,
+    loss_quote: '',
+    ...over,
+  });
+const FARM = 'Мы птицефабрика, слишком рано забиваем кур: не следим, какая птица набрала вес. Теряем деньги.';
+const run = (text: string, answer: string, industry: string | null = null) =>
+  parseText({ text, industry }, seed.solutions, seed.industries, { providers: [fakeModel('deepseek', answer)] });
+
 describe('разбор текста версии 12 с моделью', () => {
-  it('сначала задачи модели, дальше добор из словаря, личные данные закрыты', async () => {
-    const parse = { ...mockParse(PHRASE, seed.solutions), solution_main: 'call-analytics', solution_alt: '' };
-    const model = fakeModel('gigachat', JSON.stringify(parse));
-    const result = await parseText({ text: `${PHRASE}. Пишите на boss@example.ru`, industry: null }, seed.solutions, seed.industries, { providers: [model] });
+  it('карточка словами заказчика, ниша и отрасль от модели, личные данные закрыты', async () => {
+    const model = fakeModel('gigachat', reply());
+    const result = await parseText({ text: `${FARM} Пишите на boss@example.ru`, industry: null }, seed.solutions, seed.industries, { providers: [model] });
+    expect(ParseResponseSchema.safeParse(result).success).toBe(true);
     expect(result.provider).toBe('gigachat');
-    expect(result.tasks[0]).toBe('call-analytics');
-    expect(result.tasks).toContain('requests-assistant');
+    expect(result.cards).toEqual([
+      { id: 'quality-vision', label: 'Видеть, какая птица набрала вес', sub: 'Видно, какую партию пора отправлять на забой, а какую докармливать' },
+    ]);
+    expect(result.tasks[0]).toBe('quality-vision');
+    expect(result.niche).toBe('птицефабрика');
+    expect(result.industry).toBe('agro');
     expect(model.seen[0]).not.toContain('boss@example.ru');
     // Повтор из кэша подписан той же моделью
-    const again = await parseText({ text: `${PHRASE}. Пишите на boss@example.ru`, industry: null }, seed.solutions, seed.industries, { providers: [model] });
+    const again = await parseText({ text: `${FARM} Пишите на boss@example.ru`, industry: null }, seed.solutions, seed.industries, { providers: [model] });
     expect(again.provider).toBe('gigachat');
+    expect(again.cards).toHaveLength(1);
   });
 
-  it('отказ модели даёт разбор по словарю', async () => {
+  it('сначала карточки модели, дальше добор из словаря', async () => {
+    const result = await run(PHRASE, reply({ niche: '', industry: '', cards: [{ id: 'call-analytics', label: 'Разбирать звонки менеджеров', sub: '' }] }));
+    expect(result.tasks[0]).toBe('call-analytics');
+    expect(result.tasks).toContain('requests-assistant');
+    expect(result.loss).toBe(120_000);
+  });
+
+  it('карточка с чужим типом, повтором, числом не из описания или ценой отбрасывается', async () => {
+    const cards = [
+      { id: 'no-such-type', label: 'Считать птицу по головам', sub: '' },
+      { id: 'quality-vision', label: 'Видеть, какая птица набрала вес', sub: 'Вес каждой партии виден заранее' },
+      { id: 'quality-vision', label: 'Следить за весом птицы', sub: '' },
+      { id: 'demand-forecast', label: 'Снизить потери на 30 процентов', sub: '' },
+      { id: 'equipment-monitoring', label: 'Следить за кормушками', sub: 'Окупается за 2 месяца' },
+    ];
+    const result = await run(FARM, reply({ cards }));
+    expect(result.cards.map((card) => card.id)).toEqual(['quality-vision', 'equipment-monitoring']);
+    // Плохая вторая строка убирает только саму строку
+    expect(result.cards[1]).toEqual({ id: 'equipment-monitoring', label: 'Следить за кормушками', sub: '' });
+  });
+
+  it('не больше трёх карточек, длинная вторая строка обрезается по запятой', async () => {
+    const long = 'Видно, какую партию пора отправлять на забой, какую нужно докармливать ещё, какая отстаёт от остальных по весу и почему так вышло';
+    const labels = ['Следить за весом птицы', 'Считать корма на неделю', 'Узнавать о поломках кормушек', 'Облетать выгулы с воздуха'];
+    const cards = ['quality-vision', 'demand-forecast', 'equipment-monitoring', 'field-monitoring'].map((id, i) => ({ id, label: labels[i], sub: long }));
+    const result = await run(FARM, reply({ cards }));
+    expect(result.cards).toHaveLength(3);
+    expect(result.cards[0].sub).toBe('Видно, какую партию пора отправлять на забой, какую нужно докармливать ещё');
+    expect(fitClauses('одна длинная строка без запятых', 10)).toBe('');
+  });
+
+  it('вторая карточка о том же, что и первая, не показывается', async () => {
+    const cards = [
+      { id: 'quality-vision', label: 'Следить за ростом и готовностью куриц', sub: '' },
+      { id: 'demand-forecast', label: 'Понимать, когда курица будет готова к забою', sub: '' },
+      { id: 'equipment-monitoring', label: 'Узнавать о поломках кормушек заранее', sub: '' },
+    ];
+    const result = await run(FARM, reply({ cards }));
+    expect(result.cards.map((card) => card.id)).toEqual(['quality-vision', 'equipment-monitoring']);
+    expect(sharedStems('Отвечать на заявки гостей', 'Переносить заказы в 1С')).toBe(0);
+  });
+
+  it('ни одной годной карточки: модель получает причину и вторую попытку', async () => {
+    const seen: string[] = [];
+    const answers = [reply({ cards: [{ id: 'quality-vision', label: 'Вернуть 500 тысяч рублей', sub: '' }] }), reply()];
+    const model: LLMProvider = { name: 'deepseek', isConfigured: () => true, complete: async (request: { user: string }) => (seen.push(request.user), answers[seen.length - 1]) };
+    const result = await parseText({ text: FARM, industry: null }, seed.solutions, seed.industries, { providers: [model] });
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toContain('карточка quality-vision');
+    expect(result.cards[0].label).toBe('Видеть, какая птица набрала вес');
+  });
+
+  it('отрасль: выбранная на сайте важнее модели, неизвестная от модели отбрасывается', async () => {
+    expect((await run(FARM, reply(), 'food')).industry).toBe('food');
+    expect((await run('Слишком рано забиваем птицу, теряем деньги', reply({ industry: 'космос' }))).industry).toBeNull();
+  });
+
+  it('потери от модели только с дословной цитатой и той же суммой', async () => {
+    const text = 'Мы птицефабрика. Из-за раннего забоя уходит примерно 300 тысяч ежемесячно';
+    expect((await run(text, reply({ loss_month_rub: 300000, loss_quote: 'уходит примерно 300 тысяч ежемесячно' }))).loss).toBe(300_000);
+    expect(quotedLoss('300000', 'примерно 300 тысяч', text)).toBe(300_000);
+    expect(quotedLoss(500000, 'примерно 300 тысяч', text)).toBeNull();
+    expect(quotedLoss(300000, 'теряем 300 тысяч в месяц', text)).toBeNull();
+    expect(quotedLoss(300000, '', text)).toBeNull();
+  });
+
+  it('модель не увидела задачи: карточек нет, ниши нет, задачи по словарю', async () => {
+    const result = await run(PHRASE, reply({ understood: false, niche: 'птицефабрика', cards: [{ id: 'quality-vision', label: 'Следить за весом птицы', sub: '' }] }));
+    expect(result.cards).toEqual([]);
+    expect(result.niche).toBeNull();
+    expect(result.tasks[0]).toBe('requests-assistant');
+  });
+
+  it('системы от модели только названные в описании', async () => {
+    const result = await run(`${FARM} Учёт ведём в 1С.`, reply({ systems: ['1C', 'Битрикс24', 'Космолёт'] }));
+    expect(result.systems).toEqual(['1С']);
+  });
+
+  it('отказ модели даёт разбор по словарю без карточек', async () => {
     const broken: LLMProvider = { name: 'yandex', isConfigured: () => true, complete: async () => { throw new Error('сеть'); } };
     const result = await parseText({ text: PHRASE, industry: null }, seed.solutions, seed.industries, { providers: [broken] });
     expect(result.provider).toBe('rules');
     expect(result.loss).toBe(120_000);
+    expect(result.cards).toEqual([]);
+    expect(result.niche).toBeNull();
   });
 });
