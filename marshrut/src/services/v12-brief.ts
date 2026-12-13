@@ -50,15 +50,40 @@ export function allowedNumbers(value: unknown, into = new Set<number>()): Set<nu
   return into;
 }
 
-/** Чего в тексте модели не бывает: проценты, деньги, окупаемость, сроки работ, обещания результата */
+const NUM_WORD = '(?:одн[а-яё]+|дв[ае]|двух|три|тр[её]х|четыре|четыр[её]х|пять|пяти|шесть|шести|семь|восемь|девять|десять|десяти|полтор[а-яё]+)';
+const SPAN_SHORT = '(?:дн(?:я|ей|ями)?|день|недел[а-яё]*|месяц[а-яё]*)';
+const SPAN_LONG = '(?:недел[а-яё]*|месяц[а-яё]*|полгода|квартал[а-яё]*|год[а-яё]*|лет)';
+
+/**
+ * Чего в тексте модели не бывает: проценты, цена работ, окупаемость, сроки, обещания результата.
+ * Заказчик вправе рассказать, что обновляет цены на сайте, работает в агентстве или разбирает почту неделю:
+ * слова о цене, которые есть в его описании, суть брифа может повторить (lenientPrice), цену работ нет.
+ */
 const FORBIDDEN: [RegExp, string][] = [
-  [/%|процент/i, 'проценты'],
-  [/₽|(?<![а-яё])руб|стоимост|(?<![а-яё])цен[аеуы]?(?![а-яё])|бюджет/i, 'цена и бюджет'],
-  [/окуп/i, 'окупаемость'],
-  [/недел|срок\S* (работ|внедрен|окупаем|запуск|проект)|за (месяц|полгода|квартал|год|\d+\s*(дн|день|месяц|год|лет|рабоч))/i, 'срок'],
-  [/гарантир|обещ|точно (сократ|увелич|сниз)|в разы/i, 'обещание результата'],
-  [/(?<![а-яё])(ии|агент\S*|матчинг\S*|нейросет\S*)(?![а-яё])/i, 'слова ИИ, агент, матчинг, нейросеть'],
+  [/%|процент/gi, 'проценты'],
+  [/₽|(?<![а-яё])руб[а-яё]*|стоимост[а-яё]*|(?<![а-яё])цен[аеуы]?(?![а-яё])|бюджет[а-яё]*/gi, 'цена и бюджет'],
+  [
+    /(?:стоимост[а-яё]*|(?<![а-яё])цен[аеуы]?|бюджет[а-яё]*)\s+(?:на\s+)?(?:работ|проект|внедрен|разработ|услуг|решен|запуск)|недорог|дешев|дёшев|ниже рынка/gi,
+    'цена работ',
+  ],
+  [/окуп/gi, 'окупаемость'],
+  // Срок это длительность: за месяц, через 2 недели, 10 дней, за две недели
+  [
+    new RegExp(
+      `(?<![а-яё])(?:за|через|в течение)\\s+(?:(?:\\d+|${NUM_WORD}|пару|несколько)\\s*(?:-\\s*\\d+\\s*)?)?${SPAN_LONG}(?![а-яё])` +
+        `|(?:\\d+|${NUM_WORD})\\s*(?:-\\s*\\d+\\s*)?${SPAN_SHORT}(?![а-яё])`,
+      'gi',
+    ),
+    'срок',
+  ],
+  [/срок[а-яё]*\s+(?:работ|внедрен|окупаем|запуск|проект)/gi, 'слова о сроке'],
+  [/гарантир|обещ|точно (сократ|увелич|сниз)|в разы/gi, 'обещание результата'],
+  [/(?<![а-яё])(ии|агент(?!ств)[а-яё]*|матчинг[а-яё]*|нейросет[а-яё]*)(?![а-яё])/gi, 'слова ИИ, агент, матчинг, нейросеть'],
+  [new RegExp(`(?<![а-яё])${NUM_WORD}\\s+(?:тысяч[а-яё]*|миллион[а-яё]*|рубл[а-яё]*)`, 'gi'), 'сумма прописью'],
 ];
+/** Срок и сумму, которые дословно есть во входе, модель вправе повторить: это факты заказчика или команды */
+const QUOTE_OK = new Set(['срок', 'сумма прописью']);
+const flat = (text: string) => text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
 
 /** Правила текстов: без кавычек-ёлочек и длинного тире. Правим сами, модель за это не переспрашиваем */
 export const plainText = (text: string) =>
@@ -72,9 +97,28 @@ export function withoutKnownMoney(text: string, allowed: Set<number>): string {
   return text.replace(MONEY, (whole, raw: string) => (allowed.has(Number(raw.replace(/[\s\u00a0]/g, '').replace(',', '.'))) ? '' : whole));
 }
 
-/** skip: правила, которые для этого текста не действуют. Вопросу к команде можно спросить о цене и сроке */
-export function forbiddenIn(text: string, percentOk = false, skip: string[] = []): string | null {
-  const hit = FORBIDDEN.filter(([re, name]) => !(percentOk && name === 'проценты') && !skip.includes(name) && re.test(text)).map(([, name]) => name);
+/**
+ * skip: правила, которые для этого текста не действуют. Вопросу к команде можно спросить о цене и сроке.
+ * source: слова заказчика и поля команд, без названий полей. Срок и сумму прописью оттуда повторять можно, новых называть нельзя.
+ */
+export function forbiddenIn(text: string, percentOk = false, skip: string[] = [], source = '', lenientPrice = false): string | null {
+  const from = flat(source);
+  const quoted = (found: string) => {
+    const piece = flat(found);
+    // теряем 120 тысяч в месяц и теряем 120 тысяч за месяц это один и тот же факт
+    return from.includes(piece) || (piece.startsWith('за ') && from.includes(`в ${piece.slice(3)}`));
+  };
+  const hit = FORBIDDEN.filter(([re, name]) => {
+    if ((percentOk && name === 'проценты') || skip.includes(name)) return false;
+    const found = text.match(re);
+    if (!found) return false;
+    if (lenientPrice && name === 'цена и бюджет' && source) {
+      // Слово из той же семьи (цена, стоимость, бюджет, рубли) есть в словах заказчика: это его рассказ, а не цена работ
+      const said = new Set((source.match(re) ?? []).map((word) => flat(word).slice(0, 3)));
+      return !found.every((word) => said.has(flat(word).slice(0, 3)));
+    }
+    return !(QUOTE_OK.has(name) && from && found.every(quoted));
+  }).map(([, name]) => name);
   return hit.length ? `в тексте есть то, что модель не пишет: ${hit.join(', ')}. Убери это` : null;
 }
 
@@ -116,8 +160,16 @@ export const BriefSummarySchema = z.object({
   questions: z.array(z.string().max(400)).max(6).default([]),
 });
 
+/** Все строки значения, без названий полей */
+const stringsOf = (value: unknown, into: string[] = []): string[] => {
+  if (typeof value === 'string') into.push(value);
+  else if (Array.isArray(value)) for (const item of value) stringsOf(item, into);
+  else if (value && typeof value === 'object') for (const item of Object.values(value)) stringsOf(item, into);
+  return into;
+};
+
 /** Вопрос к команде может касаться цены и срока: эти правила для вопросов не действуют */
-const QUESTION_SKIP = ['цена и бюджет', 'срок'];
+const QUESTION_SKIP = ['цена и бюджет', 'цена работ', 'слова о сроке'];
 
 /** Строки списка через plainText. Не прошедшая проверку строка выбрасывается, остальные остаются */
 function cleanList(items: string[], max: number, why: (text: string) => string | null): string[] {
@@ -136,6 +188,8 @@ export async function briefSummary(input: BriefInput, deps: ModelDeps = {}): Pro
   const brief = maskedBrief(input);
   const user = briefLines(brief);
   const allowed = allowedNumbers(brief);
+  // Слова заказчика без названий полей: по ним решаем, повторяет модель его рассказ или называет своё
+  const said = stringsOf(brief).join('\n');
   const answer = await generateJson({
     node: 'brief_summary',
     version: PROMPT_VERSION_V12.brief_summary,
@@ -148,18 +202,18 @@ export async function briefSummary(input: BriefInput, deps: ModelDeps = {}): Pro
     check: (data) => {
       const text = plainText(data.summary);
       if (text.length < 40) return 'суть слишком короткая, нужно 2-3 предложения';
-      return inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed));
+      return inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed), false, [], said, true);
     },
     ...deps,
   });
   const provider = providerOf(answer.provider, `brief\n${user}`);
   const summary = provider ? plainText(answer.data.summary) : '';
   if (!provider || !summary) return { summary: null, insights: [], questions: [], provider: 'rules', ms: Date.now() - started, attempts: answer.attempts };
-  const insights = cleanList(answer.data.insights ?? [], BRIEF_LIST_LIMITS.insight, (text) => inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed)));
+  const insights = cleanList(answer.data.insights ?? [], BRIEF_LIST_LIMITS.insight, (text) => inventedNumbers(text, allowed) ?? forbiddenIn(withoutKnownMoney(text, allowed), false, [], said, true));
   const questions = cleanList(
     answer.data.questions ?? [],
     BRIEF_LIST_LIMITS.question,
-    (text) => inventedNumbers(text, allowed) ?? forbiddenIn(text, false, QUESTION_SKIP),
+    (text) => inventedNumbers(text, allowed) ?? forbiddenIn(text, false, QUESTION_SKIP, said),
   );
   return { summary, insights, questions, provider, ms: Date.now() - started, attempts: answer.attempts };
 }
@@ -177,19 +231,22 @@ export const TeamReasonsSchema = z.object({
  * Обращение на вы с заглавной буквы не считается.
  */
 const POLITE = /^(вы|вам|вас|вами|ваш|ваша|ваше|ваши|вашей|вашего|вашему|вашим|ваших|вашу)$/i;
-export function properNames(text: string): string[] {
-  const out: string[] = [];
+function capitalWords(text: string): { word: string; lead: boolean }[] {
+  const out: { word: string; lead: boolean }[] = [];
   const re = /(?<![A-Za-zА-Яа-яЁё0-9])[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9-]*/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text))) {
     const word = match[0];
     if (!/^[A-ZА-ЯЁ]/.test(word) || POLITE.test(word)) continue;
     const before = text.slice(0, match.index).trimEnd();
-    if (before === '' || /[.!?]$/.test(before)) continue;
-    out.push(word);
+    out.push({ word, lead: before === '' || /[.!?:]$/.test(before) });
   }
   return out;
 }
+export const properNames = (text: string): string[] =>
+  capitalWords(text)
+    .filter((item) => !item.lead)
+    .map((item) => item.word);
 
 /** Основа слова без окончания: Анапе и Анапа, Сочи и Сочи, Битрикс24 и Битрикс */
 const stemOf = (word: string) => {
@@ -197,10 +254,16 @@ const stemOf = (word: string) => {
   return lower.length <= 4 ? lower : lower.slice(0, Math.max(4, lower.length - 2));
 };
 
-/** Чужие названия в пояснении: те, которых нет в полях команды */
-export function foreignNames(reason: string, teamText: string): string[] {
+/**
+ * Чужие названия в пояснении: те, которых нет в полях команды.
+ * Первое слово предложения считается названием, только если это название из брифа заказчика (briefNames, основы слов).
+ */
+export function foreignNames(reason: string, teamText: string, briefNames: Set<string> = new Set()): string[] {
   const source = teamText.toLowerCase().replace(/ё/g, 'е');
-  return properNames(reason).filter((word) => !source.includes(stemOf(word)));
+  return capitalWords(reason)
+    .filter((item) => !item.lead || briefNames.has(stemOf(item.word)))
+    .map((item) => item.word)
+    .filter((word) => !source.includes(stemOf(word)));
 }
 
 export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promise<MatchResponse & { attempts: number }> {
@@ -219,13 +282,15 @@ export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promi
   const allowed = allowedNumbers([brief, candidates]);
   // Названия, которые вправе стоять в пояснении команды: только из её собственных полей
   const teamText = new Map(input.candidates.map((item) => [item.id, [item.name, item.about, item.project].filter(Boolean).join(' ')]));
-  const foreignIn = (id: string, text: string) => foreignNames(text, teamText.get(id) ?? '');
+  const briefNames = new Set(stringsOf(brief).flatMap(properNames).map(stemOf));
+  const said = [...stringsOf(brief), ...teamText.values()].join('\n');
+  const foreignIn = (id: string, text: string) => foreignNames(text, teamText.get(id) ?? '', briefNames);
   /** Что не так с пояснением команды: число не из входа, запретная тема или название не из её полей */
   const badReason = (id: string, text: string): string | null => {
     const foreign = foreignIn(id, text);
     return (
       inventedNumbers(text, allowed) ??
-      forbiddenIn(text, true) ??
+      forbiddenIn(text, true, [], said) ??
       (foreign.length
         ? `в пояснении ${foreign.join(', ')}, а в полях этой команды этого нет. Не переноси города, программы и названия из брифа заказчика в опыт команды`
         : null)

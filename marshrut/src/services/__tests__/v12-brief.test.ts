@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BriefInputSchema, BriefResponseSchema, MatchBodySchema, MatchResponseSchema } from '../../contracts/v12';
 import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
-import { briefSummary, forbiddenIn, plainText, properNames, teamReasons, withoutKnownMoney } from '../v12-brief';
+import { briefSummary, forbiddenIn, foreignNames, plainText, properNames, teamReasons, withoutKnownMoney } from '../v12-brief';
 
 const BRIEF = BriefInputSchema.parse({
   text: 'Менеджеры не успевают отвечать на заявки с сайта, теряем около 120 тысяч в месяц, работаем в 1С, гостиница в Анапе. Пишите boss@example.ru',
@@ -185,6 +185,29 @@ describe('почему подходят команды', () => {
     const result = await teamReasons(MATCH, { providers: [fakeModel([twice, twice])] });
     expect(result.provider).not.toBe('rules');
     expect(result.reasons).toEqual({ 'p-uchet': 'Связывают сайт и 1С, это близко к вашей задаче.' });
+  });
+
+  it('слова заказчика не роняют суть: агентство, цены на сайте, неделя без числа', () => {
+    const said = 'Мы агентство недвижимости, каждый день обновляем цены на сайте вручную и разбираем почту неделю.';
+    expect(forbiddenIn('Мы агентство недвижимости и вручную обновляем цены на сайте.', false, [], said, true)).toBeNull();
+    expect(forbiddenIn('Почту разбирают неделю.', false, [], said, true)).toBeNull();
+    expect(forbiddenIn('Цена внедрения будет невысокой.', false, [], said, true)).toContain('цена работ');
+    expect(forbiddenIn('Стоимость подскажут команды.', false, [], 'Менеджеры не успевают отвечать.', true)).toContain('цена и бюджет');
+    expect(forbiddenIn('Поможет агент по заявкам.')).toContain('агент');
+  });
+
+  it('срок и сумму из слов заказчика повторять можно, новые называть нельзя', () => {
+    const said = 'Отвечаем на заявку через 2 дня, теряем двести тысяч в месяц.';
+    expect(forbiddenIn('Сейчас отвечаем на заявку через 2 дня.', false, [], said)).toBeNull();
+    expect(forbiddenIn('Можно ли запустить за две недели?', false, ['цена и бюджет', 'цена работ', 'слова о сроке'], said)).toContain('срок');
+    expect(forbiddenIn('Каков срок запуска?', false, ['цена и бюджет', 'цена работ', 'слова о сроке'], said)).toBeNull();
+    expect(forbiddenIn('Теряем три миллиона.', false, [], said)).toContain('сумма прописью');
+  });
+
+  it('название после двоеточия не считается, первое слово сверяется с названиями из брифа', () => {
+    expect(foreignNames('Команда: Подключала сайт к учёту.', 'Учёт-Юг обмен сайта и 1С')).toEqual([]);
+    expect(foreignNames('Анапа им знакома по похожему проекту.', 'Проект в Сочи', new Set(['анап']))).toEqual(['Анапа']);
+    expect(foreignNames('Делали проект в Сочи.', 'Проект в Сочи', new Set(['анап']))).toEqual([]);
   });
 
   it('результат проекта в минутах сроком работ не считается, срок в днях и неделях считается', () => {

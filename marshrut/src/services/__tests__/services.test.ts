@@ -136,6 +136,8 @@ describe('очередь к модели', () => {
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   it('четвёртый ждущий сразу получает ответ без модели и не тратит попытку', async () => {
+    process.env.LLM_QUEUE_MAX = '3';
+    process.env.LLM_CALL_MS_GIGACHAT = '100';
     const { provider, open } = gated();
     const runs = [0, 1, 2, 3].map((i) => generateJson({ ...base, user: `${plant.phrase} ${i}`, cache: false, providers: [provider] }));
     await tick();
@@ -152,6 +154,23 @@ describe('очередь к модели', () => {
     const done = await Promise.all(runs);
     expect(done.map((item) => item.provider)).toEqual(['gigachat', 'gigachat', 'gigachat', 'gigachat']);
     expect(provider.calls).toBe(4);
+    delete process.env.LLM_QUEUE_MAX;
+    delete process.env.LLM_CALL_MS_GIGACHAT;
+  });
+
+  it('в очередь не встаёт тот, кто не успеет дождаться ответа за свой бюджет', async () => {
+    process.env.LLM_CALL_MS_GIGACHAT = '9000';
+    const { provider, open } = gated();
+    const first = generateJson({ ...base, user: `${plant.phrase} x`, cache: false, providers: [provider] });
+    await tick();
+    const started = Date.now();
+    const late = await generateJson({ ...base, user: `${plant.phrase} y`, cache: false, providers: [provider] });
+    expect(Date.now() - started).toBeLessThan(200);
+    expect(late.provider).toBe('template');
+    expect(late.attempts).toBe(0);
+    open();
+    expect((await first).provider).toBe('gigachat');
+    delete process.env.LLM_CALL_MS_GIGACHAT;
   });
 
   it('ушедший клиент освобождает место в очереди, модель для него не зовётся', async () => {

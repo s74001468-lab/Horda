@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (!raw.ok) return raw.response;
     const body = MatchBodySchema.safeParse(raw.data);
     if (!body.success) return bad('Нужны бриф и от одной до шести команд');
-    const slot = takeModelSlot(`v12:${id}`);
+    const slot = takeModelSlot(`v12:${id}`, 2);
     if (!slot) return bad('Предыдущий запрос ещё выполняется. Подождите несколько секунд и повторите', 429);
     let calls = 0;
     try {

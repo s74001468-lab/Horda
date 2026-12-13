@@ -8435,6 +8435,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   }
   /* уход со страницы до истечения задержки: отправляем сразу, fire переживает выгрузку */
   try { addEventListener('pagehide', () => { if (reqT) { clearTimeout(reqT); reqFlush(); } }); } catch (e) {}
+  try { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && reqT) { clearTimeout(reqT); reqFlush(); } }); } catch (e) {}
   /* сервер считает предел 200 КБ в байтах UTF-8, кириллица занимает два байта */
   const tooBig = json => { try { return new Blob([json]).size > 200 * 1024; } catch (e) { return json.length * 2 > 200 * 1024; } };
   const reqBody = snap => '{"snapshot":' + JSON.stringify(snap) + '}';

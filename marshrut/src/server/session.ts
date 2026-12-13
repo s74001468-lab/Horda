@@ -59,7 +59,8 @@ const GLOBAL_DAY_LIMIT = Number(process.env.LLM_GLOBAL_DAY_LIMIT ?? 2000);
 interface Usage {
   day: string;
   used: number;
-  busy: boolean;
+  /** Сколько вызовов этой сессии идёт сейчас */
+  busy: number;
 }
 const holder = globalThis as unknown as { __marshrutLimits?: Map<string, Usage>; __marshrutGlobal?: Usage; __marshrutLimitWarnAt?: number };
 const limits = (holder.__marshrutLimits ??= new Map());
@@ -90,13 +91,13 @@ export interface ModelSlot {
  * Считаются только настоящие вызовы модели: работа на шаблонах лимит не тратит.
  * Возвращает null, если предыдущий запрос этой сессии ещё выполняется.
  */
-export function takeModelSlot(sessionId: string): ModelSlot | null {
+export function takeModelSlot(sessionId: string, parallel = 1): ModelSlot | null {
   const today = new Date().toISOString().slice(0, 10);
-  const fresh = (row: Usage | undefined): Usage => (row && row.day === today ? row : { day: today, used: 0, busy: false });
+  const fresh = (row: Usage | undefined): Usage => (row && row.day === today ? row : { day: today, used: 0, busy: 0 });
   const mine = fresh(limits.get(sessionId));
   const all = (holder.__marshrutGlobal = fresh(holder.__marshrutGlobal));
-  if (mine.busy) return null;
-  mine.busy = true;
+  if (mine.busy >= parallel) return null;
+  mine.busy += 1;
   if (!limits.has(sessionId)) prune(today);
   limits.set(sessionId, mine);
   if (all.used >= GLOBAL_DAY_LIMIT && Date.now() - (holder.__marshrutLimitWarnAt ?? 0) > HOUR) {
@@ -106,7 +107,7 @@ export function takeModelSlot(sessionId: string): ModelSlot | null {
   return {
     allowModel: mine.used < SESSION_DAY_LIMIT && all.used < GLOBAL_DAY_LIMIT,
     release: (calls) => {
-      mine.busy = false;
+      mine.busy = Math.max(0, mine.busy - 1);
       mine.used += calls;
       all.used += calls;
     },

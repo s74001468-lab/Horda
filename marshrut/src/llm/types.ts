@@ -12,6 +12,8 @@ export interface LLMProvider {
   name: string;
   /** Есть ли ключи в окружении */
   isConfigured(): boolean;
+  /** Примет ли провайдер вызов прямо сейчас: свой лимит запросов в минуту. Нет метода: всегда да */
+  ready?(): boolean;
   complete(request: LLMRequest): Promise<string>;
 }
 

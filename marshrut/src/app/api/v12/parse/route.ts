@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (!raw.ok) return raw.response;
     const body = ParseBodySchema.safeParse(raw.data);
     if (!body.success) return bad('Опишите задачу текстом до 2000 знаков');
-    const slot = takeModelSlot(`v12:${id}`);
+    const slot = takeModelSlot(`v12:${id}`, 2);
     if (!slot) return bad('Предыдущий запрос ещё выполняется. Подождите несколько секунд и повторите', 429);
     let calls = 0;
     try {

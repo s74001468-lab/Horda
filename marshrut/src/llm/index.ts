@@ -70,14 +70,23 @@ const state: State = (holder.__marshrutLlm ??= { active: {}, waiting: {}, cache:
 const limitOf = (name: string): number =>
   Number(process.env[`LLM_CONCURRENCY_${name.toUpperCase()}`] ?? DEFAULT_LIMITS[name] ?? 1);
 /** Сколько вызовов может ждать в очереди провайдера. Сверх этого ответ сразу без модели: человек не ждёт впустую */
-const queueMax = (name: string): number => Number(process.env.LLM_QUEUE_MAX ?? Math.max(3, limitOf(name) * 2));
+const queueMax = (name: string): number => Number(process.env.LLM_QUEUE_MAX ?? Math.max(2, limitOf(name) * 2));
+/** Сколько обычно длится один вызов провайдера. По этому числу решаем, успеет ли ждущий в очереди дождаться ответа */
+const DEFAULT_CALL_MS: Record<string, number> = { deepseek: 3500, gigachat: 6500 };
+const callMs = (name: string): number => Number(process.env[`LLM_CALL_MS_${name.toUpperCase()}`] ?? DEFAULT_CALL_MS[name] ?? 3000);
+/** Сколько времени должно остаться в бюджете, чтобы звать провайдера: медленной запасной модели меньшего не хватит */
+const DEFAULT_MIN_LEFT: Record<string, number> = { deepseek: 2500, gigachat: 6500 };
+const minLeft = (name: string): number => Number(process.env[`LLM_MIN_LEFT_${name.toUpperCase()}`] ?? DEFAULT_MIN_LEFT[name] ?? 500);
 
 async function withSlot<T>(name: string, waitMs: number, run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   state.active[name] ??= 0;
   state.waiting[name] ??= [];
   if (signal?.aborted) throw new Error('клиент ушёл до вызова модели');
   if (state.active[name] >= limitOf(name)) {
-    if (state.waiting[name].length >= queueMax(name)) throw new Error('очередь к модели полна');
+    // В очередь встаёт только тот, кто успеет: ждать ответа дольше своего бюджета бессмысленно, человек получит ответ без модели сразу
+    const ahead = state.waiting[name].length;
+    const expectedWait = (Math.floor(ahead / limitOf(name)) + 1) * callMs(name);
+    if (ahead >= queueMax(name) || expectedWait + callMs(name) > waitMs) throw new Error('очередь к модели полна');
     await new Promise<void>((resolve, reject) => {
       const drop = (reason: string) => {
         clearTimeout(timer);
@@ -197,16 +206,26 @@ export async function generateJson<T>(options: GenerateOptions<T>): Promise<LLMR
 
   const chain = (options.providers ?? configuredChain()).filter((provider) => !options.disabled?.includes(provider.name));
   const timeoutMs = Number(process.env.LLM_TIMEOUT_MS ?? 8_000);
-  const deadline = started + Number(process.env.LLM_BUDGET_MS ?? 15_000);
+  // Бюджет узла можно задать отдельно: разбор фразы человек ждёт на экране, ему нужен ответ быстрее, чем брифу
+  const deadline = started + Number(process.env[`LLM_BUDGET_MS_${options.node.toUpperCase()}`] ?? process.env.LLM_BUDGET_MS ?? 15_000);
   let lastError = chain.length === 0 ? 'нет настроенных провайдеров' : 'провайдеры не ответили';
 
   providers: for (const provider of chain) {
+    // Свой лимит провайдера в минуту исчерпан: в сеть не идём, попытку не считаем, сразу к следующему
+    if (provider.ready && !provider.ready()) {
+      lastError = `${provider.name}: лимит запросов в минуту исчерпан`;
+      continue;
+    }
     let user = options.user;
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const left = deadline - Date.now();
       if (left < 500) {
         lastError = 'кончился бюджет времени';
         break providers;
+      }
+      if (left < minLeft(provider.name)) {
+        lastError = `${provider.name}: не осталось времени на вызов`;
+        break;
       }
       let callStarted = Date.now();
       const entry = { node: options.node, provider: provider.name, attempt, cache_hit: false };
@@ -215,6 +234,8 @@ export async function generateJson<T>(options: GenerateOptions<T>): Promise<LLMR
           provider.name,
           left,
           () => {
+            // После очереди времени на ответ уже нет: в сеть не идём, лимит провайдера и попытку не тратим
+            if (deadline - Date.now() < minLeft(provider.name)) throw new Error(`${provider.name}: после очереди не осталось времени на вызов`);
             // Попытка считается, только когда место в очереди получено и модель действительно зовётся
             attempts += 1;
             callStarted = Date.now();
