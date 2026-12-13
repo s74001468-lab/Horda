@@ -41,6 +41,7 @@
           if (typeof fxLoad === 'function' && fxLoad() && A && typeof A.myRequest === 'function') { A.myRequest(); if (d.view === 'fseen' && S.request) go('fseen', 'customer'); }
           return;
         }
+        if (d.view === 'fpos' && typeof fxRoleSelf === 'function' && fxRoleSelf()) d.view = 'frole'; /* шаг должности пропускается, когда человек решает сам */
         if (!PATH.includes(d.view) || S.request) return;
         if (d.task && !(typeof sols !== 'undefined' && sols[d.task])) return;
         const f = Object.assign(fxNew(), d.fx && typeof d.fx === 'object' ? d.fx : {});
@@ -59,6 +60,9 @@
         if (['ready', 'contact', 'fcode'].includes(d.view) && typeof fixPicks === 'function') { S.picks = null; fixPicks(); }
         try { if (typeof window.__xzRevive === 'function') window.__xzRevive(); } catch (e) {}
         S.view = d.view;
+        /* текущая запись истории и память кнопок назад и вперёд из data.js знают этот шаг */
+        try { history.replaceState({n:S.hpos}, ''); } catch (e) {}
+        try { if (typeof navKeep === 'function') navKeep(); } catch (e) {}
         render(true);
       } catch (e) {
         try { console.error('[x-z-keep] путь не вернулся', e); store.removeItem(KEY); } catch (x) {}

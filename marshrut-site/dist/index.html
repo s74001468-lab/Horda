@@ -6868,7 +6868,7 @@ V.ready = () => { const [n, N] = fxCount(); return `<div class="fpage fbr${fxA()
     <nav class="ftoc" aria-label="Разделы брифа">${FX_TOC.map((t, i) => `<button type="button" class="ftoc-a${i === 0 ? ' on' : ''}" data-a="fxToc" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav>
     <div class="fbr-cards">${fxCards(false)}</div>
   </div></div>
-  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф, чтобы показать руководителю</button></p>
+  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф одним файлом, чтобы показать партнёру или руководителю</button></p>
   <div class="fdock"><div class="fdock-in">
     <div class="fring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="${FX_RC}" stroke-dashoffset="${(FX_RC * (1 - n / N)).toFixed(1)}"/></svg><span class="fring-n">${n}/${N}</span></div>
     <div class="fdock-t"><b><span class="fdock-w">Бриф заполнен: </span>${n} из ${N}</b><span>Бесплатно. Бриф увидят не больше ${FX_GEN_N[MAXP] || MAXP} исполнителей, выбирать никого не обязательно.</span></div>
@@ -7826,7 +7826,7 @@ function xBelow() {
   const faq = [['Сколько это стоит бизнесу?', 'Бриф, предложения и выбор исполнителя бесплатны. Платный только разбор с инженером, стоимость назовёт менеджер.'],
     ['Я пока не знаю, какая задача нужна.', 'Назовите отрасль и посмотрите, что сделали компании вашего профиля. Или закажите разбор, и инженер найдёт задачу вместе с вами.'],
     ['Кто увидит данные компании?', `Бриф получают не больше ${mp === 4 ? 'четырёх' : mp} команд, прошедших отбор. Ваш контакт получит только та, у которой вы запросите цену.`],
-    ['Не утекут ли данные компании?', 'Каждая команда при отборе принимает соглашение о конфиденциальности: бриф и данные заказчика только для оценки задачи, без передачи третьим лицам и без загрузки в сторонние нейросети без вашего согласия. Нарушил: исключаем из реестра. Телефоны, почту и номера документов площадка скрывает до отправки языковой модели. Текст соглашения открывается в брифе.'],
+    ['Не утекут ли данные компании?', 'Каждая команда при отборе принимает соглашение о конфиденциальности: бриф и данные заказчика только для оценки задачи, без передачи третьим лицам и без загрузки в сторонние нейросети без вашего письменного согласия. За нарушение команду исключаем из реестра, а вы вправе требовать возмещения убытков. Телефоны, почту и номера документов площадка скрывает до отправки языковой модели. Текст соглашения открывается в брифе.'],
     ['Я обязан кого-то выбрать?', 'Нет. Можно сравнить предложения и отложить внедрение. Бриф сохранится, к нему легко вернуться.'],
     ['Чем это удобнее поиска в интернете?', `Исполнители уже прошли отбор и получили вашу задачу. Вы сравниваете до ${mp === 4 ? 'четырёх' : mp} предложений в одном формате и никого не обзваниваете.`],
     ['Откуда цифры в кейсах?', 'Из открытых публикаций компаний и деловых СМИ, у каждого кейса ссылка и год. Эти компании не клиенты Хорды.']];
@@ -8925,8 +8925,10 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     try {
       const b = S.budget; if (!b || b.mode !== 'range' || typeof pos2rub !== 'function' || typeof calc !== 'function' || !(S.loss > 0) || !sols[S.task]) return '';
       const lo = pos2rub(b.lo), hi = pos2rub(b.hi), c = calc(S.task, S.loss); if (!c || !c.ret || !c.ret[0] || !c.ret[1] || !(hi > 0)) return '';
+      /* бюджет ниже цены похожих работ: окупаемость по нему была бы обманчиво короткой */
+      if (hi < sols[S.task].price.min) return '';
       const a = Math.max(0.1, Math.round(lo / c.ret[1] * 10) / 10), z = Math.max(a, Math.round(hi / c.ret[0] * 10) / 10);
-      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (typeof monthsText === 'function' ? monthsText(a, z) : num(a) + ' - ' + num(z) + ' мес.').replace(/\.$/, '') + '.';
+      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (a > 36 ? 'дольше 3 лет' : a === z ? num(a) + ' мес' : 'от ' + num(a) + ' до ' + (z > 36 ? '3 лет и дольше' : num(z) + ' мес')) + '.';
     } catch (e) { return ''; }
   }
   function budgetLine(cast) {
@@ -8974,7 +8976,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     if (!nearTask()) return;
     const tip = document.querySelector('#app .ftip'); if (!tip || tip.querySelector('.xz-bnear')) return;
     const n = document.createElement('p'); n.className = 'xz-bnear'; n.style.cssText = 'font-size:13px;line-height:1.45;color:var(--mute,#565D75);margin:0 0 8px';
-    n.textContent = 'Точного типа работ под вашу задачу нет: ориентир и примеры ниже по похожим работам.';
+    n.textContent = 'Точного типа работ под вашу задачу в каталоге нет. Ориентир и примеры ниже взяты по похожему типу работ, точную цену назовут команды.';
     const h = tip.querySelector('h2'); if (h) h.insertAdjacentElement('afterend', n); else tip.insertBefore(n, tip.firstChild);
   }
   /* команды: проект по ближайшему типу не называем вашей задачей и не считаем за полное совпадение */
@@ -9342,7 +9344,8 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
           if (hint.textContent !== SITE_HINT) { if (hint.dataset.xzWas == null && !hint.dataset.xzNew) hint.dataset.xzWas = hint.textContent; hint.textContent = SITE_HINT; } }
         else if (hint && hint.textContent === SITE_HINT) { if (hint.dataset.xzNew || !(S.auto.industry === true || S.auto.industry === 'case')) hint.remove(); else hint.textContent = hint.dataset.xzWas || 'Подставили по вашему описанию, можно сменить'; } } } catch (e) {}
     let text = '';
-    if (st) text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
+    if (st) { text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
+      try { if (st.industry && S.brief.industry && st.industry !== S.brief.industry && inds[st.industry]) text += ' По сайту отрасль другая: ' + fxLow(inds[st.industry].name) + '. Поменяйте ниже, если так точнее.'; } catch (e) {} }
     else if (wait) text = 'Смотрим сайт, чтобы вам меньше вводить...';
     else if (miss) text = p.why === 'closed' ? 'Этот сайт закрыт от автоматического чтения: на нём защита от роботов или он открывается только из России. Укажите размер и отрасль ниже, это пара секунд.'
       : p.why === 'empty' ? 'На главной странице сайта почти нет текста, понять по ней дело компании не вышло. Укажите отрасль ниже.'
@@ -9488,6 +9491,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
           if (typeof fxLoad === 'function' && fxLoad() && A && typeof A.myRequest === 'function') { A.myRequest(); if (d.view === 'fseen' && S.request) go('fseen', 'customer'); }
           return;
         }
+        if (d.view === 'fpos' && typeof fxRoleSelf === 'function' && fxRoleSelf()) d.view = 'frole'; /* шаг должности пропускается, когда человек решает сам */
         if (!PATH.includes(d.view) || S.request) return;
         if (d.task && !(typeof sols !== 'undefined' && sols[d.task])) return;
         const f = Object.assign(fxNew(), d.fx && typeof d.fx === 'object' ? d.fx : {});
@@ -9506,6 +9510,9 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
         if (['ready', 'contact', 'fcode'].includes(d.view) && typeof fixPicks === 'function') { S.picks = null; fixPicks(); }
         try { if (typeof window.__xzRevive === 'function') window.__xzRevive(); } catch (e) {}
         S.view = d.view;
+        /* текущая запись истории и память кнопок назад и вперёд из data.js знают этот шаг */
+        try { history.replaceState({n:S.hpos}, ''); } catch (e) {}
+        try { if (typeof navKeep === 'function') navKeep(); } catch (e) {}
         render(true);
       } catch (e) {
         try { console.error('[x-z-keep] путь не вернулся', e); store.removeItem(KEY); } catch (x) {}
@@ -9983,7 +9990,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
 
   function voice() {
     /* распознавание идёт, микрофон запрашивается или рекордер ещё останавливается: второе нажатие ничего не начинает */
-    if (busy || (starting && Date.now() - startAt < 4000) || (rec && S.voice !== 'rec')) return;
+    if (busy || (starting && Date.now() - startAt < 4000) || (rec && S.voice !== 'rec') || (mini && (mini.rec || mini.busy || mini.starting))) return;
     if (S.voice === 'rec' && rec) { stop(true); return ui(); }
     if (S.voice === 'rec') { if (typeof voiceStop === 'function') voiceStop(); else S.voice = 'idle'; return ui(); } /* шла встроенная запись, начатая до ответа health */
     if (!onDescribe()) return;
@@ -10021,7 +10028,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
      Нажал: идёт запись, нажал ещё раз: запись распознаётся и дописывается в конец поля. Поле обновляется так же, как при наборе,
      поэтому сайт сохраняет текст в своём состоянии. Перерисовка экрана запись не обрывает: текст находит поле по его data-bind,
      а если человек ушёл с экрана, дописывается прямо в состояние. */
-  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app #fe-in';
+  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app .fctx-f #fe-in';
   const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11.5a6 6 0 0 1-12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   let mini = null; /* {bind, rec, stream, chunks, timer, busy} */
   function miniStyle() {
@@ -10048,6 +10055,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       el.dispatchEvent(new Event('input', {bubbles:true}));
       return;
     }
+    if (!/^fx\.own\.|^p5text$/.test(bind)) return; /* правку сути отменили или поле ушло: обрывок речи в бриф не пишем */
     try { const keys = bind.split('.'); let o = S; for (let i = 0; i < keys.length - 1; i++) { if (o[keys[i]] == null || typeof o[keys[i]] !== 'object') return; o = o[keys[i]]; }
       const k = keys[keys.length - 1], base = String(o[k] || '').replace(/\s+$/, ''); o[k] = (base + (base ? ' ' : '') + add).slice(0, max); } catch (e) {}
   }
@@ -10070,12 +10078,19 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   }
   function miniStop(m) {
     clearTimeout(m.timer);
-    if (m.rec && m.rec.state !== 'inactive') { try { m.rec.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); } }
+    if (m.rec && m.rec.state !== 'inactive') {
+      const r = m.rec;
+      try { r.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); return; }
+      /* Safari иногда не присылает onstop: через 4 секунды завершаем сами */
+      setTimeout(() => { if (m.rec === r && typeof r.onstop === 'function') r.onstop(); }, 4000);
+    }
   }
   async function miniStart(bind) {
     if (busy || rec || starting || (mini && (mini.busy || mini.starting))) return; /* идёт другая запись или распознавание */
     if (mini && mini.rec) { const same = mini.bind === bind; miniStop(mini); if (same) return; }
     const m = mini = {bind, rec:null, stream:null, chunks:[], timer:null, busy:false, starting:true}; miniPaint();
+    /* окно разрешения закрыли мимо кнопок: через 8 секунд кнопка снова работает */
+    setTimeout(() => { if (mini === m && m.starting) { mini = null; miniPaint(); } }, 8000);
     let st; try { st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
     catch (e) { if (mini === m) mini = null; miniPaint(); return; }
     if (mini !== m) { try { st.getTracks().forEach(x => x.stop()); } catch (e) {} return; }
@@ -10104,7 +10119,10 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   }
   function miniInit() {
     miniStyle();
-    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments); try { miniMount(); } catch (e) {} return r; }; }
+    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments);
+      /* ушли с экрана, где шла запись в поле: запись заканчиваем, микрофон не держим */
+      try { if (mini && mini.rec && !fieldOf(mini.bind)) miniStop(mini); } catch (e) {}
+      try { miniMount(); } catch (e) {} return r; }; }
     /* поле своего варианта появляется после отметки Другое без полной перерисовки: следим за экраном */
     try { new MutationObserver(() => { try { miniMount(); } catch (e) {} }).observe(document.getElementById('app'), {childList:true, subtree:true}); } catch (e) {}
     miniMount();

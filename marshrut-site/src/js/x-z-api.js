@@ -452,8 +452,10 @@
     try {
       const b = S.budget; if (!b || b.mode !== 'range' || typeof pos2rub !== 'function' || typeof calc !== 'function' || !(S.loss > 0) || !sols[S.task]) return '';
       const lo = pos2rub(b.lo), hi = pos2rub(b.hi), c = calc(S.task, S.loss); if (!c || !c.ret || !c.ret[0] || !c.ret[1] || !(hi > 0)) return '';
+      /* бюджет ниже цены похожих работ: окупаемость по нему была бы обманчиво короткой */
+      if (hi < sols[S.task].price.min) return '';
       const a = Math.max(0.1, Math.round(lo / c.ret[1] * 10) / 10), z = Math.max(a, Math.round(hi / c.ret[0] * 10) / 10);
-      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (typeof monthsText === 'function' ? monthsText(a, z) : num(a) + ' - ' + num(z) + ' мес.').replace(/\.$/, '') + '.';
+      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (a > 36 ? 'дольше 3 лет' : a === z ? num(a) + ' мес' : 'от ' + num(a) + ' до ' + (z > 36 ? '3 лет и дольше' : num(z) + ' мес')) + '.';
     } catch (e) { return ''; }
   }
   function budgetLine(cast) {
@@ -501,7 +503,7 @@
     if (!nearTask()) return;
     const tip = document.querySelector('#app .ftip'); if (!tip || tip.querySelector('.xz-bnear')) return;
     const n = document.createElement('p'); n.className = 'xz-bnear'; n.style.cssText = 'font-size:13px;line-height:1.45;color:var(--mute,#565D75);margin:0 0 8px';
-    n.textContent = 'Точного типа работ под вашу задачу нет: ориентир и примеры ниже по похожим работам.';
+    n.textContent = 'Точного типа работ под вашу задачу в каталоге нет. Ориентир и примеры ниже взяты по похожему типу работ, точную цену назовут команды.';
     const h = tip.querySelector('h2'); if (h) h.insertAdjacentElement('afterend', n); else tip.insertBefore(n, tip.firstChild);
   }
   /* команды: проект по ближайшему типу не называем вашей задачей и не считаем за полное совпадение */
@@ -869,7 +871,8 @@
           if (hint.textContent !== SITE_HINT) { if (hint.dataset.xzWas == null && !hint.dataset.xzNew) hint.dataset.xzWas = hint.textContent; hint.textContent = SITE_HINT; } }
         else if (hint && hint.textContent === SITE_HINT) { if (hint.dataset.xzNew || !(S.auto.industry === true || S.auto.industry === 'case')) hint.remove(); else hint.textContent = hint.dataset.xzWas || 'Подставили по вашему описанию, можно сменить'; } } } catch (e) {}
     let text = '';
-    if (st) text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
+    if (st) { text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
+      try { if (st.industry && S.brief.industry && st.industry !== S.brief.industry && inds[st.industry]) text += ' По сайту отрасль другая: ' + fxLow(inds[st.industry].name) + '. Поменяйте ниже, если так точнее.'; } catch (e) {} }
     else if (wait) text = 'Смотрим сайт, чтобы вам меньше вводить...';
     else if (miss) text = p.why === 'closed' ? 'Этот сайт закрыт от автоматического чтения: на нём защита от роботов или он открывается только из России. Укажите размер и отрасль ниже, это пара секунд.'
       : p.why === 'empty' ? 'На главной странице сайта почти нет текста, понять по ней дело компании не вышло. Укажите отрасль ниже.'

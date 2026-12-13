@@ -112,7 +112,8 @@ export function orgFacts(html: string): { name: string; description: string; cit
     for (const item of items) {
       if (!item || typeof item !== 'object') continue;
       const o = item as Record<string, unknown>;
-      const type = String(o['@type'] ?? '');
+      const raw = o['@type'];
+      const type = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.filter((x) => typeof x === 'string').join(' ') : '';
       if (!/Organization|LocalBusiness|Store|Restaurant|Hotel|Corporation|MedicalBusiness|AutoDealer|Company/i.test(type)) continue;
       if (!out.name && typeof o.name === 'string') out.name = o.name.slice(0, 120);
       if (!out.description && typeof o.description === 'string') out.description = o.description.slice(0, 300);

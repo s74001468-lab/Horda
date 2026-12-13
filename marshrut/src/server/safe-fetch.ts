@@ -69,7 +69,7 @@ export type FetchDeps = {
   /** Один запрос на проверенный адрес. В тестах подставляется свой */
   request?: (url: URL, ip: string, signal: AbortSignal) => Promise<RawPage>;
 };
-export type PageResult = { ok: true; url: string; html: string } | { ok: false; reason: 'bad_url' | 'private' | 'unreachable' | 'blocked' | 'not_html' | 'too_many_redirects' };
+export type PageResult = { ok: true; url: string; html: string } | { ok: false; reason: 'bad_url' | 'private' | 'no_host' | 'http_error' | 'unreachable' | 'blocked' | 'not_html' | 'too_many_redirects' };
 
 /**
  * Адреса IPv4 для имени с ограничением времени: медленный DNS не должен держать запрос дольше двух-четырёх секунд.
@@ -177,9 +177,11 @@ export function unpack(body: Buffer, encoding: string): Buffer | null {
 export function looksLikeChallenge(html: string): boolean {
   const head = html.slice(0, 20_000);
   const title = /<title[^<>]*>([^<]*)</i.exec(head)?.[1]?.trim() ?? '';
-  const marks = /noai|captcha|challenge|ddos-guard|ddos protection|checking your browser|проверка браузера|servicepipe|cf-chl|__qrator|antibot|anti-bot/i.test(head);
   // скрипты и стили вырезаем по всей странице: на странице-проверке скрипт длинный и не кончается в первых 20 000 знаках
   const text = stripBlocks(html.slice(0, 600_000)).replace(/<[^<>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  // признаки ищем в meta robots, заголовке и видимом тексте, а не в скриптах: обычный сайт с reCAPTCHA закрытым не считается
+  const robots = /<meta[^<>]*name=["']?robots["']?[^<>]*>/i.exec(head)?.[0] ?? '';
+  const marks = /noai/i.test(robots) || /captcha|challenge|ddos-guard|ddos protection|checking your browser|проверка браузера|access denied|доступ ограничен/i.test(`${title} ${text.slice(0, 600)}`);
   return (marks && text.length < 600) || (!title && text.length < 80 && html.length < 60_000);
 }
 
@@ -207,7 +209,7 @@ export async function fetchPage(input: string, deps: FetchDeps = {}): Promise<Pa
   if (!url) return { ok: false, reason: 'bad_url' };
   const started = Date.now();
   const first = await fetchOne(url, deps, Math.min(SITE_LIMITS.attemptMs, SITE_LIMITS.timeoutMs));
-  if (first.ok || first.reason !== 'unreachable') return first;
+  if (first.ok || (first.reason !== 'unreachable' && first.reason !== 'no_host')) return first;
   const left = SITE_LIMITS.timeoutMs - (Date.now() - started);
   if (left < 1500) return first;
   const other = new URL(url.toString());
@@ -230,10 +232,10 @@ async function fetchOne(start: URL, deps: FetchDeps, budgetMs: number): Promise<
       try {
         addresses = await resolve(url.hostname);
       } catch {
-        return { ok: false, reason: 'unreachable' };
+        return { ok: false, reason: 'no_host' };
       }
       // Хоть один внутренний адрес у имени: не идём совсем, даже если рядом есть внешний
-      if (!addresses.length || !addresses.every(isPublicIPv4)) return { ok: false, reason: addresses.length ? 'private' : 'unreachable' };
+      if (!addresses.length || !addresses.every(isPublicIPv4)) return { ok: false, reason: addresses.length ? 'private' : 'no_host' };
       let page: RawPage;
       try {
         // Первой попытке по https даём 3 секунды: если порт 443 молчит, остаётся время попробовать http
@@ -261,7 +263,7 @@ async function fetchOne(start: URL, deps: FetchDeps, budgetMs: number): Promise<
       }
       // Защита от роботов отвечает 401, 403, 429 или 503 вместо страницы
       if ([401, 403, 429, 503].includes(page.status)) return { ok: false, reason: 'blocked' };
-      if (page.status < 200 || page.status >= 300) return { ok: false, reason: 'unreachable' };
+      if (page.status < 200 || page.status >= 300) return { ok: false, reason: 'http_error' };
       const type = header(page.headers, 'content-type');
       if (type && !/text\/html|application\/xhtml/i.test(type)) return { ok: false, reason: 'not_html' };
       const body = unpack(page.body, header(page.headers, 'content-encoding'));

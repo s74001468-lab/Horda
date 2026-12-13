@@ -173,7 +173,7 @@
 
   function voice() {
     /* распознавание идёт, микрофон запрашивается или рекордер ещё останавливается: второе нажатие ничего не начинает */
-    if (busy || (starting && Date.now() - startAt < 4000) || (rec && S.voice !== 'rec')) return;
+    if (busy || (starting && Date.now() - startAt < 4000) || (rec && S.voice !== 'rec') || (mini && (mini.rec || mini.busy || mini.starting))) return;
     if (S.voice === 'rec' && rec) { stop(true); return ui(); }
     if (S.voice === 'rec') { if (typeof voiceStop === 'function') voiceStop(); else S.voice = 'idle'; return ui(); } /* шла встроенная запись, начатая до ответа health */
     if (!onDescribe()) return;
@@ -211,7 +211,7 @@
      Нажал: идёт запись, нажал ещё раз: запись распознаётся и дописывается в конец поля. Поле обновляется так же, как при наборе,
      поэтому сайт сохраняет текст в своём состоянии. Перерисовка экрана запись не обрывает: текст находит поле по его data-bind,
      а если человек ушёл с экрана, дописывается прямо в состояние. */
-  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app #fe-in';
+  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app .fctx-f #fe-in';
   const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11.5a6 6 0 0 1-12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   let mini = null; /* {bind, rec, stream, chunks, timer, busy} */
   function miniStyle() {
@@ -238,6 +238,7 @@
       el.dispatchEvent(new Event('input', {bubbles:true}));
       return;
     }
+    if (!/^fx\.own\.|^p5text$/.test(bind)) return; /* правку сути отменили или поле ушло: обрывок речи в бриф не пишем */
     try { const keys = bind.split('.'); let o = S; for (let i = 0; i < keys.length - 1; i++) { if (o[keys[i]] == null || typeof o[keys[i]] !== 'object') return; o = o[keys[i]]; }
       const k = keys[keys.length - 1], base = String(o[k] || '').replace(/\s+$/, ''); o[k] = (base + (base ? ' ' : '') + add).slice(0, max); } catch (e) {}
   }
@@ -260,12 +261,19 @@
   }
   function miniStop(m) {
     clearTimeout(m.timer);
-    if (m.rec && m.rec.state !== 'inactive') { try { m.rec.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); } }
+    if (m.rec && m.rec.state !== 'inactive') {
+      const r = m.rec;
+      try { r.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); return; }
+      /* Safari иногда не присылает onstop: через 4 секунды завершаем сами */
+      setTimeout(() => { if (m.rec === r && typeof r.onstop === 'function') r.onstop(); }, 4000);
+    }
   }
   async function miniStart(bind) {
     if (busy || rec || starting || (mini && (mini.busy || mini.starting))) return; /* идёт другая запись или распознавание */
     if (mini && mini.rec) { const same = mini.bind === bind; miniStop(mini); if (same) return; }
     const m = mini = {bind, rec:null, stream:null, chunks:[], timer:null, busy:false, starting:true}; miniPaint();
+    /* окно разрешения закрыли мимо кнопок: через 8 секунд кнопка снова работает */
+    setTimeout(() => { if (mini === m && m.starting) { mini = null; miniPaint(); } }, 8000);
     let st; try { st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
     catch (e) { if (mini === m) mini = null; miniPaint(); return; }
     if (mini !== m) { try { st.getTracks().forEach(x => x.stop()); } catch (e) {} return; }
@@ -294,7 +302,10 @@
   }
   function miniInit() {
     miniStyle();
-    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments); try { miniMount(); } catch (e) {} return r; }; }
+    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments);
+      /* ушли с экрана, где шла запись в поле: запись заканчиваем, микрофон не держим */
+      try { if (mini && mini.rec && !fieldOf(mini.bind)) miniStop(mini); } catch (e) {}
+      try { miniMount(); } catch (e) {} return r; }; }
     /* поле своего варианта появляется после отметки Другое без полной перерисовки: следим за экраном */
     try { new MutationObserver(() => { try { miniMount(); } catch (e) {} }).observe(document.getElementById('app'), {childList:true, subtree:true}); } catch (e) {}
     miniMount();

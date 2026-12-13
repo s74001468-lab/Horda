@@ -688,7 +688,7 @@ V.ready = () => { const [n, N] = fxCount(); return `<div class="fpage fbr${fxA()
     <nav class="ftoc" aria-label="Разделы брифа">${FX_TOC.map((t, i) => `<button type="button" class="ftoc-a${i === 0 ? ' on' : ''}" data-a="fxToc" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav>
     <div class="fbr-cards">${fxCards(false)}</div>
   </div></div>
-  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф, чтобы показать руководителю</button></p>
+  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф одним файлом, чтобы показать партнёру или руководителю</button></p>
   <div class="fdock"><div class="fdock-in">
     <div class="fring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="${FX_RC}" stroke-dashoffset="${(FX_RC * (1 - n / N)).toFixed(1)}"/></svg><span class="fring-n">${n}/${N}</span></div>
     <div class="fdock-t"><b><span class="fdock-w">Бриф заполнен: </span>${n} из ${N}</b><span>Бесплатно. Бриф увидят не больше ${FX_GEN_N[MAXP] || MAXP} исполнителей, выбирать никого не обязательно.</span></div>
