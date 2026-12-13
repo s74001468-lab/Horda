@@ -15,9 +15,9 @@
 /* 1. панели и подписи без размытия подложки */
 .top{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
 body.pf-on .top.pf-solid{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
-.dock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
-.gdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
-.fdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dock{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+.gdock{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+.fdock{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 .xf{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
 .xq input[type=text]{-webkit-backdrop-filter:none;backdrop-filter:none}
 .xt-sec{background:rgba(10,12,24,.7);-webkit-backdrop-filter:none;backdrop-filter:none}

@@ -1,4 +1,8 @@
 /* ---------- вид: знаки команд (наш файл, пара к src/js/x-z-look.js) ----------
-   Размер и скругление плитки остаются из x-g-offers.css (.gmk и --ms). Здесь только тёмная плитка и знак во всё поле. */
-.gmk.xz-mk{background-color:var(--mb);background-image:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,0) 60%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);border-radius:calc(var(--ms) * .24);color:#fff}
+   Размер плитки остаётся из x-g-offers.css (.gmk и --ms). Здесь носитель знака: тёмный квадрат, тёмный круг или светлая плашка с рамкой.
+   Плашки плоские, без блика. Монограммы набраны гротеском сайта. */
+.gmk.xz-mk{background:var(--mb);color:var(--mc);border-radius:calc(var(--ms) * .24);box-shadow:none}
+.gmk.xz-mk.xz-ci{border-radius:50%}
+.gmk.xz-mk.xz-lt{box-shadow:inset 0 0 0 max(1px,calc(var(--ms) * .025)) var(--ml)}
 .gmk.xz-mk svg{width:100%;height:100%}
+.gmk.xz-mk text{font-family:var(--display);font-weight:800}

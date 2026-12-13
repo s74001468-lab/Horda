@@ -24,6 +24,8 @@ export async function POST(request: Request) {
     const form = await request.formData().catch(() => null);
     if (!form) return err('no_file', 400);
     const result = await transcribe(form.get('file'), id);
-    return NextResponse.json(result.body, { status: result.status });
+    // Кто распознавал речь, наружу не отдаём
+    const body = 'text' in result.body ? { text: result.body.text, seconds: result.body.seconds } : result.body;
+    return NextResponse.json(body, { status: result.status });
   });
 }

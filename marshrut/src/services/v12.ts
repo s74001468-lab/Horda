@@ -15,7 +15,7 @@ import { parseSystemPrompt } from './v12-prompts';
  * Задачи в ответе: сначала карточки модели, дальше добор из словаря каталога. Не больше четырёх id.
  */
 
-export const PROMPT_VERSION_PARSE = 'v2';
+export const PROMPT_VERSION_PARSE = 'v3';
 
 /**
  * Способ, которым тип работ решает задачу. Модель выбирает тип по способу, а не по совпадению слов:
@@ -290,7 +290,11 @@ export async function parseText(
   const byModel = provider !== 'rules' && answer.data.understood;
   const cards = byModel ? cleanCards(answer.data.cards, catalog, masked).cards : [];
 
-  const tasks = Array.from(new Set([...cards.map((card) => card.id), ...dictionaryTasks(masked, catalog)])).slice(0, V12_LIMITS.maxTasks);
+  // Модель прочитала описание и рабочей задачи в нём не нашла (кредит, вопрос о площадке, просьба не по делу):
+  // по одному слову вроде станок или инструкции задачу не подбираем, сайт честно говорит, что задачи нет
+  // и показывает общий список без отметок. Без модели разбор идёт по словарю, как раньше
+  const off = provider !== 'rules' && !answer.data.understood;
+  const tasks = off ? [] : Array.from(new Set([...cards.map((card) => card.id), ...dictionaryTasks(masked, catalog)])).slice(0, V12_LIMITS.maxTasks);
   // Системы от модели принимаются, только если названы в описании
   const source = flat(masked).replace(/1c/g, '1с');
   const known = Array.from(new Set(catalog.flatMap((solution) => solution.systems)));
@@ -319,6 +323,7 @@ export async function parseText(
     loss,
     cards,
     niche: byModel ? cleanNiche(answer.data.niche) : null,
+    off,
     provider,
     ms: Date.now() - started,
     attempts: answer.attempts,

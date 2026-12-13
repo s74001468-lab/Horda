@@ -17,7 +17,10 @@ export const SITE_LIMITS = {
   urlChars: 200,
   /** Сколько байт страницы читаем: шапки и первого экрана хватает, чтобы понять, чем занята компания */
   bytes: 400_000,
-  timeoutMs: 5_000,
+  /** На всё: оба варианта адреса, переадресации и чтение страницы */
+  timeoutMs: 10_000,
+  /** Одному варианту адреса (без www, с www) */
+  attemptMs: 6_000,
   redirects: 3,
 } as const;
 
@@ -107,7 +110,8 @@ function requestPinned(url: URL, ip: string, signal: AbortSignal): Promise<RawPa
         agent: false,
         signal,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; site-preview/1.0)',
+          // Обычная строка браузера: многие сайты не отвечают незнакомым программам
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
           'Accept-Language': 'ru,en;q=0.8',
           'Accept-Encoding': 'gzip',
@@ -184,14 +188,32 @@ export function decodePage(body: Buffer, contentType: string): string {
   return body.toString('utf8');
 }
 
-/** Загружает страницу с проверкой адреса на каждом шаге. Никогда не бросает исключений */
+/**
+ * Загружает страницу с проверкой адреса на каждом шаге. Никогда не бросает исключений.
+ * Адрес без www не открылся: одна попытка с www (и наоборот), у многих сайтов живёт только один из двух.
+ */
 export async function fetchPage(input: string, deps: FetchDeps = {}): Promise<PageResult> {
+  const url = normalizeSiteUrl(input);
+  if (!url) return { ok: false, reason: 'bad_url' };
+  const started = Date.now();
+  const first = await fetchOne(url, deps, Math.min(SITE_LIMITS.attemptMs, SITE_LIMITS.timeoutMs));
+  if (first.ok || first.reason !== 'unreachable') return first;
+  const left = SITE_LIMITS.timeoutMs - (Date.now() - started);
+  if (left < 1500) return first;
+  const other = new URL(url.toString());
+  other.hostname = url.hostname.startsWith('www.') ? url.hostname.slice(4) : `www.${url.hostname}`;
+  const second = normalizeSiteUrl(other.toString());
+  if (!second) return first;
+  const again = await fetchOne(second, deps, Math.min(SITE_LIMITS.attemptMs, left));
+  return again.ok ? again : first;
+}
+
+async function fetchOne(start: URL, deps: FetchDeps, budgetMs: number): Promise<PageResult> {
   const resolve = deps.resolve ?? resolveV4;
   const request = deps.request ?? requestPinned;
-  let url = normalizeSiteUrl(input);
-  if (!url) return { ok: false, reason: 'bad_url' };
+  let url = start;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), SITE_LIMITS.timeoutMs);
+  const timer = setTimeout(() => ctl.abort(), budgetMs);
   try {
     for (let hop = 0; hop <= SITE_LIMITS.redirects; hop++) {
       let addresses: string[];
@@ -206,7 +228,7 @@ export async function fetchPage(input: string, deps: FetchDeps = {}): Promise<Pa
       try {
         // Первой попытке по https даём 3 секунды: если порт 443 молчит, остаётся время попробовать http
         const first = hop === 0 && url.protocol === 'https:' && typeof AbortSignal.any === 'function';
-        page = await request(url, addresses[0], first ? AbortSignal.any([ctl.signal, AbortSignal.timeout(3000)]) : ctl.signal);
+        page = await request(url, addresses[0], first ? AbortSignal.any([ctl.signal, AbortSignal.timeout(Math.min(3500, budgetMs))]) : ctl.signal);
       } catch {
         // https не ответил: один раз пробуем http, многие маленькие сайты живут без сертификата
         if (url.protocol === 'https:' && hop === 0 && !ctl.signal.aborted) {

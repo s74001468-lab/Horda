@@ -11,7 +11,7 @@ import { BRIEF_SYSTEM, MATCH_SYSTEM } from './v12-prompts';
  * Без модели, при отказе или непрошедшей проверке ответ пустой: сайт оставляет свой текст.
  */
 
-export const PROMPT_VERSION_V12 = { brief_summary: 'v5', team_reasons: 'v6', niche_questions: 'v1' } as const;
+export const PROMPT_VERSION_V12 = { brief_summary: 'v6', team_reasons: 'v7', niche_questions: 'v1' } as const;
 
 // ---------- общее ----------
 
@@ -299,7 +299,7 @@ export function foreignNames(reason: string, teamText: string, briefNames: Set<s
 }
 
 /** Пояснение не говорит, чем команда не подходит: заказчик сравнит команды сам */
-const NEGATIVE = /нет опыта|опыта\s+(?:[а-яё-]+\s+){0,4}(?:нет|не видно|не было)|не видно опыта|не работал[аио]?(?![а-яё])|не подход|не связан|не относ[ия]тся|отсутству/i;
+const NEGATIVE = /нет опыта|опыта\s+(?:[а-яё-]+\s+){0,4}(?:нет|не видно|не было)|не видно опыта|не работал[аио]?(?![а-яё])|не подход|не связан|не относ[ия]тся|отсутству|не достигнут[аоы]?(?![а-яё])|не достиг(?:ла|ли|ло)?(?![а-яё])|не выполнен[аоы]?(?![а-яё])/i;
 
 /**
  * Насколько проекты команды говорят в её пользу, по строке проектов с сайта:
@@ -319,14 +319,19 @@ export function projectRank(project: string | null | undefined): number {
 /**
  * С кого начать. Совет модели остаётся, если у этой команды проекты не слабее, чем у лучшей в списке.
  * Иначе совет переходит к команде с лучшими проектами, при равенстве с большим совпадением: вывод считает код.
+ * Команда, которая отстаёт по совпадению от первой больше чем на 15 пунктов, советом не становится: совет получает первая.
  */
 export function checkedPick(pick: string | null, candidates: MatchBody['candidates']): string | null {
   if (!pick) return null;
   const rank = new Map(candidates.map((item) => [item.id, projectRank(item.project)]));
   const top = Math.max(...rank.values());
-  if ((rank.get(pick) ?? 0) >= top) return pick;
-  const best = candidates.filter((item) => rank.get(item.id) === top).sort((a, b) => (b.match ?? -1) - (a.match ?? -1))[0];
-  return best?.id ?? pick;
+  const byMatch = (a: MatchBody['candidates'][number], b: MatchBody['candidates'][number]) => (b.match ?? -1) - (a.match ?? -1);
+  const best = (rank.get(pick) ?? 0) >= top ? pick : (candidates.filter((item) => rank.get(item.id) === top).sort(byMatch)[0]?.id ?? pick);
+  // Совет стоит рядом с процентом совпадения: команда, которая отстаёт от первой больше чем на 15 пунктов, советом не становится
+  const lead = [...candidates].sort(byMatch)[0];
+  const chosen = candidates.find((item) => item.id === best);
+  if (lead && chosen && lead.match != null && chosen.match != null && lead.match - chosen.match > 15) return lead.id;
+  return best;
 }
 
 export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promise<MatchResponse & { attempts: number }> {
@@ -349,12 +354,18 @@ export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promi
   const said = [...stringsOf(brief), ...teamText.values()].join('\n');
   const foreignIn = (id: string, text: string) => foreignNames(text, teamText.get(id) ?? '', briefNames);
   /** Что не так с пояснением команды: число не из входа, запретная тема, слова о том, чем команда не подходит, или название не из её полей */
+  /** Пояснение говорит про несколько проектов с достигнутой целью, а в полях команды есть проект, где цель достигнута не полностью */
+  const overclaim = (id: string, text: string) =>
+    /цел[ьи]\s+достигнут[аы]/i.test(text) &&
+    /(?:\d+|два|три|четыре|все|оба)\s+(?:[а-яё]+\s+)?проект/i.test(text) &&
+    /частично|не достигнут|не достигл/i.test(teamText.get(id) ?? '');
   const badReason = (id: string, text: string): string | null => {
     const foreign = foreignIn(id, text);
     return (
       inventedNumbers(text, allowed) ??
       forbiddenIn(text, true, [], said) ??
-      (NEGATIVE.test(text) ? 'пояснение говорит, чего у команды нет. Напиши, что из её опыта ближе всего к делу заказчика' : null) ??
+      (NEGATIVE.test(text) ? 'пояснение говорит, чего у команды нет или что у неё не получилось. Напиши, что из её опыта ближе всего к делу заказчика' : null) ??
+      (overclaim(id, text) ? 'пояснение говорит, что цель достигнута во всех проектах, а в полях команды есть проект, где цель достигнута частично. Назови один проект, который ближе всего к делу заказчика' : null) ??
       (foreign.length
         ? `в пояснении ${foreign.join(', ')}, а в полях этой команды этого нет. Не переноси города, программы и названия из брифа заказчика в опыт команды`
         : null)

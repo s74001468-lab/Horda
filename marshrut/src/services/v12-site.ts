@@ -21,7 +21,7 @@ import { siteSystemPrompt } from './v12-prompts';
 export const PROMPT_VERSION_SITE = 'v1';
 
 /** Пределы в памяти процесса: чужие сайты запрашиваются не чаще, чем нужно людям */
-export const SITE_USE = { concurrent: 4, perDay: 20, /** на весь процесс за сутки: куку посетителя можно подделать, общий предел подделать нельзя */ totalPerDay: 2000 } as const;
+export const SITE_USE = { concurrent: 4, perDay: 30, /** на весь процесс за сутки: куку посетителя можно подделать, общий предел подделать нельзя */ totalPerDay: 2000 } as const;
 type SiteState = { active: number; days: Map<string, { day: string; count: number }>; total: { day: string; count: number } };
 const g = globalThis as typeof globalThis & { __v12Site?: SiteState };
 const state = (): SiteState => (g.__v12Site ??= { active: 0, days: new Map(), total: { day: '', count: 0 } });

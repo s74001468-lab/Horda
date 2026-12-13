@@ -5,7 +5,7 @@ import { speechEnabled } from '@/services/v12-speech';
 import { v12Store } from '@/store/v12';
 
 /** Живость без куки посетителя: health идёт параллельно с me, вторая кука перебила бы первую.
- * Живость: какое хранилище работает и какие модели настроены, есть ли ключ распознавания речи */
+ * Живость: какое хранилище работает, настроена ли модель, есть ли ключ распознавания речи */
 export async function GET() {
   return guarded(async () => {
     const store = await v12Store();
@@ -13,7 +13,8 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       store: store.kind,
-      providers: { deepseek: Boolean(providers.deepseek), gigachat: Boolean(providers.gigachat), yandex: Boolean(providers.yandex) },
+      // Названия моделей наружу не отдаём: сайту нужно знать только, есть ли модель
+      model: Boolean(providers.deepseek || providers.gigachat || providers.yandex),
       speech: speechEnabled(),
     });
   });

@@ -21,32 +21,35 @@
   });
 
   /* ---------- 2. знаки команд ----------
-     Одна семья: тёмная плитка своего глубокого цвета, белый знак тонкой линией, поле 48 на 48, знак занимает середину.
-     Каждый знак идёт от названия команды. Команды демонстрационные, знаки свои, не чужие бренды */
-  const O = ' fill="#fff" stroke="none"';
+     Знаки разных компаний, а не набор иконок: у каждой команды свой носитель и свой приём.
+     Носитель: sq тёмный квадрат, ci тёмный круг, lt светлая плашка с тонкой рамкой и знаком в цвет. Блика нет.
+     Приём: простая фигура от названия либо монограмма из букв названия плотным гротеском сайта.
+     Поле 48 на 48, знак стоит по центру, линии от 3 единиц: читается и в 24 px. Команды демонстрационные, знаки свои */
+  const F = ' fill="currentColor" stroke="none"';
+  const mono = (t, size, y, extra) => `<text x="24" y="${y}" text-anchor="middle" font-size="${size}"${F}${extra || ''}>${t}</text>`;
   const MARK = {
-    /* Полдень: солнце в верхней точке своего круга */
-    'p-polden':   ['#84560F', '<circle cx="24" cy="24.5" r="11"/><circle cx="24" cy="13.5" r="4.2" fill="#fff" style="stroke:var(--mb)" stroke-width="2.2"/>'],
+    /* Полдень: день, разделённый пополам */
+    'p-polden':   {k:'sq', b:'#84560F', s:`<circle cx="24" cy="24" r="12.5"${F}/><path d="M24 9v30" style="stroke:var(--mb)" stroke-width="3.4" stroke-linecap="butt"/>`},
     /* Третий причал: настил на трёх сваях, он же римская тройка */
-    'p-prichal':  ['#17365C', '<path d="M12 14.5h24M16 21v14.5M24 21v14.5M32 21v14.5"/>'],
-    /* Сигнал-Юг: сигнал расходится вниз, на юг */
-    'p-signal':   ['#4B2C7A', `<circle cx="24" cy="17" r="3"${O}/><path d="M18.34 22.66A8 8 0 0 0 29.66 22.66M13.39 27.61A15 15 0 0 0 34.61 27.61"/>`],
-    /* Белая акация: перистый лист */
-    'p-akatsiya': ['#4C5820', '<g transform="translate(-1.4 .8)"><path d="M14.5 35.6L32.6 13.5" stroke-width="2.1"/><path d="M21.74 30.56L26.59 32.2M18.02 27.52L15.45 23.08M26.24 25.06L31.09 26.7M22.52 22.02L19.95 17.58M30.74 19.56L35.59 21.2M27.02 16.52L24.45 12.08" stroke-width="3.5"/></g>'],
-    /* Малый маяк: башня и луч */
-    'p-mayak':    ['#8A2331', `<g transform="translate(-2.2 0)"><path d="M20.5 36L22 19.5h4L27.5 36z"${O}/><path d="M21.2 13.6h5.6v3.9h-5.6zM20.2 13.6h7.6L24 9.8z"${O}/><path d="M16.5 36h15"/><path d="M30 14.3l7-2.4M30 16.9l7 2.4" stroke-width="2.1" stroke-opacity=".72"/></g>`],
-    /* Степной ветер: потоки ветра с завитком */
-    'p-step':     ['#7A4526', '<path d="M12 20h14.5a3.8 3.8 0 1 0-3.8-3.8M12 26.5h20.5a3.8 3.8 0 1 1-3.8 3.8M12 33h9.5"/>'],
+    'p-prichal':  {k:'sq', b:'#17365C', s:'<path d="M12 13.5h24M16 20.5v14M24 20.5v14M32 20.5v14" stroke-width="3"/>'},
+    /* Сигнал-Юг: монограмма из двух слов названия */
+    'p-signal':   {k:'sq', b:'#4B2C7A', s:mono('СЮ', 18.5, 30.6, ' style="letter-spacing:-.02em"')},
+    /* Белая акация: монограмма в цвет на белой плашке */
+    'p-akatsiya': {k:'lt', b:'#F5F6EC', c:'#46521C', l:'rgba(70,82,28,.32)', s:mono('БА', 20, 31.1, ' style="letter-spacing:-.01em"')},
+    /* Малый маяк: буква М и огонь над ней */
+    'p-mayak':    {k:'ci', b:'#8A2331', s:`<circle cx="24" cy="12.9" r="3.1"${F}/>${mono('М', 23, 36.2)}`},
+    /* Степной ветер: трава, которую клонит ветром */
+    'p-step':     {k:'lt', b:'#F8F1E8', c:'#8A4B25', l:'rgba(138,75,37,.34)', s:'<path d="M13.5 34l7-20M22 34l5.6-16M30.5 34l4.2-12" stroke-width="4.2"/>'},
     /* Ровный счёт: знак равенства */
-    'p-uchet':    ['#2A3A9B', '<path d="M13.5 20h21M13.5 28h21" stroke-width="3.1"/>'],
-    /* Цех данных: цех с пилой крыши, внутри ячейки данных */
-    'p-zavod':    ['#2F3742', `<path d="M12 33.5V21.5l8-5.5v5.5l8-5.5v5.5l8-5.5v17.5z" stroke-width="2.4"/><path d="M16.4 26.2h3.2v3.2h-3.2zM22.4 26.2h3.2v3.2h-3.2zM28.4 26.2h3.2v3.2h-3.2z"${O}/>`],
-    /* Агросигнал: росток */
-    'p-pole':     ['#1F5A32', `<path d="M24 36V21"/><path d="M24 27.5C17.5 27.5 14.5 24 14.5 19C20.5 19 24 22 24 27.5z" fill="#fff" fill-opacity=".58" stroke="none"/><path d="M24 22.5C24 17 27.5 14 33.5 14C33.5 19.5 30 22.5 24 22.5z"${O}/>`],
-    /* Чистый контур: рамка наведения и точка */
-    'p-kontur':   ['#0F5C60', `<path d="M13 20v-4.5a2.5 2.5 0 0 1 2.5-2.5H20M28 13h4.5a2.5 2.5 0 0 1 2.5 2.5V20M35 28v4.5a2.5 2.5 0 0 1-2.5 2.5H28M20 35h-4.5a2.5 2.5 0 0 1-2.5-2.5V28"/><circle cx="24" cy="24" r="3.6"${O}/>`],
-    /* Высота: отметка уровня и подъём */
-    'p-vysota':   ['#7B2A5C', '<path d="M17 13h14M14 26.5l10-9 10 9M14 35l10-9 10 9"/>']
+    'p-uchet':    {k:'ci', b:'#2A3A9B', s:'<path d="M14.5 19.5h19M14.5 28.5h19" stroke-width="4"/>'},
+    /* Цех данных: пила цеховой крыши, она же пилообразный сигнал */
+    'p-zavod':    {k:'sq', b:'#2F3742', s:'<path d="M11 31.5V17.5l8.7 8.6v-8.6l8.7 8.6v-8.6l8.6 8.6" stroke-width="3.6" stroke-linejoin="miter"/>'},
+    /* Агросигнал: два листа от одного корня */
+    'p-pole':     {k:'ci', b:'#1F5A32', s:`<path d="M23.4 35C15.6 33.4 12.2 26.2 13.2 17.6C20.6 19.6 24 26.2 23.4 35z"${F}/><path d="M25.4 35C24.8 25 28.6 16.6 35.4 13.4C37 22.6 33.2 31.8 25.4 35z"${F}/>`},
+    /* Чистый контур: два угла рамки, между ними чистое поле */
+    'p-kontur':   {k:'sq', b:'#0F5C60', s:'<path d="M13.5 24V13.5H24M34.5 24v10.5H24" stroke-width="4.2" stroke-linecap="butt" stroke-linejoin="miter"/>'},
+    /* Высота: острая вершина */
+    'p-vysota':   {k:'sq', b:'#7B2A5C', s:'<path d="M14.5 35L24 13.5L33.5 35" stroke-width="5" stroke-linecap="butt" stroke-linejoin="miter"/>'},
   };
   /* команда не из списка: тёмная плитка с первыми буквами названия */
   function letters(p) {
@@ -56,8 +59,8 @@
     return ((w[0] || '').charAt(0) + (w[1] || '').charAt(0)).toUpperCase().replace(/[<>&"']/g, '');
   }
   function mark(p, size) {
-    const m = MARK[p.id], body = m ? m[1] : `<text x="24" y="24.5" text-anchor="middle" dominant-baseline="central" font-family="var(--display)" font-weight="700" font-size="17" fill="#fff" stroke="none">${letters(p)}</text>`;
-    return `<span class="gmk xz-mk" style="--mc:#fff;--mb:${m ? m[0] : '#2F3742'};--ms:${size || 60}px" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
+    const m = MARK[p.id] || {k:'sq', b:'#2F3742', s:mono(letters(p), 18.5, 30.6)};
+    return `<span class="gmk xz-mk xz-${m.k}" style="--mc:${m.c || '#fff'};--mb:${m.b};--ml:${m.l || 'transparent'};--ms:${size || 60}px" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${m.s}</svg></span>`;
   }
   /* gMark зовут строка команды, страница компании, панель и окно запроса цены (x-g-offers.js) и кабинет исполнителя (x-perf.js) */
   hook('gMark', () => { if (typeof gMark !== 'function') return;

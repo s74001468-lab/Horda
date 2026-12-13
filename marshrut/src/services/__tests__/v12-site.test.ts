@@ -74,6 +74,16 @@ describe('адрес сайта и защита сервера', () => {
     expect(await fetchPage('a.ru', loop)).toEqual({ ok: false, reason: 'too_many_redirects' });
   });
 
+  it('адрес без www не открылся: одна попытка с www, и она тоже проходит проверку адреса', async () => {
+    const onlyWww = site({ 'https://www.dom.ru/': ok(PAGE) });
+    expect(await fetchPage('dom.ru', onlyWww)).toMatchObject({ ok: true, url: 'https://www.dom.ru/' });
+    const onlyBare = site({ 'https://dom.ru/': ok(PAGE) });
+    expect(await fetchPage('www.dom.ru', onlyBare)).toMatchObject({ ok: true, url: 'https://dom.ru/' });
+    const innerWww = site({}, { 'www.dom.ru': ['10.0.0.1'] });
+    expect(await fetchPage('dom.ru', innerWww)).toEqual({ ok: false, reason: 'unreachable' });
+    expect(innerWww.asked.some((line) => line.includes('10.0.0.1'))).toBe(false);
+  });
+
   it('https не ответил: одна попытка по http; не страница: отказ; кодировка windows-1251 читается', async () => {
     const plain = site({ 'http://old.ru/': ok(PAGE) });
     expect(await fetchPage('old.ru', plain)).toMatchObject({ ok: true, url: 'http://old.ru/' });

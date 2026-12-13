@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ParseBodySchema, V12_LIMITS } from '@/contracts/v12';
 import { seed } from '@/seed';
 import { takeModelSlot } from '@/server/session';
-import { bad, guarded, readJson, visitor } from '@/server/visitor';
+import { bad, guarded, readJson, shownProvider, visitor } from '@/server/visitor';
 import { parseText } from '@/services/v12';
 
 /**
@@ -26,8 +26,8 @@ export async function POST(request: Request) {
         signal: request.signal,
       });
       calls = result.attempts;
-      const { tasks, systems, city, industry, loss, cards, niche, provider, ms } = result;
-      return NextResponse.json({ tasks, systems, city, industry, loss, cards, niche, provider, ms });
+      const { tasks, systems, city, industry, loss, cards, niche, off, provider, ms } = result;
+      return NextResponse.json({ tasks, systems, city, industry, loss, cards, niche, off, provider: shownProvider(provider), ms });
     } finally {
       slot.release(calls);
     }

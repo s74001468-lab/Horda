@@ -155,6 +155,8 @@ export const ParseResponseSchema = z.object({
   cards: z.array(TaskCardSchema).max(CARD_LIMITS.cards),
   /** Чем занимается компания словами заказчика. Только от модели */
   niche: z.string().max(CARD_LIMITS.niche).nullable(),
+  /** Модель прочитала описание и рабочей задачи в нём не нашла: запрос не по адресу. Задачи и карточки тогда пустые */
+  off: z.boolean().optional().default(false),
   provider: ProviderSchema,
   ms: z.number().int().nonnegative(),
 });

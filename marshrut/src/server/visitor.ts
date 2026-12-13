@@ -40,6 +40,9 @@ export async function visitor(): Promise<{ id: string; fresh: boolean }> {
   return { id, fresh: true };
 }
 
+/** Имя модели наружу не уходит: сайту достаточно знать, отвечала модель или правила */
+export const shownProvider = (provider: string): 'model' | 'rules' => (provider === 'rules' ? 'rules' : 'model');
+
 export const bad = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
 export type BodyResult = { ok: true; data: unknown } | { ok: false; response: NextResponse };

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { QuestionsBodySchema, V12_LIMITS } from '@/contracts/v12';
 import { takeModelSlot } from '@/server/session';
-import { bad, guarded, readJson, visitor } from '@/server/visitor';
+import { bad, guarded, readJson, shownProvider, visitor } from '@/server/visitor';
 import { nicheQuestions } from '@/services/v12-questions';
 
 /**
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       });
       calls = result.attempts;
       const { questions, provider, ms } = result;
-      return NextResponse.json({ questions, provider, ms });
+      return NextResponse.json({ questions, provider: shownProvider(provider), ms });
     } finally {
       slot.release(calls);
     }

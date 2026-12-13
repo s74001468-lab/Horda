@@ -59,8 +59,17 @@ const namesOf = (text: string) => (text.match(/[A-Za-z0-9]*[A-ZА-ЯЁ0-9][A-Za-
  * в описании есть название из варианта (1С, Excel) или не меньше половины его значимых слов.
  * Подпись задачи и её вторую строку писала модель, по ним не отмечаем.
  */
+/** Разговорные названия программ: человек пишет в ватсапе, вариант ответа называется WhatsApp */
+const SPOKEN: [RegExp, string][] = [
+  [/(?<![а-я])в[ао]т?[сц]ап[а-я]*/g, 'whatsapp'],
+  [/(?<![а-я])телеграм[а-я]*|(?<![а-я])телег[аеу](?![а-я])/g, 'telegram'],
+  [/(?<![а-я])эксел[а-я]*/g, 'excel'],
+  [/(?<![а-я])вайбер[а-я]*/g, 'viber'],
+];
+const spoken = (text: string) => SPOKEN.reduce((acc, [re, name]) => acc.replace(re, ` ${name} `), text);
+
 export function saidByCustomer(option: string, text: string): boolean {
-  const source = flat(text);
+  const source = spoken(flat(text));
   const named = namesOf(option).some((name) => new RegExp(`(?<![а-яa-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![а-яa-z0-9])`).test(source));
   if (named) return true;
   const words = stemsOf(text);

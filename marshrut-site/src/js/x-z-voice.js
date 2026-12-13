@@ -66,6 +66,7 @@
     const base = String(S.form.words || '').replace(/\s+$/, ''), sep = base ? ' ' : '', add = text.trim();
     const full = base + sep + add, v = full.slice(0, FIELD);
     S.form.words = v;
+    try { window.__xzDraft = v; } catch (e) {} /* черновик описания: вернётся в поле, если человек уйдёт назад и откроет экран снова */
     const el = document.getElementById('desc'); if (el) el.value = v;
     const c = document.getElementById('desc-n'); if (c) c.textContent = v.length + '/' + FIELD;
     /* сервер отдаёт не больше FIELD знаков: ответ под самый предел значит, что конец речи не вошёл */
@@ -76,7 +77,11 @@
     busy = false;
     const go = goNext; goNext = false;
     /* человек ушёл с экрана, пока шло распознавание: сказанное кладём в ту же форму, оно ждёт его в поле */
-    if (!onDescribe()) { if (text && form && S.form === form) { again = null; note = append(text) ? 'Поле заполнено: в него помещается ' + FIELD + ' знаков, конец записи не вошёл.' : ''; } else if (!text) note = ok ? QUIET : FAIL; if (ok) again = null; return; }
+    if (!onDescribe()) {
+      if (text && form && S.form === form) { again = null; note = append(text) ? 'Поле заполнено: в него помещается ' + FIELD + ' знаков, конец записи не вошёл.' : ''; }
+      else if (text) { again = null; note = ''; try { const d = typeof window.__xzDraft === 'string' ? window.__xzDraft.replace(/\s+$/, '') : ''; window.__xzDraft = (d + (d ? ' ' : '') + text.trim()).slice(0, FIELD); } catch (e) {} }
+      else note = ok ? QUIET : FAIL;
+      if (ok) again = null; return; }
     if (text) { again = null; note = append(text) ? 'Поле заполнено: в него помещается ' + FIELD + ' знаков, конец записи не вошёл.' : ''; }
     else note = ok ? QUIET : FAIL;
     if (ok) again = null;
@@ -180,7 +185,7 @@
     if (typeof render !== 'function') return false;
     const orig = render;
     render = function () {
-      try { if (!onDescribe()) { if (rec) stop(true); else if (stream && !finish) release(); goNext = false; } } catch (e) {}
+      try { if (!onDescribe()) { if (rec) stop(true); else if (stream && !finish) release(); goNext = false; if (!busy && !again && !finish) note = ''; } } catch (e) {}
       const out = orig.apply(this, arguments);
       try { if (onDescribe() && (rec || busy || note)) paint(); } catch (e) {}
       return out;
