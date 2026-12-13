@@ -14,9 +14,17 @@ const ID_FORMAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 /** id посетителя из куки. Нет куки или она чужого вида: новый id, кука и строка в v12_visitors */
 export async function visitorId(): Promise<string> {
+  return (await visitor()).id;
+}
+
+/**
+ * Посетитель и то, пришла ли кука. fresh: true значит посетителя создал этот же запрос.
+ * Сайт сначала зовёт me и получает куку, поэтому вызов модели без куки делает не сайт: модель ему не положена.
+ */
+export async function visitor(): Promise<{ id: string; fresh: boolean }> {
   const jar = await cookies();
   const existing = jar.get(VISITOR_COOKIE)?.value;
-  if (existing && ID_FORMAT.test(existing)) return existing;
+  if (existing && ID_FORMAT.test(existing)) return { id: existing, fresh: false };
   const id = randomUUID();
   // Флаг secure ставим по тому, как пришёл запрос: nginx передаёт схему в x-forwarded-proto.
   // Так кука работает и по https на домене, и по http на IP-адресе, пока домен не подключён.
@@ -28,8 +36,8 @@ export async function visitorId(): Promise<string> {
     path: '/',
     maxAge: HALF_YEAR,
   });
-  await withStore((store) => store.touchVisitor(id)).catch(() => undefined);
-  return id;
+  await withStore((store) => store.touchVisitor(id)).catch((error) => console.error('[v12] посетитель не записан:', (error as Error).message));
+  return { id, fresh: true };
 }
 
 export const bad = (message: string, status = 400) => NextResponse.json({ error: message }, { status });

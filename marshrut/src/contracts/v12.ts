@@ -100,7 +100,7 @@ export type MatchBody = z.infer<typeof MatchBodySchema>;
 
 // ---------- ответы ----------
 
-export const ProviderSchema = z.enum(['gigachat', 'yandex', 'rules']);
+export const ProviderSchema = z.enum(['deepseek', 'gigachat', 'yandex', 'rules']);
 export type V12Provider = z.infer<typeof ProviderSchema>;
 
 export const ParseResponseSchema = z.object({
@@ -114,8 +114,14 @@ export const ParseResponseSchema = z.object({
 });
 export type ParseResponse = z.infer<typeof ParseResponseSchema>;
 
+export const BRIEF_LIST_LIMITS = { items: 3, insight: 200, question: 160 } as const;
+
 export const BriefResponseSchema = z.object({
   summary: z.string().max(500).nullable(),
+  /** Наблюдения про эту компанию. Без модели пустой список */
+  insights: z.array(z.string().max(BRIEF_LIST_LIMITS.insight)).max(BRIEF_LIST_LIMITS.items),
+  /** Что спросить у команд на первом разговоре. Без модели пустой список */
+  questions: z.array(z.string().max(BRIEF_LIST_LIMITS.question)).max(BRIEF_LIST_LIMITS.items),
   provider: ProviderSchema,
   ms: z.number().int().nonnegative(),
 });
@@ -153,5 +159,5 @@ export type FunnelResponse = z.infer<typeof FunnelResponseSchema>;
 export const HealthResponseSchema = z.object({
   ok: z.literal(true),
   store: z.enum(['postgres', 'memory']),
-  providers: z.object({ gigachat: z.boolean(), yandex: z.boolean() }),
+  providers: z.object({ deepseek: z.boolean(), gigachat: z.boolean(), yandex: z.boolean() }),
 });

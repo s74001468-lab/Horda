@@ -61,8 +61,21 @@ interface Usage {
   used: number;
   busy: boolean;
 }
-const holder = globalThis as unknown as { __marshrutLimits?: Map<string, Usage>; __marshrutGlobal?: Usage };
+const holder = globalThis as unknown as { __marshrutLimits?: Map<string, Usage>; __marshrutGlobal?: Usage; __marshrutLimitWarnAt?: number };
 const limits = (holder.__marshrutLimits ??= new Map());
+/** Потолок строк учёта: сверх него уходят вчерашние и свободные строки */
+const LIMITS_MAX = 50_000;
+const HOUR = 60 * 60 * 1000;
+
+function prune(today: string) {
+  if (limits.size <= LIMITS_MAX) return;
+  for (const [key, row] of limits) if (row.day !== today && !row.busy) limits.delete(key);
+  // Всё сегодняшнее: убираем самые старые свободные строки, пока не влезем
+  for (const [key, row] of limits) {
+    if (limits.size <= LIMITS_MAX) break;
+    if (!row.busy) limits.delete(key);
+  }
+}
 
 export interface ModelSlot {
   /** false: дневной лимит исчерпан. Модель не вызываем, работает разбор по словарю и шаблоны */
@@ -84,7 +97,12 @@ export function takeModelSlot(sessionId: string): ModelSlot | null {
   const all = (holder.__marshrutGlobal = fresh(holder.__marshrutGlobal));
   if (mine.busy) return null;
   mine.busy = true;
+  if (!limits.has(sessionId)) prune(today);
   limits.set(sessionId, mine);
+  if (all.used >= GLOBAL_DAY_LIMIT && Date.now() - (holder.__marshrutLimitWarnAt ?? 0) > HOUR) {
+    holder.__marshrutLimitWarnAt = Date.now();
+    console.warn(`[llm] общий дневной лимит вызовов модели исчерпан: ${all.used} из ${GLOBAL_DAY_LIMIT}, до конца суток ответы по правилам`);
+  }
   return {
     allowModel: mine.used < SESSION_DAY_LIMIT && all.used < GLOBAL_DAY_LIMIT,
     release: (calls) => {

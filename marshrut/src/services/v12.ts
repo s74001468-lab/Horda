@@ -91,7 +91,7 @@ const rememberProvider = (key: string, provider: V12Provider) => {
 };
 
 function providerName(raw: string, key: string): V12Provider {
-  if (raw === 'gigachat' || raw === 'yandex') {
+  if (raw === 'deepseek' || raw === 'gigachat' || raw === 'yandex') {
     rememberProvider(key, raw);
     return raw;
   }

@@ -249,6 +249,9 @@ const holder: Holder = (scope.__hordaV12 ??= { memory: createMemoryStore(), pool
 /** Ошибка соединения: класс 08, отказ сокета, таймаут. Ошибка данных драйвер не переключает */
 export function isConnectionError(error: unknown): boolean {
   const code = (error as { code?: string } | null)?.code ?? '';
+  const text = (error as Error | null)?.message ?? '';
+  // Ожидание свободного соединения пула это нагрузка, а не отказ базы: процесс на память не переключаем
+  if (/timeout exceeded when trying to connect/i.test(text)) return false;
   if (code.startsWith('08') || code.startsWith('57P') || code === '53300') return true;
   if (/^E(CONNREFUSED|CONNRESET|NOTFOUND|TIMEDOUT|PIPE|AI_AGAIN)$/.test(code)) return true;
   const message = (error as Error | null)?.message ?? '';
@@ -267,7 +270,7 @@ function markFailed(error: unknown) {
 }
 
 async function connect(url: string): Promise<V12Store> {
-  const config: PoolConfig = { connectionString: url, max: 5, connectionTimeoutMillis: 3_000, idleTimeoutMillis: 30_000 };
+  const config: PoolConfig = { connectionString: url, max: 10, connectionTimeoutMillis: 3_000, idleTimeoutMillis: 30_000 };
   const pool = new Pool(config);
   // Обрыв простаивающего соединения не должен ронять процесс
   pool.on('error', (error) => console.error('[v12 store] ошибка соединения в пуле:', error.message));

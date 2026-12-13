@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { LlmCall } from '../contracts';
+import { deepseek } from './providers/deepseek';
 import { gigachat } from './providers/gigachat';
 import { yandex } from './providers/yandex';
 import type { LLMProvider, LLMResult } from './types';
@@ -11,16 +12,18 @@ import type { LLMProvider, LLMResult } from './types';
  * 1. Ответ проверяется контрактом (Zod). Не прошёл: один повтор с текстом ошибки.
  * 2. Таймаут одного вызова LLM_TIMEOUT_MS (8 секунд). Сеть, 429, 5xx и таймаут сразу ведут к следующему провайдеру.
  * 3. Общий бюджет действия LLM_BUDGET_MS (15 секунд) вместе с ожиданием в очереди.
- * 4. У каждого провайдера своя очередь: Яндекс 2 одновременных вызова, GigaChat 1.
+ * 4. У каждого провайдера своя очередь: DeepSeek 6 одновременных вызовов, Яндекс 2, GigaChat 1.
  * 5. Кэш по узлу, версии промпта и нормализованному вводу. Кэш отдаётся раньше модели: повтор той же фразы даёт тот же разбор.
  *    LLM_CACHE_FIRST=off заставляет каждый раз идти к модели.
  * 6. Последняя ступень: шаблон от вызывающего кода с пометкой template. Числа при этом верны: их считает код.
  * Каждый вызов попадает в журнал: его показывает панель под капотом в кабинете оператора.
  */
 
-const registry: Record<string, LLMProvider> = { yandex, gigachat };
-const DEFAULT_LIMITS: Record<string, number> = { yandex: 2, gigachat: 1 };
+const registry: Record<string, LLMProvider> = { deepseek, yandex, gigachat };
+const DEFAULT_LIMITS: Record<string, number> = { deepseek: 6, yandex: 2, gigachat: 1 };
 const LOG_SIZE = 200;
+/** Потолок кэша ответов: старые записи уходят первыми */
+const CACHE_MAX = 5000;
 
 export class LLMError extends Error {}
 
@@ -46,6 +49,8 @@ export interface GenerateOptions<T> {
    * Отклонённый ответ не кэшируется, модель получает причину и одну попытку исправиться.
    */
   check?: (data: T) => string | null;
+  /** Сигнал ухода клиента: ждущий в очереди освобождает место, вызов модели прерывается */
+  signal?: AbortSignal;
 }
 
 interface State {
@@ -64,20 +69,30 @@ const state: State = (holder.__marshrutLlm ??= { active: {}, waiting: {}, cache:
 
 const limitOf = (name: string): number =>
   Number(process.env[`LLM_CONCURRENCY_${name.toUpperCase()}`] ?? DEFAULT_LIMITS[name] ?? 1);
+/** Сколько вызовов может ждать в очереди провайдера. Сверх этого ответ сразу без модели: человек не ждёт впустую */
+const queueMax = (name: string): number => Number(process.env.LLM_QUEUE_MAX ?? Math.max(3, limitOf(name) * 2));
 
-async function withSlot<T>(name: string, waitMs: number, run: () => Promise<T>): Promise<T> {
+async function withSlot<T>(name: string, waitMs: number, run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   state.active[name] ??= 0;
   state.waiting[name] ??= [];
+  if (signal?.aborted) throw new Error('клиент ушёл до вызова модели');
   if (state.active[name] >= limitOf(name)) {
+    if (state.waiting[name].length >= queueMax(name)) throw new Error('очередь к модели полна');
     await new Promise<void>((resolve, reject) => {
+      const drop = (reason: string) => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        state.waiting[name] = state.waiting[name].filter((item) => item !== release);
+        reject(new Error(reason));
+      };
+      const onAbort = () => drop('клиент ушёл, место в очереди освобождено');
       const release = () => {
         clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
         resolve();
       };
-      const timer = setTimeout(() => {
-        state.waiting[name] = state.waiting[name].filter((item) => item !== release);
-        reject(new Error('очередь к модели занята дольше бюджета'));
-      }, waitMs);
+      const timer = setTimeout(() => drop('очередь к модели занята дольше бюджета'), waitMs);
+      signal?.addEventListener('abort', onAbort, { once: true });
       state.waiting[name].push(release);
     });
   }
@@ -106,6 +121,12 @@ export const setCacheOnly = (value: boolean) => {
 };
 export const isCacheOnly = () => state.cacheOnly;
 
+function remember(key: string, data: unknown) {
+  state.cache.delete(key);
+  state.cache.set(key, data);
+  while (state.cache.size > CACHE_MAX) state.cache.delete(state.cache.keys().next().value as string);
+}
+
 function record(entry: Omit<LlmCall, 'at'>) {
   state.log.push({ at: new Date().toISOString(), ...entry });
   if (state.log.length > LOG_SIZE) state.log.splice(0, state.log.length - LOG_SIZE);
@@ -131,7 +152,7 @@ export function extractJson(text: string): unknown {
 
 /** Цепочка из LLM_PROVIDERS. Значение mock выключает модели: так работают ноутбуки команды и тесты */
 function configuredChain(): LLMProvider[] {
-  return (process.env.LLM_PROVIDERS ?? 'yandex,gigachat')
+  return (process.env.LLM_PROVIDERS ?? 'deepseek,gigachat,yandex')
     .split(',')
     .map((name) => registry[name.trim()])
     .filter((provider): provider is LLMProvider => provider != null && provider.isConfigured());
@@ -154,6 +175,9 @@ export async function generateJson<T>(options: GenerateOptions<T>): Promise<LLMR
     return { data: state.cache.get(key) as T, provider: 'cache', ms: Date.now() - started, attempts };
   };
   const fromTemplate = (reason: string): LLMResult<T> => {
+    // В журнал службы: узел и причина. Ключей и текста пользователя здесь нет
+    // Пустая цепочка от вызывающего кода (лимит, запрос без куки) это решение, а не сбой: не шумим
+    if (!(options.providers && options.providers.length === 0)) console.warn('[llm]', options.node, 'template', attempts, reason);
     record({ node: options.node, provider: 'template', ms: Date.now() - started, attempt: 1, schema_ok: true, cache_hit: false, error: reason });
     return { data: options.schema.parse(options.fallback()), provider: 'template', ms: Date.now() - started, attempts };
   };
@@ -184,35 +208,46 @@ export async function generateJson<T>(options: GenerateOptions<T>): Promise<LLMR
         lastError = 'кончился бюджет времени';
         break providers;
       }
-      attempts += 1;
-      const callStarted = Date.now();
+      let callStarted = Date.now();
       const entry = { node: options.node, provider: provider.name, attempt, cache_hit: false };
       try {
-        const text = await withSlot(provider.name, left, () =>
-          provider.complete({
-            system,
-            user,
-            jsonSchema,
-            maxTokens: options.maxTokens ?? 600,
-            signal: AbortSignal.timeout(Math.max(500, Math.min(timeoutMs, deadline - Date.now()))),
-          }),
+        const text = await withSlot(
+          provider.name,
+          left,
+          () => {
+            // Попытка считается, только когда место в очереди получено и модель действительно зовётся
+            attempts += 1;
+            callStarted = Date.now();
+            const timeout = AbortSignal.timeout(Math.max(500, Math.min(timeoutMs, deadline - Date.now())));
+            return provider.complete({
+              system,
+              user,
+              jsonSchema,
+              maxTokens: options.maxTokens ?? 600,
+              signal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout,
+            });
+          },
+          options.signal,
         );
         const parsed = options.schema.safeParse(extractJson(text));
         const refusal = parsed.success ? (options.check?.(parsed.data) ?? null) : `схема: ${issuesText(parsed.error)}`;
         if (parsed.success && refusal == null) {
-          if (useCache) state.cache.set(key, parsed.data);
+          if (useCache) remember(key, parsed.data);
           record({ ...entry, ms: Date.now() - callStarted, schema_ok: true, error: null });
           return { data: parsed.data, provider: provider.name, ms: Date.now() - started, attempts };
         }
         lastError = parsed.success ? `проверка: ${refusal}` : (refusal as string);
+        console.warn('[llm]', options.node, provider.name, attempt, lastError);
         record({ ...entry, ms: Date.now() - callStarted, schema_ok: false, error: lastError });
         user =
           `${options.user}\n\nПредыдущий ответ не прошёл проверку: ${lastError}. ` +
           'Верни только исправленный JSON по схеме.';
       } catch (error) {
         lastError = (error as Error).message.slice(0, 200);
+        console.warn('[llm]', options.node, provider.name, attempt, lastError);
         record({ ...entry, ms: Date.now() - callStarted, schema_ok: false, error: lastError });
         // Сеть, квота, ключ, таймаут: сразу к следующему провайдеру. Кривой JSON: один повтор
+        if (options.signal?.aborted) break providers;
         if (!(error instanceof SyntaxError) && !(error instanceof LLMError)) break;
         user = `${options.user}\n\nПредыдущий ответ не был корректным JSON. Верни только JSON по схеме.`;
       }

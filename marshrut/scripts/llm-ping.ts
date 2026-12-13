@@ -25,6 +25,7 @@ async function main() {
   }
   const { PhraseParseSchema } = await import('../src/contracts');
   const { generateJson, llmLog, providersStatus } = await import('../src/llm');
+  const { deepseek } = await import('../src/llm/providers/deepseek');
   const { gigachat } = await import('../src/llm/providers/gigachat');
   const { yandex } = await import('../src/llm/providers/yandex');
   const { seed } = await import('../src/seed');
@@ -34,7 +35,7 @@ async function main() {
   const phrase = seed.demoScenarios[0].phrase;
   let failed = 0;
 
-  for (const provider of [yandex, gigachat]) {
+  for (const provider of [deepseek, yandex, gigachat]) {
     if (!provider.isConfigured()) {
       console.log(`- ${provider.name}: ключей нет, пропуск`);
       continue;

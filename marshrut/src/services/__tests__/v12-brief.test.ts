@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BriefInputSchema, BriefResponseSchema, MatchBodySchema, MatchResponseSchema } from '../../contracts/v12';
 import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
-import { briefSummary, forbiddenIn, plainText, teamReasons } from '../v12-brief';
+import { briefSummary, forbiddenIn, plainText, properNames, teamReasons, withoutKnownMoney } from '../v12-brief';
 
 const BRIEF = BriefInputSchema.parse({
   text: 'Менеджеры не успевают отвечать на заявки с сайта, теряем около 120 тысяч в месяц, работаем в 1С, гостиница в Анапе. Пишите boss@example.ru',
@@ -19,10 +19,10 @@ const MATCH = MatchBodySchema.parse({
   ],
 });
 
-const fakeModel = (replies: string[]): LLMProvider & { seen: string[] } => {
+const fakeModel = (replies: string[], name = 'gigachat'): LLMProvider & { seen: string[] } => {
   const seen: string[] = [];
   let i = 0;
-  return { name: 'gigachat', seen, isConfigured: () => true, complete: async (request) => (seen.push(request.user), replies[Math.min(i++, replies.length - 1)]) };
+  return { name, seen, isConfigured: () => true, complete: async (request) => (seen.push(request.user), replies[Math.min(i++, replies.length - 1)]) };
 };
 
 const saved = process.env.LLM_PROVIDERS;
@@ -36,7 +36,42 @@ describe('суть брифа', () => {
     process.env.LLM_PROVIDERS = 'mock';
     const result = await briefSummary(BRIEF);
     expect(BriefResponseSchema.safeParse(result).success).toBe(true);
-    expect(result).toMatchObject({ summary: null, provider: 'rules' });
+    expect(result).toMatchObject({ summary: null, insights: [], questions: [], provider: 'rules' });
+  });
+
+  it('наблюдения и вопросы отбираются поштучно, подпись называет DeepSeek', async () => {
+    const summary = 'Менеджеры гостиницы в Анапе не успевают отвечать на заявки с сайта, и гости уходят. Нам нужно, чтобы каждая заявка получала ответ сразу и попадала в 1С.';
+    const model = fakeModel(
+      [
+        JSON.stringify({
+          summary,
+          insights: [
+            'Заявки идут с сайта и по телефону: начните с сайта, там заявку проще передать в 1С.',
+            'Вы теряете 300 тысяч в месяц.',
+            'Проект окупится за полгода.',
+            'Решение примет руководитель гостиницы — подключите его к первому разговору.',
+            'Четвёртое наблюдение лишнее, но проходит проверки.',
+          ],
+          questions: ['Сколько будет стоить связка сайта и 1С и какой срок запуска?', 'Вы гарантируете рост продаж?', 'Кто будет поддерживать решение после запуска?'],
+        }),
+      ],
+      'deepseek',
+    );
+    const result = await briefSummary(BRIEF, { providers: [model] });
+    expect(BriefResponseSchema.safeParse(result).success).toBe(true);
+    expect(result.provider).toBe('deepseek');
+    expect(result.insights).toEqual([
+      'Заявки идут с сайта и по телефону: начните с сайта, там заявку проще передать в 1С.',
+      'Решение примет руководитель гостиницы: подключите его к первому разговору.',
+      'Четвёртое наблюдение лишнее, но проходит проверки.',
+    ]);
+    expect(result.questions).toEqual(['Сколько будет стоить связка сайта и 1С и какой срок запуска?', 'Кто будет поддерживать решение после запуска?']);
+  });
+
+  it('ответ без списков принимается: списки пустые', async () => {
+    const summary = 'Менеджеры гостиницы в Анапе не успевают отвечать на заявки с сайта, и гости уходят. Нам нужно, чтобы каждая заявка получала ответ сразу.';
+    const result = await briefSummary(BRIEF, { providers: [fakeModel([JSON.stringify({ summary })])] });
+    expect(result).toMatchObject({ summary, insights: [], questions: [] });
   });
 
   it('текст модели принимается, личные данные до модели закрыты', async () => {
@@ -57,6 +92,12 @@ describe('суть брифа', () => {
     const result = await briefSummary(BRIEF, { providers: [model] });
     expect(result).toMatchObject({ summary: null, provider: 'rules' });
     expect(model.seen).toHaveLength(2);
+  });
+
+  it('потери из входа с рублями не отклоняют суть, чужая сумма в рублях отклоняет', async () => {
+    const model = fakeModel([JSON.stringify({ summary: 'Мы теряем около 120 тысяч рублей в месяц: менеджеры не успевают отвечать на заявки с сайта. Нужно, чтобы ответ уходил сразу.' })]);
+    expect((await briefSummary(BRIEF, { providers: [model] })).provider).toBe('gigachat');
+    expect(withoutKnownMoney('работа стоит 500 тысяч рублей', new Set([120]))).toContain('руб');
   });
 
   it('число из входа можно повторить', async () => {
@@ -108,5 +149,51 @@ describe('почему подходят команды', () => {
     ]);
     const result = await teamReasons(MATCH, { providers: [model] });
     expect(result).toMatchObject({ pick: null, reasons: {}, provider: 'rules' });
+  });
+
+  it('город из брифа в опыте команды: модель получает причину и исправляется', async () => {
+    const model = fakeModel([
+      JSON.stringify({ pick: 'p-polden', reasons: [{ id: 'p-polden', reason: 'Решали такую же задачу в Анапе для гостиницы.' }] }),
+      JSON.stringify({ pick: 'p-polden', reasons: [{ id: 'p-polden', reason: 'Делали помощника по заявкам для отеля в Сочи.' }] }),
+    ]);
+    const result = await teamReasons(MATCH, { providers: [model] });
+    expect(model.seen[1]).toContain('Анапе');
+    expect(result.reasons).toEqual({ 'p-polden': 'Делали помощника по заявкам для отеля в Сочи.' });
+  });
+
+  it('после второй неудачи пояснение с чужим названием выбрасывается, остальные остаются', async () => {
+    const twice = JSON.stringify({
+      pick: 'p-polden',
+      reasons: [
+        { id: 'p-polden', reason: 'Решали такую же задачу в Анапе.' },
+        { id: 'p-uchet', reason: 'Связывают сайт и 1С, а Вам нужно доводить заявки до учёта.' },
+      ],
+    });
+    const result = await teamReasons(MATCH, { providers: [fakeModel([twice, twice])] });
+    expect(result.pick).toBe('p-polden');
+    expect(result.reasons).toEqual({ 'p-uchet': 'Связывают сайт и 1С, а Вам нужно доводить заявки до учёта.' });
+  });
+
+  it('пояснение с ценой выбрасывается на повторе, остальные остаются и отвечает та же модель', async () => {
+    const twice = JSON.stringify({
+      pick: 'p-uchet',
+      reasons: [
+        { id: 'p-polden', reason: 'Возьмут недорого, цена у них ниже рынка.' },
+        { id: 'p-uchet', reason: 'Связывают сайт и 1С, это близко к вашей задаче.' },
+      ],
+    });
+    const result = await teamReasons(MATCH, { providers: [fakeModel([twice, twice])] });
+    expect(result.provider).not.toBe('rules');
+    expect(result.reasons).toEqual({ 'p-uchet': 'Связывают сайт и 1С, это близко к вашей задаче.' });
+  });
+
+  it('результат проекта в минутах сроком работ не считается, срок в днях и неделях считается', () => {
+    expect(forbiddenIn('В похожем проекте гость получает ответ за 2 минуты.')).toBeNull();
+    expect(forbiddenIn('Сделают за 10 дней.')).toContain('срок');
+    expect(forbiddenIn('Запуск через 3 недели.')).toContain('срок');
+  });
+
+  it('названия: начало предложения и обращение на вы не считаются', () => {
+    expect(properNames('Делали проект в Сочи. Вам подойдёт связка с Битрикс24 и Вашей 1С.')).toEqual(['Сочи', 'Битрикс24']);
   });
 });

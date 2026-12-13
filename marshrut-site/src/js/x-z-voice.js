@@ -4,6 +4,8 @@
    Вёрстка та же: кнопка #vbtn, подпись #vnote, состояние S.voice (idle, rec, denied). */
 (function () {
   'use strict';
+  /* Сбой здесь не роняет страницу: голос остаётся встроенным из x-flow.js */
+  try {
   if (!(location.protocol === 'http:' || location.protocol === 'https:')) return;
   if (typeof fetch !== 'function') return;
   const API = '/api/v12/';
@@ -29,7 +31,10 @@
     const n = document.getElementById('vnote');
     if (n && note) { n.textContent = note; n.hidden = false; }
   }
-  const ui = () => { voiceUi(); paint(); };
+  const ui = () => {
+    try { if (typeof voiceUi === 'function') voiceUi(); else if (typeof render === 'function') render(); } catch (e) {}
+    try { paint(); } catch (e) {}
+  };
 
   function append(text) {
     const base = S.form.words.replace(/\s+$/, ''), sep = base ? ' ' : '';
@@ -100,20 +105,22 @@
   function voice() {
     if (busy) return;
     if (S.voice === 'rec' && rec) { stop(true); return ui(); }
-    if (S.voice === 'rec') { voiceStop(); return ui(); } /* шла встроенная запись, начатая до ответа health */
+    if (S.voice === 'rec') { if (typeof voiceStop === 'function') voiceStop(); else S.voice = 'idle'; return ui(); } /* шла встроенная запись, начатая до ответа health */
     if (S.view !== 'describe') return;
     start();
   }
 
   /* уход с экрана описания во время записи: запись выбрасывается, микрофон освобождается */
   function hook() {
+    if (typeof render !== 'function') return false;
     const orig = render;
     render = function () {
-      if (S.view !== 'describe') { if (rec || stream) stop(false); note = ''; }
+      try { if (S.view !== 'describe') { if (rec || stream) stop(false); note = ''; } } catch (e) {}
       const out = orig.apply(this, arguments);
-      if (S.view === 'describe' && (busy || note)) paint();
+      try { if (S.view === 'describe' && (busy || note)) paint(); } catch (e) {}
       return out;
     };
+    return true;
   }
 
   fetch(API + 'health', {credentials:'same-origin', headers:{'Accept':'application/json'}})
@@ -122,9 +129,12 @@
     .then(d => {
       if (!d || d.speech !== true) return;
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder !== 'function') return;
-      hook();
+      if (typeof A === 'undefined' || !A || typeof S === 'undefined' || !S) return;
+      if (!hook()) return;
       A.voice = voice;
       /* встроенный путь мог сказать, что голоса нет: на сервере он есть */
       if (S.voice === 'off') { S.voice = 'idle'; if (S.view === 'describe') ui(); }
-    });
+    })
+    .catch(e => { try { console.error('x-z-voice: голос через сервер не включён', e); } catch (x) {} });
+  } catch (e) { try { console.error('x-z-voice: голос через сервер выключен', e); } catch (x) {} }
 })();

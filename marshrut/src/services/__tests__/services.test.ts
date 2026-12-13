@@ -118,6 +118,58 @@ describe('слой модели', () => {
   });
 });
 
+describe('очередь к модели', () => {
+  /** Провайдер с одним потоком, который отвечает только по команде */
+  const gated = () => {
+    const gates: (() => void)[] = [];
+    const provider = {
+      name: 'gigachat',
+      calls: 0,
+      isConfigured: () => true,
+      complete: () => {
+        provider.calls += 1;
+        return new Promise<string>((resolve) => gates.push(() => resolve(goodParse)));
+      },
+    };
+    return { provider, open: () => gates.splice(0).forEach((go) => go()) };
+  };
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('четвёртый ждущий сразу получает ответ без модели и не тратит попытку', async () => {
+    const { provider, open } = gated();
+    const runs = [0, 1, 2, 3].map((i) => generateJson({ ...base, user: `${plant.phrase} ${i}`, cache: false, providers: [provider] }));
+    await tick();
+    const started = Date.now();
+    const extra = await generateJson({ ...base, user: `${plant.phrase} 4`, cache: false, providers: [provider] });
+    expect(Date.now() - started).toBeLessThan(200);
+    expect(extra.provider).toBe('template');
+    expect(extra.attempts).toBe(0);
+    expect(llmLog().some((entry) => entry.error === 'очередь к модели полна')).toBe(true);
+    for (let i = 0; i < 4; i += 1) {
+      open();
+      await tick();
+    }
+    const done = await Promise.all(runs);
+    expect(done.map((item) => item.provider)).toEqual(['gigachat', 'gigachat', 'gigachat', 'gigachat']);
+    expect(provider.calls).toBe(4);
+  });
+
+  it('ушедший клиент освобождает место в очереди, модель для него не зовётся', async () => {
+    const { provider, open } = gated();
+    const first = generateJson({ ...base, user: `${plant.phrase} a`, cache: false, providers: [provider] });
+    const ctl = new AbortController();
+    const gone = generateJson({ ...base, user: `${plant.phrase} b`, cache: false, providers: [provider], signal: ctl.signal });
+    await tick();
+    ctl.abort();
+    const left = await gone;
+    expect(left.provider).toBe('template');
+    expect(left.attempts).toBe(0);
+    open();
+    expect((await first).provider).toBe('gigachat');
+    expect(provider.calls).toBe(1);
+  });
+});
+
 describe('разбор фразы', () => {
   it('маскирует личные данные до модели: провайдер видит заглушку вместо почты', async () => {
     const provider = fake('yandex', [goodParse]);

@@ -27,6 +27,8 @@ export const PROMPT_VERSION = { phrase_parse: 'v2', task_text: 'v2' } as const;
 export interface ModelDeps {
   providers?: LLMProvider[];
   disabled?: string[];
+  /** Сигнал ухода клиента: request.signal маршрута */
+  signal?: AbortSignal;
 }
 
 // ---------- узел 1: разбор фразы ----------

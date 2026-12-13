@@ -8259,6 +8259,11 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
    ctxAuto и render (суть брифа и пояснения к командам от модели). */
 (function () {
   'use strict';
+  /* Обёртки держатся за функции чужих файлов. Нет функции: обёртка не ставится, остальное работает.
+     Сбой одной обёртки не роняет ни другие, ни запуск страницы в zz-boot.js */
+  const isFn = f => typeof f === 'function';
+  const hook = (name, set) => { try { set(); } catch (e) { try { console.error('x-z-api: обёртка ' + name + ' не поставлена', e); } catch (x) {} } };
+  try {
   const API = '/api/v12/';
   let down = !(location.protocol === 'http:' || location.protocol === 'https:');
   const now = () => Date.now();
@@ -8318,14 +8323,14 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   const VIEW_EV = {n2:'sector_entered', describe:'describe_started', pick5:'tasks_shown', ready:'brief_ready', contact:'performers_clicked', fcode:'contact_entered', fproj:'performers_shown'};
 
   /* ---------- 1. разбор описания ---------- */
-  const SYS_OK = typeof SYS_WORDS !== 'undefined' ? SYS_WORDS.map(x => x[0]) : [];
-  const CITY_OK = typeof CITY_WORDS !== 'undefined' ? CITY_WORDS.map(x => x[0]) : [];
+  const SYS_OK = typeof SYS_WORDS !== 'undefined' && Array.isArray(SYS_WORDS) ? SYS_WORDS.map(x => x[0]) : [];
+  const CITY_OK = typeof CITY_WORDS !== 'undefined' && Array.isArray(CITY_WORDS) ? CITY_WORDS.map(x => x[0]) : [];
   let scanSeq = 0, pend = null;
-  const PARSE_MS = 7000;
+  const PARSE_MS = 9000;
   function normAi(d) {
     if (!d || typeof d !== 'object') return null;
-    const tasks = okArr(d.tasks).filter(id => typeof id === 'string' && sols[id]).slice(0, 4);
-    const provider = ['gigachat', 'yandex', 'rules'].includes(d.provider) ? d.provider : 'rules';
+    const tasks = typeof sols === 'object' && sols ? okArr(d.tasks).filter(id => typeof id === 'string' && sols[id]).slice(0, 4) : [];
+    const provider = ['deepseek', 'gigachat', 'yandex', 'rules'].includes(d.provider) ? d.provider : 'rules';
     return {tasks, systems:okArr(d.systems).filter(x => typeof x === 'string'), city:typeof d.city === 'string' ? d.city : null,
       industry:typeof d.industry === 'string' ? d.industry : null, loss:typeof d.loss === 'number' && isFinite(d.loss) ? d.loss : null, provider};
   }
@@ -8337,16 +8342,20 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     if (!S.industry && !b.industry && !(S.nk && S.nk.sector) && ai.industry && inds[ai.industry]) { b.industry = ai.industry; S.auto.industry = true; }
     if (S.loss == null && S.fx.lossSrc !== 'input' && ai.loss && ai.loss >= 1000 && ai.loss <= 5e8) { S.loss = Math.round(ai.loss); S.fx.lossSrc = 'text'; }
   }
+  /* разбор ставится только парой: без afterScan ответ модели некому дождаться */
+  hook('startScan, afterScan', () => { if (typeof startScan !== 'function' || typeof afterScan !== 'function') return;
   const origStart = startScan;
   startScan = function () {
     const seq = ++scanSeq; pend = null;
     const r = origStart.apply(this, arguments);
-    const w = String((S.form && S.form.words) || '').trim();
-    if (!down && w.length >= 1 && !(S.task && !w)) {
-      const p = {seq, done:false, ai:null, wait:null};
-      p.prom = call('POST', 'parse', {text:w.slice(0, 2000), industry:curInd()}, PARSE_MS).then(d => { p.done = true; p.ai = normAi(d); if (p.wait) p.wait(); });
-      pend = p;
-    }
+    try {
+      const w = String((S.form && S.form.words) || '').trim();
+      if (!down && w.length >= 1 && !(S.task && !w)) {
+        const p = {seq, done:false, ai:null, wait:null};
+        p.prom = call('POST', 'parse', {text:w.slice(0, 2000), industry:curInd()}, PARSE_MS).then(d => { p.done = true; try { p.ai = normAi(d); } catch (e) { p.ai = null; } if (p.wait) p.wait(); });
+        pend = p;
+      }
+    } catch (e) { pend = null; }
     return r;
   };
   const origAfter = afterScan;
@@ -8355,16 +8364,27 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     const finish = () => {
       if (seq !== scanSeq || S.view !== 'scan') return; /* человек ушёл с экрана или начал новый разбор */
       pend = null;
-      if (p && p.ai) { S.fx.ai = p.ai; try { applyAi(p.ai); } catch (e) {} }
+      if (p && p.ai) { try { S.fx.ai = p.ai; applyAi(p.ai);
+        /* модель нашла в описании две задачи: вторая сразу отмечена как следующая, человек может снять */
+        if (!S.p5preset && Array.isArray(S.fx.tasks) && !S.fx.tasks.length && p.ai.tasks.length > 1) S.fx.tasks = p.ai.tasks.slice(0, 2);
+      } catch (e) {} }
       return origAfter.apply(self, args);
     };
     if (!p || p.seq !== seq || p.done) return finish();
     p.wait = finish; /* экран scan остаётся, пока ждём ответ; таймаут внутри call */
   };
+  });
+  hook('p5list', () => { if (typeof p5list !== 'function') return;
   const origP5 = p5list;
   p5list = function () {
-    const base = origP5.apply(this, arguments), ai = S.fx && S.fx.ai;
-    if (!ai || !ai.tasks || !ai.tasks.length) return base;
+    const base = origP5.apply(this, arguments);
+    try { const list = p5ai(base); if (list) return list; } catch (e) {}
+    return base;
+  };
+  });
+  function p5ai(base) {
+    const ai = S.fx && S.fx.ai;
+    if (!Array.isArray(base) || !ai || !ai.tasks || !ai.tasks.length) return null;
     const out = [], add = (id, kind) => { if (sols[id] && !out.some(o => o.id === id)) out.push({id, kind}); };
     if (S.p5preset && base[0] && base[0].id === S.p5preset) add(base[0].id, base[0].kind);
     ai.tasks.forEach(id => add(id, 'text'));
@@ -8372,11 +8392,13 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     const list = out.slice(0, 4);
     if (S.task && sols[S.task] && !list.some(o => o.id === S.task)) list[Math.min(3, list.length)] = {id:S.task, kind:'prev'};
     return list;
-  };
+  }
 
   /* ---------- 2, 7. подпись модели на выборе задач и шаги воронки ---------- */
-  const PROV = {gigachat:'GigaChat', yandex:'YandexGPT'};
+  /* подпись называет ту модель, которая ответила на самом деле: имя приходит в поле provider */
+  const PROV = {deepseek:'DeepSeek', gigachat:'GigaChat', yandex:'YandexGPT'};
   let lastView = null;
+  hook('render: подпись модели и шаги', () => { if (typeof render !== 'function') return;
   const origRender = render;
   render = function () {
     const r = origRender.apply(this, arguments);
@@ -8391,23 +8413,39 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     } catch (e) {}
     return r;
   };
-  if (A.gAskOk) { const origAsk = A.gAskOk; A.gAskOk = function () { const r = origAsk.apply(this, arguments); try { if (S.fx.proj && S.fx.proj.chosen) ev('performer_chosen'); } catch (e) {} return r; }; }
+  });
+  hook('A.gAskOk', () => { if (typeof A === 'undefined' || !A || !isFn(A.gAskOk)) return;
+    const origAsk = A.gAskOk; A.gAskOk = function () { const r = origAsk.apply(this, arguments); try { if (S.fx.proj && S.fx.proj.chosen) ev('performer_chosen'); } catch (e) {} return r; }; });
 
   /* ---------- 3. запрос ---------- */
-  let reqSent = null, reqWant = null, reqAt = 0, reqT = null;
-  function reqFlush() { reqT = null; if (down || reqWant === null || reqWant === reqSent) return; reqSent = reqWant; reqAt = now(); fire('PUT', 'request', reqWant); }
-  function reqQueue(json) {
-    if (down || tooBig(json)) return; reqWant = json; if (json === reqSent || reqT) return;
-    const left = 2000 - (now() - reqAt); if (left <= 0) reqFlush(); else reqT = setTimeout(reqFlush, left);
+  /* Отложенная отправка: один PUT через 1,5 с после последнего изменения. Снимок, равный последнему отправленному
+     или полученному с сервера, не шлём. Сравниваем по каноническому виду: база возвращает ключи в другом порядке */
+  const REQ_MS = 1500;
+  let reqSentC = null, reqWant = null, reqT = null;
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+    : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'
+    : JSON.stringify(v === undefined ? null : v);
+  function reqFlush() { reqT = null; const w = reqWant; reqWant = null; if (down || !w || w.c === reqSentC) return; reqSentC = w.c; fire('PUT', 'request', w.body); }
+  function reqQueue(snap) {
+    if (down || !snap) return;
+    const c = canon(snap);
+    if (c === reqSentC) { if (reqT) { clearTimeout(reqT); reqT = null; } reqWant = null; return; }
+    const body = reqBody(snap); if (tooBig(body)) return;
+    reqWant = {c, body}; if (reqT) clearTimeout(reqT); reqT = setTimeout(reqFlush, REQ_MS);
   }
+  /* уход со страницы до истечения задержки: отправляем сразу, fire переживает выгрузку */
+  try { addEventListener('pagehide', () => { if (reqT) { clearTimeout(reqT); reqFlush(); } }); } catch (e) {}
   /* сервер считает предел 200 КБ в байтах UTF-8, кириллица занимает два байта */
   const tooBig = json => { try { return new Blob([json]).size > 200 * 1024; } catch (e) { return json.length * 2 > 200 * 1024; } };
   const reqBody = snap => '{"snapshot":' + JSON.stringify(snap) + '}';
-  const origSave = fxSave;
-  fxSave = function () { const r = origSave.apply(this, arguments); try { if (!down && S.request) reqQueue(reqBody(fxSnap())); } catch (e) {} return r; };
-  function reqDelete() { if (reqT) { clearTimeout(reqT); reqT = null; } reqWant = null; reqSent = null; fire('DELETE', 'request', {}); }
-  const origReset = A.resetRequest;
-  A.resetRequest = function () { const r = origReset.apply(this, arguments); reqDelete(); return r; };
+  hook('fxSave', () => { if (typeof fxSave !== 'function' || typeof fxSnap !== 'function') return;
+    const origSave = fxSave;
+    fxSave = function () { const r = origSave.apply(this, arguments); try { if (!down && S.request) reqQueue(fxSnap()); } catch (e) {} return r; }; });
+  function reqDelete() { if (reqT) { clearTimeout(reqT); reqT = null; } reqWant = null; reqSentC = null; fire('DELETE', 'request', {}); }
+  /* без оригинала обёртку не ставим: x-home.js показывает кнопку Начать заново только при A.resetRequest */
+  hook('A.resetRequest', () => { if (typeof A === 'undefined' || !A || !isFn(A.resetRequest)) return;
+    const origReset = A.resetRequest;
+    A.resetRequest = function () { const r = origReset.apply(this, arguments); try { reqDelete(); } catch (e) {} return r; }; });
   /* адрес с ?reset x-flow.js уже стёр из строки адреса, исходный адрес помнит запись навигации */
   let resetAtLoad = false;
   try { const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
@@ -8418,19 +8456,23 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   let favSent = null, favT = null;
   function favQueue() { if (down) return; if (favT) clearTimeout(favT);
     favT = setTimeout(() => { favT = null; const json = JSON.stringify({ids:S.fav.slice(0, 200)}); if (json === favSent) return; favSent = json; fire('PUT', 'favorites', JSON.parse(json)); }, 1000); }
-  const origFav = favToggle;
-  favToggle = function (id) { const was = favHas(id), r = origFav.apply(this, arguments); try { if (!was && favHas(id)) ev('fav_added'); if (was !== favHas(id)) favQueue(); } catch (e) {} return r; };
+  hook('favToggle', () => { if (typeof favToggle !== 'function' || typeof favHas !== 'function') return;
+    const origFav = favToggle;
+    favToggle = function (id) { let was = null; try { was = favHas(id); } catch (e) {} const r = origFav.apply(this, arguments);
+      try { if (was === false && favHas(id)) ev('fav_added'); if (was !== null && was !== favHas(id)) favQueue(); } catch (e) {} return r; }; });
 
   /* ---------- 6. заявка на разбор с инженером ---------- */
   let leadSent = false;
+  hook('F.peEng', () => { if (typeof F === 'undefined' || !F || !isFn(F.peEng)) return;
   const origEng = F.peEng;
-  if (origEng) {
-    F.peEng = function () { const was = !!S.eng.done, r = origEng.apply(this, arguments);
+  {
+    F.peEng = function () { let was = true; try { was = !!S.eng.done; } catch (e) {} const r = origEng.apply(this, arguments);
       try { if (!was && S.eng.done && !leadSent) { leadSent = true; const e = S.eng;
         fire('POST', 'lead', {kind:'engineer', name:String(e.name || '').trim().slice(0, 80), phone:String(e.phone || '').trim().slice(0, 30), company:String(e.company || '').trim().slice(0, 120)}); } } catch (e) {}
       return r; };
     F.fxEng = F.peEng;
   }
+  });
 
   /* ---------- 8. суть брифа и пояснения к командам от модели ----------
      Ответы помним в памяти по содержимому запроса: повторная отрисовка запрос не шлёт.
@@ -8454,11 +8496,14 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     };
     return meReady.then(once).catch(() => null);
   }
+  /* ответ позже AI_MS не показываем: место под него к этому времени уже убрано, вёрстка не должна прыгать */
   function remember(key, path, body, onDone) {
     if (memo.has(key)) return;
     const m = {done:false, d:null}; memo.set(key, m);
     if (memo.size > 40) memo.delete(memo.keys().next().value);
-    ask(path, body).then(d => { m.done = true; m.d = d && typeof d === 'object' ? d : null; try { onDone(m.d); } catch (e) {} });
+    const end = d => { if (m.done) return; m.done = true; m.d = d && typeof d === 'object' ? d : null; try { onDone(m.d); } catch (e) {} };
+    setTimeout(() => end(null), AI_MS + 500);
+    ask(path, body).then(end, () => end(null));
   }
   const got = key => { const m = memo.get(key); return m && m.done ? m.d : null; };
 
@@ -8480,17 +8525,45 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   const briefAi = () => { const k = briefKey(), d = k && got(k.key); return d && typeof d.summary === 'string' && d.summary.trim() && PROV[d.provider] ? d : null; };
 
   /* суть: текст модели вместо собранного сайтом, пока человек не правил его сам */
-  const origCtx = ctxAuto;
-  ctxAuto = function () { const base = origCtx.apply(this, arguments); try { const d = briefAi(); if (d) return d.summary.trim(); } catch (e) {} return base; };
+  hook('ctxAuto', () => { if (typeof ctxAuto !== 'function') return;
+    const origCtx = ctxAuto;
+    ctxAuto = function () { const base = origCtx.apply(this, arguments); try { const d = briefAi(); if (d) return d.summary.trim(); } catch (e) {} return base; }; });
   function ctxPaint() {
-    const card = document.getElementById('fb-ctx'); if (!card || S.fx.ctx != null || S.fx.edit === 'ctx') return;
+    const card = document.getElementById('fb-ctx'); if (!card || S.fx.edit === 'ctx') return;
     const d = briefAi(); if (!d) return;
-    const p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n'), text = d.summary.trim();
-    if (p && p.textContent !== text) p.textContent = text;
-    if (n) n.textContent = 'Суть сформулировала модель ' + PROV[d.provider] + '.';
+    if (S.fx.ctx == null) {
+      const p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n'), text = d.summary.trim();
+      if (p && p.textContent !== text) p.textContent = text;
+      if (n) n.textContent = 'Суть сформулировала модель ' + PROV[d.provider] + '.';
+    }
+    morePaint(card, d);
+  }
+  /* разбор под сутью: наблюдения про компанию и вопросы к командам. Пустые списки: блока нет */
+  const strs = (v, n) => okArr(v).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, n)).slice(0, 3);
+  function morePaint(card, d) {
+    const ins = strs(d.insights, 200), qs = strs(d.questions, 160), sig = JSON.stringify([d.provider, ins, qs]);
+    const old = card.querySelector('.xz-more');
+    if (old && old.getAttribute('data-sig') === sig) return;
+    if (old) old.remove();
+    if (!ins.length && !qs.length) return;
+    const box = document.createElement('div'); box.className = 'xz-more'; box.setAttribute('data-sig', sig);
+    box.style.cssText = 'margin:20px 0 0;padding:16px 0 0;border-top:1px solid #E3E7EF;max-width:40em;min-width:0;overflow-wrap:anywhere';
+    const part = (title, list) => {
+      if (!list.length) return;
+      const h = document.createElement('h3'); h.textContent = title;
+      h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40';
+      const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 16px;padding:0 0 0 20px;font-size:16px;line-height:1.55;color:#262C40';
+      list.forEach(x => { const li = document.createElement('li'); li.style.margin = '0 0 6px'; li.textContent = x; ul.appendChild(li); });
+      box.appendChild(h); box.appendChild(ul);
+    };
+    part('Что важно в вашей ситуации', ins);
+    part('Что спросить у команд', qs);
+    const n = document.createElement('p'); n.className = 'fctx-n'; n.style.marginTop = '0'; n.textContent = 'Разбор подготовила модель ' + PROV[d.provider] + '.';
+    box.appendChild(n);
+    card.appendChild(box);
   }
   function briefKick() {
-    if (down || S.fx.ctx != null) return;
+    if (down) return;
     const k = briefKey(); if (!k) return;
     remember(k.key, 'brief', k.b, () => { const cur = briefKey(); if (cur && cur.key === k.key && (S.view === 'ready' || S.view === 'fproj')) ctxPaint(); });
   }
@@ -8510,15 +8583,28 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       return {body, key:'match:' + JSON.stringify(body)};
     } catch (e) { return null; }
   }
+  /* место под пояснение одной высоты и до ответа, и после: строки не сдвигают вёрстку */
+  const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;min-height:63px';
   function teamsPaint() {
     if (S.view !== 'fproj' || !S.fx.proj || S.fx.proj.tab !== 'offers') return;
-    const k = matchKey(), d = k && got(k.key); if (!d || !PROV[d.provider] || !d.reasons || typeof d.reasons !== 'object') return;
+    const k = matchKey(); if (!k) return;
+    const m = memo.get(k.key), wait = !!(m && !m.done), d = m && m.done ? m.d : null;
+    const ok = !!(d && PROV[d.provider] && d.reasons && typeof d.reasons === 'object');
     k.body.candidates.forEach(c => {
-      const row = document.getElementById('row-' + c.id), top = row && row.querySelector('.grw-top'); if (!top || row.querySelector('.xz-why')) return;
+      const row = document.getElementById('row-' + c.id), top = row && row.querySelector('.grw-top'); if (!top) return;
+      const cur = row.querySelector('.xz-why');
+      if (wait) {
+        if (cur) return;
+        const box = document.createElement('div'); box.className = 'xz-why xz-wait'; box.setAttribute('aria-hidden', 'true');
+        box.style.cssText = WHY_CSS + ';color:#8A91A5'; box.textContent = 'Подбираем пояснение...';
+        top.insertAdjacentElement('afterend', box); return;
+      }
+      if (cur && cur.classList.contains('xz-wait')) cur.remove();
+      if (!ok || row.querySelector('.xz-why')) return;
       const why = typeof d.reasons[c.id] === 'string' ? d.reasons[c.id].trim().slice(0, 200) : '', pick = d.pick === c.id;
       if (!why && !pick) return;
       const box = document.createElement('div'); box.className = 'xz-why';
-      box.style.cssText = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box';
+      box.style.cssText = WHY_CSS;
       if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = PROV[d.provider] + ' советует начать с неё'; box.appendChild(t); }
       if (why) { const t = document.createElement('p'); t.style.margin = '0'; const b = document.createElement('b'); b.textContent = 'Почему подходит: '; t.appendChild(b); t.appendChild(document.createTextNode(why)); box.appendChild(t); }
       top.insertAdjacentElement('afterend', box);
@@ -8528,7 +8614,9 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     if (down) return;
     const k = matchKey(); if (!k) return;
     remember(k.key, 'match', k.body, () => { const cur = matchKey(); if (cur && cur.key === k.key) teamsPaint(); });
+    teamsPaint();
   }
+  hook('render: суть брифа и команды', () => { if (typeof render !== 'function') return;
   const origRender2 = render;
   render = function () {
     const r = origRender2.apply(this, arguments);
@@ -8539,6 +8627,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     } catch (e) {}
     return r;
   };
+  });
 
   /* ---------- 5. восстановление при загрузке: первая отрисовка сервер не ждёт ---------- */
   const calmInput = () => { const a = document.activeElement; return !(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')); };
@@ -8558,14 +8647,19 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       /* запрос */
       if (!resetAtLoad) {
         let raw = null; try { raw = localStorage.getItem('horda.request'); } catch (e) {}
-        const local = raw ? fxLoad() : null;
-        if (local) { const json = reqBody(local); if (!tooBig(json)) { reqSent = json; reqAt = now(); fire('PUT', 'request', json); } }
-        else if (me.request && typeof me.request === 'object') {
+        const local = raw && typeof fxLoad === 'function' ? fxLoad() : null;
+        /* свой снимок шлём, только если он отличается от того, что сервер уже помнит */
+        if (local) { const c = canon(local), json = reqBody(local);
+          if (me.request && typeof me.request === 'object' && canon(me.request) === c) reqSentC = c;
+          else if (!tooBig(json)) { reqSentC = c; fire('PUT', 'request', json); } }
+        /* снимок с сервера кладём, только пока человек на главной и своего запроса ещё не начал:
+           иначе старый запрос воскрес бы при следующей загрузке поверх нового пути */
+        else if (me.request && typeof me.request === 'object' && S.view === 'home' && !S.request && typeof fxLoad === 'function' && typeof fxRestore === 'function') {
           try { localStorage.setItem('horda.request', JSON.stringify(me.request)); } catch (e) {}
           const d = fxLoad();
           if (!d) { try { localStorage.removeItem('horda.request'); } catch (e) {} }
-          else { reqSent = reqBody(d); reqAt = now();
-            if (!S.request && S.view === 'home') { try { fxRestore(d); } catch (e) { S.request = null; } }
+          else { reqSentC = canon(d);
+            try { fxRestore(d); } catch (e) { S.request = null; }
             redraw = true; }
         }
       }
@@ -8574,6 +8668,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     });
   }
   setTimeout(boot, 0);
+  } catch (e) { try { console.error('x-z-api: связь с сервером выключена', e); } catch (x) {} }
 })();
 
 /* ---------- голос через сервер: запись MediaRecorder, распознавание SaluteSpeech на /api/v12/transcribe ----------
@@ -8582,6 +8677,8 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
    Вёрстка та же: кнопка #vbtn, подпись #vnote, состояние S.voice (idle, rec, denied). */
 (function () {
   'use strict';
+  /* Сбой здесь не роняет страницу: голос остаётся встроенным из x-flow.js */
+  try {
   if (!(location.protocol === 'http:' || location.protocol === 'https:')) return;
   if (typeof fetch !== 'function') return;
   const API = '/api/v12/';
@@ -8607,7 +8704,10 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     const n = document.getElementById('vnote');
     if (n && note) { n.textContent = note; n.hidden = false; }
   }
-  const ui = () => { voiceUi(); paint(); };
+  const ui = () => {
+    try { if (typeof voiceUi === 'function') voiceUi(); else if (typeof render === 'function') render(); } catch (e) {}
+    try { paint(); } catch (e) {}
+  };
 
   function append(text) {
     const base = S.form.words.replace(/\s+$/, ''), sep = base ? ' ' : '';
@@ -8678,20 +8778,22 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   function voice() {
     if (busy) return;
     if (S.voice === 'rec' && rec) { stop(true); return ui(); }
-    if (S.voice === 'rec') { voiceStop(); return ui(); } /* шла встроенная запись, начатая до ответа health */
+    if (S.voice === 'rec') { if (typeof voiceStop === 'function') voiceStop(); else S.voice = 'idle'; return ui(); } /* шла встроенная запись, начатая до ответа health */
     if (S.view !== 'describe') return;
     start();
   }
 
   /* уход с экрана описания во время записи: запись выбрасывается, микрофон освобождается */
   function hook() {
+    if (typeof render !== 'function') return false;
     const orig = render;
     render = function () {
-      if (S.view !== 'describe') { if (rec || stream) stop(false); note = ''; }
+      try { if (S.view !== 'describe') { if (rec || stream) stop(false); note = ''; } } catch (e) {}
       const out = orig.apply(this, arguments);
-      if (S.view === 'describe' && (busy || note)) paint();
+      try { if (S.view === 'describe' && (busy || note)) paint(); } catch (e) {}
       return out;
     };
+    return true;
   }
 
   fetch(API + 'health', {credentials:'same-origin', headers:{'Accept':'application/json'}})
@@ -8700,11 +8802,14 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     .then(d => {
       if (!d || d.speech !== true) return;
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder !== 'function') return;
-      hook();
+      if (typeof A === 'undefined' || !A || typeof S === 'undefined' || !S) return;
+      if (!hook()) return;
       A.voice = voice;
       /* встроенный путь мог сказать, что голоса нет: на сервере он есть */
       if (S.voice === 'off') { S.voice = 'idle'; if (S.view === 'describe') ui(); }
-    });
+    })
+    .catch(e => { try { console.error('x-z-voice: голос через сервер не включён', e); } catch (x) {} });
+  } catch (e) { try { console.error('x-z-voice: голос через сервер выключен', e); } catch (x) {} }
 })();
 
 /* ---------- запуск: после всех файлов ---------- */

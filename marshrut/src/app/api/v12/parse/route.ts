@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ParseBodySchema, V12_LIMITS } from '@/contracts/v12';
 import { seed } from '@/seed';
 import { takeModelSlot } from '@/server/session';
-import { bad, guarded, readJson, visitorId } from '@/server/visitor';
+import { bad, guarded, readJson, visitor } from '@/server/visitor';
 import { parseText } from '@/services/v12';
 
 /**
@@ -11,7 +11,7 @@ import { parseText } from '@/services/v12';
  */
 export async function POST(request: Request) {
   return guarded(async () => {
-    const id = await visitorId();
+    const { id, fresh } = await visitor();
     const raw = await readJson(request, V12_LIMITS.bodyBytes);
     if (!raw.ok) return raw.response;
     const body = ParseBodySchema.safeParse(raw.data);
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
     let calls = 0;
     try {
       const result = await parseText(body.data, seed.solutions, seed.industries, {
-        providers: slot.allowModel ? undefined : [],
+        providers: slot.allowModel && !fresh ? undefined : [],
+        signal: request.signal,
       });
       calls = result.attempts;
       const { tasks, systems, city, industry, loss, provider, ms } = result;
