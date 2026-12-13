@@ -15,7 +15,7 @@ import { parseSystemPrompt } from './v12-prompts';
  * Задачи в ответе: сначала карточки модели, дальше добор из словаря каталога. Не больше четырёх id.
  */
 
-export const PROMPT_VERSION_PARSE = 'v1';
+export const PROMPT_VERSION_PARSE = 'v2';
 
 /**
  * Способ, которым тип работ решает задачу. Модель выбирает тип по способу, а не по совпадению слов:
@@ -175,6 +175,16 @@ export const sharedStems = (a: string, b: string) => {
   return [...stemsOf(a)].filter((stem) => other.has(stem)).length;
 };
 
+/**
+ * Две подписи об одном и том же: общих значимых слов три и больше или не меньше двух третей более короткой подписи.
+ * Соседние задачи одного дела делят предмет (пациенты, заказы), поэтому одного-двух общих слов в длинной подписи мало.
+ */
+export function sameCard(a: string, b: string): boolean {
+  const shared = sharedStems(a, b);
+  const least = Math.min(stemsOf(a).size, stemsOf(b).size);
+  return shared >= 3 || (shared >= 2 && shared * 3 >= least * 2);
+}
+
 /** Строка не длиннее предела: лишние части после запятой отбрасываются с конца. Не уложилась и одна часть: пусто */
 export function fitClauses(text: string, max: number): string {
   let out = text;
@@ -209,7 +219,7 @@ export function cleanCards(cards: TaskParse['cards'], catalog: Solution[], text:
     if (out.some((item) => item.id === card.id)) continue;
     const label = upperFirst(noEndDot(plainText(card.label)));
     // Вторая карточка о том же самом, что и уже принятая, человеку ничего не добавляет
-    if (out.some((item) => sharedStems(item.label, label) >= 2)) continue;
+    if (out.some((item) => sameCard(item.label, label))) continue;
     const bad = label.length < 6 || label.length > CARD_LIMITS.label ? 'подпись карточки должна быть от 6 до 46 знаков' : badCardText(label, allowed, text);
     if (bad) {
       why ??= `карточка ${card.id}: ${bad}`;
@@ -267,7 +277,7 @@ export async function parseText(
     user: masked,
     schema: TaskParseSchema,
     fallback: (): TaskParse => ({ understood: false, niche: '', industry: '', cards: [], systems: [], loss_month_rub: 0, loss_quote: '' }),
-    maxTokens: 500,
+    maxTokens: 700,
     // Модель поняла задачу, но ни одна карточка не годится: одна попытка исправиться
     check: (data) => {
       if (!data.understood) return null;

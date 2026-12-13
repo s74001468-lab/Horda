@@ -3,7 +3,7 @@ import { ParseResponseSchema } from '../../contracts/v12';
 import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
 import { seed } from '../../seed';
-import { cityIn, dictionaryTasks, fitClauses, parseText, quotedLoss, sharedStems, systemsIn } from '../v12';
+import { cityIn, dictionaryTasks, fitClauses, parseText, quotedLoss, sameCard, sharedStems, systemsIn } from '../v12';
 
 const PHRASE = 'Менеджеры не успевают отвечать на заявки с сайта, теряем около 120 тысяч в месяц, работаем в 1С';
 
@@ -120,12 +120,15 @@ describe('разбор текста версии 12 с моделью', () => {
   it('вторая карточка о том же, что и первая, не показывается', async () => {
     const cards = [
       { id: 'quality-vision', label: 'Следить за ростом и готовностью куриц', sub: '' },
-      { id: 'demand-forecast', label: 'Понимать, когда курица будет готова к забою', sub: '' },
+      { id: 'demand-forecast', label: 'Следить за готовностью куриц к забою', sub: '' },
       { id: 'equipment-monitoring', label: 'Узнавать о поломках кормушек заранее', sub: '' },
     ];
     const result = await run(FARM, reply({ cards }));
     expect(result.cards.map((card) => card.id)).toEqual(['quality-vision', 'equipment-monitoring']);
     expect(sharedStems('Отвечать на заявки гостей', 'Переносить заказы в 1С')).toBe(0);
+    // Соседние задачи одного дела делят предмет, но это разные задачи; повтор главной другими словами отбрасывается
+    expect(sameCard('Записывать пациентов без пропущенных звонков', 'Вести записи пациентов в одном месте вместо Excel')).toBe(false);
+    expect(sameCard('Следить за ростом куриц', 'Следить за весом куриц')).toBe(true);
   });
 
   it('почти не почта: слово-обманка программой не считается, настоящая почта находится', async () => {

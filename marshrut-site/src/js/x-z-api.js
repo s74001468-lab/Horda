@@ -204,12 +204,12 @@
       const ai = S.fx && S.fx.ai;
       if (S.view === 'pick5' && ai && PROV[ai.provider]) {
         const pg = document.querySelector('#app .fpage'), sub = pg && pg.querySelector('.fsub');
-        if (pg && !document.getElementById('xz-prov')) { const n = document.createElement('p'); n.className = 'fnote'; n.id = 'xz-prov';
-          const none = !okArr(ai.cards).length && !okArr(ai.tasks).length;
-          n.textContent = none ? 'Модель ' + PROV[ai.provider] + ' не нашла в описании задачу. Ниже общий список: отметьте подходящее или вернитесь и опишите подробнее.'
-            : (okArr(ai.cards).length ? 'Задачи сформулировала модель ' : 'Описание разобрала модель ') + PROV[ai.provider] + '.';
-          if (none) pg.querySelectorAll('.fnote').forEach(x => { if (x !== n && /подобраны по вашему описанию/i.test(x.textContent)) x.remove(); });
-          if (sub) sub.insertAdjacentElement('afterend', n); else pg.appendChild(n); }
+        /* кто именно разбирал описание, на экране не пишем. Строка нужна только когда задача в описании не нашлась */
+        const none = !okArr(ai.cards).length && !okArr(ai.tasks).length;
+        if (pg && none && !document.getElementById('xz-prov')) { const n = document.createElement('p'); n.className = 'fnote'; n.id = 'xz-prov';
+          n.textContent = 'В описании не нашлось задачи. Ниже общий список: отметьте подходящее или вернитесь и опишите подробнее.';
+          if (sub) sub.insertAdjacentElement('afterend', n); else pg.appendChild(n);
+          pg.querySelectorAll('.fnote').forEach(x => { if (x !== n && /подобраны по вашему описанию/i.test(x.textContent)) x.remove(); }); }
         /* модель уже ответила: обещание про рабочую версию на этом экране неправда */
         if (pg) pg.querySelectorAll('.fnote').forEach(n => { const t = n.textContent, i = t.indexOf(P5_TAIL); if (n.id !== 'xz-prov' && i >= 0) n.textContent = (t.slice(0, i) + t.slice(i + P5_TAIL.length)).trim(); });
       }
@@ -345,8 +345,8 @@
       const k = briefKey(), m = k && memo.get(k.key), wait = !!(m && !m.done), p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n');
       if (wait && p && !card.getAttribute('data-xzw')) {
         ctxWas = {p:p.textContent, n:n ? n.textContent : ''}; card.setAttribute('data-xzw', '1');
-        p.textContent = lastBrief ? lastBrief.summary.trim() : 'Модель формулирует суть вашими словами...';
-        if (n) n.textContent = lastBrief ? 'Модель уточняет суть под ваши правки, несколько секунд.' : 'Несколько секунд.';
+        p.textContent = lastBrief ? lastBrief.summary.trim() : 'Формулируем суть вашими словами...';
+        if (n) n.textContent = lastBrief ? 'Уточняем суть под ваши правки, несколько секунд.' : 'Несколько секунд.';
         if (lastBrief) morePaint(card, lastBrief);
       } else if (!wait && card.getAttribute('data-xzw') && ctxWas) {
         card.removeAttribute('data-xzw'); if (p) p.textContent = ctxWas.p; if (n) n.textContent = ctxWas.n;
@@ -354,11 +354,12 @@
       }
       return;
     }
-    lastBrief = d; card.removeAttribute('data-xzw');
+    lastBrief = d;
+    /* ответ пришёл: строку ожидания под сутью меняем обратно на подпись сайта */
+    if (card.getAttribute('data-xzw')) { card.removeAttribute('data-xzw'); const w = card.querySelector('.fctx-n'); if (w && ctxWas) w.textContent = ctxWas.n; }
     if (S.fx.ctx == null) {
       const p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n'), text = d.summary.trim();
       if (p && p.textContent !== text) p.textContent = text;
-      if (n) n.textContent = 'Суть сформулировала модель ' + PROV[d.provider] + '.';
     }
     morePaint(card, d);
   }
@@ -387,8 +388,7 @@
     const box = document.createElement('div'); box.className = 'xz-seen'; box.setAttribute('data-sig', sig);
     box.style.cssText = 'margin:18px 0 4px;padding:16px 0 0;border-top:1px solid #E3E7EF;min-width:0;overflow-wrap:anywhere';
     const h = document.createElement('h3'); h.textContent = 'Постановка'; h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40';
-    const n = document.createElement('p'); n.className = 'fnote'; n.style.margin = '0'; n.textContent = 'Постановку подготовила модель ' + PROV[d.provider] + ' по описанию и ответам заказчика.';
-    box.appendChild(h); box.appendChild(specWrap(sp)); box.appendChild(n);
+    box.appendChild(h); box.appendChild(specWrap(sp));
     const list = art.querySelector('.gsb-l'); if (list) list.insertAdjacentElement('afterend', box); else art.appendChild(box);
   }
   function morePaint(card, d) {
@@ -411,8 +411,6 @@
     };
     part('Что важно в вашей ситуации', ins);
     part('Что спросить у команд', qs);
-    const n = document.createElement('p'); n.className = 'fctx-n'; n.style.marginTop = '0'; n.textContent = 'Разбор подготовила модель ' + PROV[d.provider] + '.';
-    box.appendChild(n);
     card.appendChild(box);
   }
   /* карточку задачи назвала модель, а цена и срок в прогнозе взяты по типу работ из каталога: говорим об этом прямо под блоком */
@@ -522,7 +520,7 @@
       if (!why && !pick) return;
       const box = document.createElement('div'); box.className = 'xz-why';
       box.style.cssText = WHY_CSS + whyMin();
-      if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = PROV[d.provider] + ' советует начать с неё'; box.appendChild(t); }
+      if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = 'Советуем начать с неё'; box.appendChild(t); }
       if (why) { const t = document.createElement('p'); t.style.margin = '0'; const b = document.createElement('b'); b.textContent = 'Почему подходит: '; t.appendChild(b); t.appendChild(document.createTextNode(why)); box.appendChild(t); }
       top.insertAdjacentElement('afterend', box);
     });
@@ -640,7 +638,7 @@
     if (typeof qIdOf !== 'function' || document.querySelector('#app .fsk')) return;
     const a = aiQ(qIdOf(S.view)); if (!a) return;
     const n = document.querySelector('#app .fqllm'), sub = document.querySelector('#app .fpage .fsub');
-    if (n && PROV[a.e.provider]) n.textContent = 'Вопросы составила модель ' + PROV[a.e.provider] + ' под ваше описание.';
+    if (n) n.remove(); /* вопрос уже составлен под описание: строка сайта про рабочую версию здесь неправда, а кто составлял, не пишем */
     if (sub && /^Один вариант отметили/.test(sub.textContent)) sub.textContent = 'Отметили по вашему описанию. Можно выбрать несколько.';
   }
   hook('qSpec, vQ: вопросы модели', () => { if (typeof qSpec !== 'function' || typeof vQ !== 'function') return;
