@@ -609,3 +609,7 @@ body.fm-open{overflow:hidden}
 }
 /* вилка окупаемости длиннее одного числа: на телефоне переносится, а не раздвигает страницу */
 @media (max-width:480px){.fv .fcast-v,.fcast-v{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,8.5vw,40px);line-height:1.1}}
+
+/* ссылка под карточками брифа: его уносят собственнику или партнёру */
+.fbr-give{margin:20px 0 0;text-align:center}
+.fbr-give .link{font-size:15px}

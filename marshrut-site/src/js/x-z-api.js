@@ -447,17 +447,36 @@
   /* карточку задачи назвала модель, а цена и срок в прогнозе взяты по типу работ из каталога: говорим об этом прямо под блоком */
   const CAST_ID = 'xz-cast';
   const NEAR_CAST = 'Готового типа работ под такую задачу в каталоге нет. Типовую цену и окупаемость не показываем: они были бы от другой работы. Цену и срок назовут команды в ответ на бриф.';
+  /* окупаемость по бюджету, который назвал заказчик: его бюджет делим на возврат в месяц из расчёта. Считает код, модель чисел не называет */
+  function budgetPay() {
+    try {
+      const b = S.budget; if (!b || b.mode !== 'range' || typeof pos2rub !== 'function' || typeof calc !== 'function' || !(S.loss > 0) || !sols[S.task]) return '';
+      const lo = pos2rub(b.lo), hi = pos2rub(b.hi), c = calc(S.task, S.loss); if (!c || !c.ret || !c.ret[0] || !c.ret[1] || !(hi > 0)) return '';
+      const a = Math.max(0.1, Math.round(lo / c.ret[1] * 10) / 10), z = Math.max(a, Math.round(hi / c.ret[0] * 10) / 10);
+      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (typeof monthsText === 'function' ? monthsText(a, z) : num(a) + ' - ' + num(z) + ' мес.').replace(/\.$/, '') + '.';
+    } catch (e) { return ''; }
+  }
+  function budgetLine(cast) {
+    const text = budgetPay(); let n = cast.querySelector('.xz-bpay');
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('p'); n.className = 'xz-bpay';
+      n.style.cssText = 'font-size:15px;line-height:1.5;color:rgba(255,255,255,.86);margin:10px 0 0;overflow-wrap:anywhere';
+      const top = cast.querySelector('.fcast-top'); if (top) top.insertAdjacentElement('afterend', n); else cast.appendChild(n); }
+    if (n.textContent !== text) n.textContent = text;
+  }
   function castNote() {
     const old = document.getElementById(CAST_ID), cast = document.getElementById('fb-cast');
+    if (cast) budgetLine(cast);
     if (cast && nearTask()) {
       if (old) old.remove();
-      const h = cast.querySelector('#fbh-cast'); if (h && h.textContent !== 'Цена и окупаемость') h.textContent = 'Цена и окупаемость';
-      cast.querySelectorAll('.fcast-top, .fcast-f, .fhow, .fcast-for').forEach(n => { if (!n.classList.contains('xz-near')) n.style.display = 'none'; });
-      if (!cast.querySelector('.xz-near')) { const p = document.createElement('p'); p.className = 'fcast-for xz-near';
-        p.style.cssText = 'font-size:16px;line-height:1.5;color:rgba(255,255,255,.86);margin:10px 0 0;max-width:40em;overflow-wrap:anywhere'; p.textContent = NEAR_CAST;
+      const h = cast.querySelector('#fbh-cast'); if (h && h.textContent !== 'Оценка по похожему типу работ') h.textContent = 'Оценка по похожему типу работ';
+      let label = ''; try { const was = metaOrig.has(S.task) ? metaOrig.get(S.task) : null; label = cut((was && was.label) || (sols[S.task] ? sols[S.task].title : ''), 120) || ''; } catch (e) {}
+      const text = 'Точного типа работ под вашу задачу в каталоге нет. Цена, срок и окупаемость ниже посчитаны по ближайшему типу' + (label ? ': ' + (/^[А-ЯЁ][а-яё]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label).replace(/[.!?]+$/, '') : '') + '. Это ориентир, точные назовут команды.';
+      let p = cast.querySelector('.xz-near');
+      if (!p) { p = document.createElement('p'); p.className = 'xz-near';
+        p.style.cssText = 'font-size:15px;line-height:1.5;color:rgba(255,255,255,.78);margin:8px 0 12px;max-width:44em;overflow-wrap:anywhere';
         const head = cast.querySelector('.fcard-h'); if (head) head.insertAdjacentElement('afterend', p); else cast.insertBefore(p, cast.firstChild); }
-      const n = cast.querySelector('.fcast-q .fcast-n');
-      if (n && n.firstChild && n.firstChild.nodeType === 3 && /окупаемости не посчитать/.test(n.firstChild.nodeValue)) n.firstChild.nodeValue = 'Сумму увидят команды: по ней они оценят, окупится ли работа. Поле необязательное.';
+      if (p.textContent !== text) p.textContent = text;
       return;
     }
     let text = '';
@@ -480,14 +499,10 @@
     V.budget = function () { try { if (S.budget && S.budget.mode === null && nearTask()) S.budget.mode = 'none'; } catch (e) {} return origBudget.apply(this, arguments); }; });
   function budgetFix() {
     if (!nearTask()) return;
-    const tip = document.querySelector('#app .ftip'); if (!tip) return;
-    const h = tip.querySelector('h2'), ps = [...tip.querySelectorAll('p')].filter(p => !p.classList.contains('ftip-s'));
-    tip.querySelectorAll('.ftip-l, .ftip-s').forEach(n => n.remove()); /* примеры цен тоже от другого типа работ */
-    if (S.budget.mode === 'range') {
-      if (h) h.textContent = 'Ориентира по цене нет';
-      if (ps[0]) ps[0].textContent = 'Готового типа работ под такую задачу в каталоге нет, поэтому типовую цену не называем. Поставьте сумму, на которую рассчитываете: команды ответят, что в неё укладывается.';
-      ps.slice(1).forEach(p => p.remove());
-    } else ps.forEach(p => { if (/^Ориентир:/.test(p.textContent)) p.remove(); });
+    const tip = document.querySelector('#app .ftip'); if (!tip || tip.querySelector('.xz-bnear')) return;
+    const n = document.createElement('p'); n.className = 'xz-bnear'; n.style.cssText = 'font-size:13px;line-height:1.45;color:var(--mute,#565D75);margin:0 0 8px';
+    n.textContent = 'Точного типа работ под вашу задачу нет: ориентир и примеры ниже по похожим работам.';
+    const h = tip.querySelector('h2'); if (h) h.insertAdjacentElement('afterend', n); else tip.insertBefore(n, tip.firstChild);
   }
   /* команды: проект по ближайшему типу не называем вашей задачей и не считаем за полное совпадение */
   hook('fxMatchRaw', () => { if (typeof fxMatchRaw !== 'function') return;
@@ -570,7 +585,6 @@
   const origRender2 = render;
   render = function () {
     /* окупаемость по чужому типу работ исполнителю тоже не показываем */
-    try { if (S.request && S.request.id === 'own' && S.request.calc && nearTask()) S.request.calc = null; } catch (e) {}
     const r = origRender2.apply(this, arguments);
     try {
       if (S.view === 'fgen' || S.view === 'ready' || S.view === 'fseen' || (S.view === 'fproj' && S.fx.proj && S.fx.proj.tab === 'brief')) briefKick();
@@ -712,12 +726,26 @@
   /* ---------- 13. честные подписи на прогнозе и карточках команд ----------
      Находки жюри и тайных покупателей: Окупится примерно за от 1,1 мес., крупно только лучший случай,
      Работал в вашей отрасли у команды без проекта в этой отрасли, прочитали бриф до отправки, нет согласия у поля телефона */
+  /* соглашение о конфиденциальности: его принимает каждая команда при отборе. Шаблон для прототипа, юридическая редакция до запуска */
+  const NDA_HTML = '<details class="xz-nda" style="margin-top:14px;max-width:640px;background:#F4F6FC;border:1px solid #E1E6F3;border-radius:14px;padding:12px 16px">'
+    + '<summary style="cursor:pointer;font-weight:600;font-size:15px;color:var(--ink,#0E1326)">Как защищены данные вашей компании</summary>'
+    + '<div style="font-size:14px;line-height:1.55;color:#3E4560;margin-top:10px">'
+    + '<p style="margin:0 0 8px">Бриф получают только команды, прошедшие отбор. Ваш контакт открывается одной команде, когда вы сами запросите у неё цену. Телефоны, почту и номера документов площадка скрывает до отправки языковой модели.</p>'
+    + '<p style="margin:0 0 6px;font-weight:600">Соглашение о конфиденциальности, которое команда принимает при отборе</p>'
+    + '<ol style="margin:0 0 8px;padding-left:20px">'
+    + '<li>Бриф и материалы заказчика команда использует только для оценки задачи и ответа ему.</li>'
+    + '<li>Не передаёт их третьим лицам, не публикует и не использует в других проектах.</li>'
+    + '<li>Не загружает данные заказчика в сторонние нейросети и сервисы без его письменного согласия.</li>'
+    + '<li>После отказа от проекта удаляет полученные материалы.</li>'
+    + '<li>За нарушение команда исключается из реестра, заказчик вправе требовать возмещения убытков.</li></ol>'
+    + '<p style="margin:0;color:#727990;font-size:13px">Это шаблон для прототипа: юридическую редакцию утвердим до запуска.</p></div></details>';
   function honestPaint() {
     const app = document.getElementById('app'); if (!app) return;
     if (S.view === 'fseen') { try { const P = typeof gProj === 'function' ? gProj() : null, who = P && P.chosen && typeof perf !== 'undefined' && perf[P.chosen] ? perf[P.chosen].name : '';
       if (who) { app.querySelectorAll('.fpage p').forEach(n => { const t = n.textContent;
         if (/^Контакт откроется одной команде/.test(t)) n.textContent = 'Контакт открыт одной команде: ' + who + '. Вы запросили у неё цену.';
         else if (/Ваш контакт скрыт, пока вы сами не запросите цену у одной из них\.$/.test(t)) n.textContent = t.replace('Ваш контакт скрыт, пока вы сами не запросите цену у одной из них.', 'Ваш контакт видит только ' + who + ': у неё вы запросили цену.'); }); } } catch (e) {} }
+    if (S.view === 'ready' && !app.querySelector('.xz-nda')) { try { const head = app.querySelector('.fbr header') || app.querySelector('.fpage header'); if (head) head.insertAdjacentHTML('beforeend', NDA_HTML); } catch (e) {} }
     if (S.view === 'contact') { const f = app.querySelector('form.fct'); if (f && !f.querySelector('.xz-consent')) { const n = document.createElement('p'); n.className = 'fnote xz-consent';
       n.textContent = 'Отправляя контакт, вы соглашаетесь на его обработку для связи по этому запросу. Командам он не виден, пока вы сами не запросите цену у одной из них.';
       const acts = f.querySelector('.facts'); if (acts) f.insertBefore(n, acts); else f.appendChild(n); } }
@@ -815,7 +843,7 @@
     siteTries[q] = (siteTries[q] || 0) + 1;
     const rec = sitePend = {q, fx:f, done:false, found:false, at:0};
     ask('site', {url:q}, SITE_MS).then(d => {
-      rec.done = true; rec.at = Date.now();
+      rec.done = true; rec.at = Date.now(); rec.why = d && (d.why === 'closed' || d.why === 'empty') ? d.why : null;
       /* человек уже поменял адрес или начал заново: ответ не годится */
       if (S.fx !== rec.fx || siteQ() !== q) { if (sitePend === rec) sitePend = null; if (S.view === 'fcomp') sitePaint(); return; }
       const st = d && d.found === true ? siteNorm(d, q) : null;
@@ -843,7 +871,9 @@
     let text = '';
     if (st) text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
     else if (wait) text = 'Смотрим сайт, чтобы вам меньше вводить...';
-    else if (miss) text = 'Сайт не открылся или на нём мало текста. Заполните поля ниже сами.';
+    else if (miss) text = p.why === 'closed' ? 'Этот сайт закрыт от автоматического чтения: на нём защита от роботов или он открывается только из России. Укажите размер и отрасль ниже, это пара секунд.'
+      : p.why === 'empty' ? 'На главной странице сайта почти нет текста, понять по ней дело компании не вышло. Укажите отрасль ниже.'
+      : 'Сайт не открылся. Проверьте адрес или укажите размер и отрасль ниже.';
     let n = box.querySelector('.xz-site');
     if (!text) { if (n) n.remove(); return; }
     if (!n) { n = document.createElement('p'); n.className = 'fhint xz-site'; n.setAttribute('role', 'status'); n.style.cssText = 'margin:8px 0 0;overflow-wrap:anywhere'; box.appendChild(n); }

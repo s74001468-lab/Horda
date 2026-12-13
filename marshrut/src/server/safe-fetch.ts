@@ -69,7 +69,7 @@ export type FetchDeps = {
   /** Один запрос на проверенный адрес. В тестах подставляется свой */
   request?: (url: URL, ip: string, signal: AbortSignal) => Promise<RawPage>;
 };
-export type PageResult = { ok: true; url: string; html: string } | { ok: false; reason: 'bad_url' | 'private' | 'unreachable' | 'not_html' | 'too_many_redirects' };
+export type PageResult = { ok: true; url: string; html: string } | { ok: false; reason: 'bad_url' | 'private' | 'unreachable' | 'blocked' | 'not_html' | 'too_many_redirects' };
 
 /**
  * Адреса IPv4 для имени с ограничением времени: медленный DNS не должен держать запрос дольше двух-четырёх секунд.
@@ -173,6 +173,16 @@ export function unpack(body: Buffer, encoding: string): Buffer | null {
   return null;
 }
 
+/** Страница-проверка защиты от роботов вместо сайта. Настоящая главная почти всегда длиннее и с заголовком */
+export function looksLikeChallenge(html: string): boolean {
+  const head = html.slice(0, 20_000);
+  const title = /<title[^<>]*>([^<]*)</i.exec(head)?.[1]?.trim() ?? '';
+  const marks = /noai|captcha|challenge|ddos-guard|ddos protection|checking your browser|проверка браузера|servicepipe|cf-chl|__qrator|antibot|anti-bot/i.test(head);
+  // скрипты и стили вырезаем по всей странице: на странице-проверке скрипт длинный и не кончается в первых 20 000 знаках
+  const text = stripBlocks(html.slice(0, 600_000)).replace(/<[^<>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return (marks && text.length < 600) || (!title && text.length < 80 && html.length < 60_000);
+}
+
 /** Текст страницы в нужной кодировке: из заголовка, из meta, иначе UTF-8. Российские сайты часто отдают windows-1251 */
 export function decodePage(body: Buffer, contentType: string): string {
   const fromHeader = /charset=["']?([a-z0-9_-]+)/i.exec(contentType)?.[1];
@@ -249,12 +259,17 @@ async function fetchOne(start: URL, deps: FetchDeps, budgetMs: number): Promise<
         url = target;
         continue;
       }
+      // Защита от роботов отвечает 401, 403, 429 или 503 вместо страницы
+      if ([401, 403, 429, 503].includes(page.status)) return { ok: false, reason: 'blocked' };
       if (page.status < 200 || page.status >= 300) return { ok: false, reason: 'unreachable' };
       const type = header(page.headers, 'content-type');
       if (type && !/text\/html|application\/xhtml/i.test(type)) return { ok: false, reason: 'not_html' };
       const body = unpack(page.body, header(page.headers, 'content-encoding'));
       if (!body) return { ok: false, reason: 'not_html' };
-      return { ok: true, url: url.toString(), html: decodePage(body, type) };
+      const html = decodePage(body, type);
+      // Страница-проверка вы не робот: без заголовка, с запретом для роботов и ИИ или со словами проверки, почти без текста
+      if (looksLikeChallenge(html)) return { ok: false, reason: 'blocked' };
+      return { ok: true, url: url.toString(), html };
     }
     return { ok: false, reason: 'too_many_redirects' };
   } finally {

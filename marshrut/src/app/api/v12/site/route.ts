@@ -27,8 +27,8 @@ export async function POST(request: Request) {
         signal: request.signal,
       });
       calls = result.attempts;
-      const { found, host, name, about, industry, city, provider, ms } = result;
-      return NextResponse.json({ found, host, name, about, industry, city, provider: shownProvider(provider), ms });
+      const { found, host, name, about, industry, city, why, provider, ms } = result;
+      return NextResponse.json({ found, host, name, about, industry, city, why, provider: shownProvider(provider), ms });
     } finally {
       slot.release(calls);
     }

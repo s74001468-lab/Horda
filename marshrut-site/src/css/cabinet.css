@@ -116,3 +116,8 @@
 .faq details[open] summary::after{content:'\2212'}
 .faq p{padding:0 0 20px;color:var(--mute);max-width:44em}
 @media (max-width:760px){.phero{padding:32px 16px 40px}.phero h1{font-size:36px;letter-spacing:-.04em}.phero .sub{font-size:17px}.cta .btn{flex:1 1 100%}.psec{padding:0 16px 56px}.psec h2.t{font-size:28px}.card{padding:20px;border-radius:20px}}
+
+/* подтверждение отказа от запроса */
+.pdecl{margin:10px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--fog)}
+.pdecl p{margin:0 0 12px}
+.pdecl-b{display:flex;gap:16px;align-items:center;flex-wrap:wrap}

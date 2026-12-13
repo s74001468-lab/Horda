@@ -136,11 +136,16 @@ function newSel() { return {st:['doing', 'todo', 'todo', 'todo'], app:{inn:'', t
 function syncUrl() { try { history.replaceState({n:S.hpos}, '', S.role === 'performer' ? '#ispolnitelyam' : location.pathname + location.search); } catch (e) {} }
 function stopScan() { if (S.scanT) { clearTimeout(S.scanT); S.scanT = null; } }
 /* уход с экрана сканирования не оставляет его в истории: назад с любого шага ведёт на осмысленный экран */
+/* каждая запись истории помнит свой экран: тогда кнопки браузера назад и вперёд ведут туда же, куда вели шаги */
+const NAVH = {};
+const navKeep = () => { NAVH[S.hpos] = [S.view, S.role, S.stack.slice()]; };
+function navTo(n) { const h = NAVH[n]; if (!h) return false; stopScan(); S.navAt = Date.now();
+  S.hpos = n; S.view = h[0]; S.role = h[1]; S.stack = h[2].slice(); S.edit = null; S.err = ''; syncUrl(); render(true); return true; }
 function go(view, role) { const fromScan = S.view === 'scan'; stopScan(); S.navAt = Date.now();
-  if (!fromScan) { S.stack.push([S.view, S.role]); S.hpos = ++S.hseq; try { history.pushState({n:S.hpos}, ''); } catch (e) {} }
-  S.view = view; if (role) S.role = role; syncUrl(); render(true); }
-function swap(view) { stopScan(); S.navAt = Date.now(); S.view = view; render(true); }
-function back() { stopScan(); S.navAt = Date.now(); const e = S.stack.pop(); if (e) { S.view = e[0]; S.role = e[1]; } else S.view = S.role === 'performer' ? 'pHome' : 'home'; S.edit = null; S.err = ''; syncUrl(); render(true); }
+  if (!fromScan) { navKeep(); S.stack.push([S.view, S.role]); S.hpos = ++S.hseq; try { history.pushState({n:S.hpos}, ''); } catch (e) {} }
+  S.view = view; if (role) S.role = role; navKeep(); syncUrl(); render(true); }
+function swap(view) { stopScan(); S.navAt = Date.now(); S.view = view; navKeep(); render(true); }
+function back() { stopScan(); S.navAt = Date.now(); const e = S.stack.pop(); if (e) { S.view = e[0]; S.role = e[1]; } else S.view = S.role === 'performer' ? 'pHome' : 'home'; S.edit = null; S.err = ''; navKeep(); syncUrl(); render(true); }
 /* стрелка Назад в шапке идёт через историю браузера, когда текущая запись истории наша: так стрелка и кнопка браузера не расходятся */
 function uiBack() { let ours = false; try { ours = S.stack.length > 0 && S.hpos > 0 && history.state && history.state.n === S.hpos; } catch (e) {} if (ours) history.back(); else back(); }
 function fixPicks() { const list = market(); S.picks = (S.picks || []).filter(id => list.some(p => p.id === id)); if (!S.picks.length) S.picks = defaultPicks(); }

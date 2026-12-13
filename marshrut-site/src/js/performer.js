@@ -80,6 +80,6 @@ V.pReq = () => { const me = S.me, r = inbox().find(x => x.id === S.openReq), s =
     ${S.offerErr ? `<p class="err" role="alert">${esc(S.offerErr)}</p>` : ''}
     <button class="btn primary" type="submit">Отправить ответ</button>
     <p class="small">Цену заказчик увидит рядом с вашими подтверждёнными результатами. Соперников по запросу не больше трёх.</p>
-    <button type="button" class="link" data-a="pDecline">Отказаться: задача не по моему профилю</button>
+    ${S.declineAsk ? `<div class="pdecl" role="group" aria-label="Подтвердите отказ"><p>Отказаться от этого запроса? Он уйдёт из входящих, и вернуться к нему будет нельзя.</p><span class="pdecl-b"><button type="button" class="btn" data-a="pDeclineOk">Да, отказаться</button><button type="button" class="link" data-a="pDeclineNo">Остаться</button></span></div>` : `<button type="button" class="link" data-a="pDecline">Отказаться: задача не по моему профилю</button>`}
   </form>`}`; };
 

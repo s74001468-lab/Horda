@@ -206,6 +206,100 @@
     return true;
   }
 
+  /* ---------- круглая кнопка голоса в полях своего варианта ----------
+     Поля своего варианта в вопросах, своя формулировка задачи и правка сути брифа получают маленькую круглую кнопку микрофона.
+     Нажал: идёт запись, нажал ещё раз: запись распознаётся и дописывается в конец поля. Поле обновляется так же, как при наборе,
+     поэтому сайт сохраняет текст в своём состоянии. Перерисовка экрана запись не обрывает: текст находит поле по его data-bind,
+     а если человек ушёл с экрана, дописывается прямо в состояние. */
+  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app #fe-in';
+  const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11.5a6 6 0 0 1-12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  let mini = null; /* {bind, rec, stream, chunks, timer, busy} */
+  function miniStyle() {
+    if (document.getElementById('xz-mic-css')) return;
+    const st = document.createElement('style'); st.id = 'xz-mic-css';
+    st.textContent = '.xz-mic-host{position:relative}.xz-mic-host > input,.xz-mic-host > textarea{padding-right:56px!important}'
+      + '.xz-mic{position:absolute;right:10px;top:9px;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:#EEF1FF;color:#2F4BFF;cursor:pointer;transition:background .15s,transform .12s}'
+      + '.xz-mic:hover{background:#DCE3FF}.xz-mic:active{transform:scale(.92)}.xz-mic:focus-visible{outline:2px solid #2F4BFF;outline-offset:2px}'
+      + '.xz-mic.on{background:#E5484D;color:#fff;animation:xzMicPulse 1.2s ease-in-out infinite}.xz-mic.busy{background:#EEF1FF;color:#8A91A5;cursor:progress}'
+      + '@keyframes xzMicPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.35)}50%{box-shadow:0 0 0 7px rgba(229,72,77,0)}}'
+      + '@media (prefers-reduced-motion:reduce){.xz-mic.on{animation:none}}';
+    document.head.appendChild(st);
+  }
+  const bindOf = el => el.getAttribute('data-bind') || '';
+  const fieldOf = bind => bind ? document.querySelector('#app [data-bind="' + bind.replace(/"/g, '') + '"]') : null;
+  /* дописать текст в поле, а если поля на экране нет, прямо в состояние сайта по пути data-bind */
+  function miniPut(bind, text) {
+    const add = String(text || '').trim(); if (!add) return;
+    const el = fieldOf(bind), max = el && el.maxLength > 0 ? el.maxLength : 1500;
+    if (el) {
+      const base = String(el.value || '').replace(/\s+$/, ''), v = (base + (base ? ' ' : '') + add).slice(0, max);
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      try { Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); } catch (e) { el.value = v; }
+      el.dispatchEvent(new Event('input', {bubbles:true}));
+      return;
+    }
+    try { const keys = bind.split('.'); let o = S; for (let i = 0; i < keys.length - 1; i++) { if (o[keys[i]] == null || typeof o[keys[i]] !== 'object') return; o = o[keys[i]]; }
+      const k = keys[keys.length - 1], base = String(o[k] || '').replace(/\s+$/, ''); o[k] = (base + (base ? ' ' : '') + add).slice(0, max); } catch (e) {}
+  }
+  function miniPaint() {
+    document.querySelectorAll('#app .xz-mic').forEach(b => { const on = !!(mini && mini.bind === b.dataset.bind);
+      b.classList.toggle('on', on && !!mini.rec); b.classList.toggle('busy', on && !!mini.busy);
+      b.setAttribute('aria-label', on && mini.rec ? 'Остановить запись' : on && mini.busy ? 'Распознаём речь' : 'Надиктовать');
+      b.setAttribute('aria-pressed', on && mini.rec ? 'true' : 'false'); });
+  }
+  function miniRelease(m) { try { if (m && m.stream) m.stream.getTracks().forEach(t => t.stop()); } catch (e) {} if (m) m.stream = null; }
+  function miniSend(m, blob) {
+    m.busy = true; miniPaint();
+    const fd = new FormData(), ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
+    fd.append('file', blob, 'speech.' + ext);
+    let ctl = null; try { ctl = new AbortController(); } catch (e) {}
+    const t = setTimeout(() => { if (ctl) ctl.abort(); }, WAIT_MS);
+    fetch(API + 'transcribe', {method:'POST', body:fd, credentials:'same-origin', headers:{'Accept':'application/json'}, signal:ctl ? ctl.signal : undefined})
+      .then(r => r.ok ? r.json() : null, () => null).catch(() => null)
+      .then(d => { clearTimeout(t); if (d && typeof d.text === 'string') miniPut(m.bind, d.text); if (mini === m) mini = null; miniPaint(); });
+  }
+  function miniStop(m) {
+    clearTimeout(m.timer);
+    if (m.rec && m.rec.state !== 'inactive') { try { m.rec.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); } }
+  }
+  async function miniStart(bind) {
+    if (busy || rec || starting || (mini && (mini.busy || mini.starting))) return; /* идёт другая запись или распознавание */
+    if (mini && mini.rec) { const same = mini.bind === bind; miniStop(mini); if (same) return; }
+    const m = mini = {bind, rec:null, stream:null, chunks:[], timer:null, busy:false, starting:true}; miniPaint();
+    let st; try { st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
+    catch (e) { if (mini === m) mini = null; miniPaint(); return; }
+    if (mini !== m) { try { st.getTracks().forEach(x => x.stop()); } catch (e) {} return; }
+    m.stream = st; m.starting = false;
+    const type = pickType(); let r;
+    try { r = new MediaRecorder(st, type ? {mimeType:type, audioBitsPerSecond:48000} : {audioBitsPerSecond:48000}); }
+    catch (e) { try { r = new MediaRecorder(st); } catch (x) { miniRelease(m); mini = null; miniPaint(); return; } }
+    r.ondataavailable = e => { if (e.data && e.data.size) m.chunks.push(e.data); };
+    r.onstop = () => { const parts = m.chunks; m.chunks = []; m.rec = null; miniRelease(m);
+      const blob = new Blob(parts, {type:(r.mimeType || type || 'audio/webm')});
+      if (!blob.size) { if (mini === m) mini = null; miniPaint(); return; }
+      miniSend(m, blob); };
+    try { if (/webm|ogg/.test(r.mimeType || type)) r.start(1000); else r.start(); } catch (e) { miniRelease(m); mini = null; miniPaint(); return; }
+    m.rec = r; m.timer = setTimeout(() => miniStop(m), 60000); miniPaint();
+  }
+  function miniMount() {
+    if (S.view === 'describe') return;
+    document.querySelectorAll(MINI_SEL).forEach(el => {
+      const host = el.parentElement, bind = bindOf(el); if (!host || !bind || host.querySelector(':scope > .xz-mic')) return;
+      host.classList.add('xz-mic-host');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'xz-mic'; b.dataset.bind = bind; b.innerHTML = MIC;
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); miniStart(bind); });
+      el.insertAdjacentElement('afterend', b);
+    });
+    miniPaint();
+  }
+  function miniInit() {
+    miniStyle();
+    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments); try { miniMount(); } catch (e) {} return r; }; }
+    /* поле своего варианта появляется после отметки Другое без полной перерисовки: следим за экраном */
+    try { new MutationObserver(() => { try { miniMount(); } catch (e) {} }).observe(document.getElementById('app'), {childList:true, subtree:true}); } catch (e) {}
+    miniMount();
+  }
+
   fetch(API + 'health', {credentials:'same-origin', headers:{'Accept':'application/json'}})
     .then(r => r.ok ? r.json() : null, () => null)
     .catch(() => null)
@@ -215,6 +309,7 @@
       if (typeof A === 'undefined' || !A || typeof S === 'undefined' || !S) return;
       if (!hook()) return;
       A.voice = voice;
+      try { miniInit(); } catch (e) { try { console.error('x-z-voice: кнопки голоса в полях не включены', e); } catch (x) {} }
       /* встроенный путь мог сказать, что голоса нет: на сервере он есть */
       if (S.voice === 'off') { S.voice = 'idle'; if (S.view === 'describe') ui(); }
     })

@@ -556,7 +556,11 @@ V.frole = () => { const q = QBANK.common.role; return `<div class="fpage fsoft${
   ${qRows('role', true)}
   ${fxErr('q-err')}
   ${fxNext('froleNext', 'Продолжить')}</div>`; };
-A.froleNext = () => { const e = ansErr('role'); if (e) return fxFail(e); S.err = ''; if (S.seen && S.fx.pos) return fxToReady(); go('fpos'); };
+/* должность нужна тем, кто согласует решение: кто решает сам, уже всё сказал ролью */
+const fxRoleSelf = () => { const o = (QBANK.common.role.o[0] || [])[0]; return !!o && S.fx.ans.role === o; };
+A.froleNext = () => { const e = ansErr('role'); if (e) return fxFail(e); S.err = '';
+  if (fxRoleSelf() && !S.fx.pos) return S.seen ? fxToReady() : fxGen();
+  if (S.seen && S.fx.pos) return fxToReady(); go('fpos'); };
 
 /* должность: обязательный шаг, поиск по английской и русской строке */
 const posText = p => { p = p === undefined ? S.fx.pos : p; if (!p) return null; if (p.own) return p.own; const o = QBANK.common.position.o[p.i]; return o ? o.ru : null; };
@@ -613,7 +617,7 @@ function bGroups() { const f = S.fx, set = qsetId(), q = k => set + ':' + k, als
       {k:'size', l:'Сотрудников', v:f.ans.size || null, ed:'modal'},
       {k:'industry', l:'Отрасль', v:sec || null, sub:(S.nk.near && S.nk.typed ? 'Вы написали: ' + S.nk.typed + '. ' : '') + (f.expInd ? 'Важен опыт в этой отрасли' : ''), ed:'modal'},
       {k:'role', l:'Роль в решении', v:ansText('role'), ed:'modal'},
-      {k:'position', l:'Должность', v:posText(), ed:'go'}],
+      ...(fxRoleSelf() && !posText() ? [] : [{k:'position', l:'Должность', v:posText(), ed:'go'}])],
     money:[
       {k:'budget', l:'Бюджет', v:budgetText() || (S.budget.mode === 'none' ? 'Пока не знаю, подскажут исполнители' : null), ed:'go'},
       {k:'start', l:'Старт', v:ansText('start'), ed:'modal'}]};
@@ -684,11 +688,50 @@ V.ready = () => { const [n, N] = fxCount(); return `<div class="fpage fbr${fxA()
     <nav class="ftoc" aria-label="Разделы брифа">${FX_TOC.map((t, i) => `<button type="button" class="ftoc-a${i === 0 ? ' on' : ''}" data-a="fxToc" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav>
     <div class="fbr-cards">${fxCards(false)}</div>
   </div></div>
+  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф, чтобы показать руководителю</button></p>
   <div class="fdock"><div class="fdock-in">
     <div class="fring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="${FX_RC}" stroke-dashoffset="${(FX_RC * (1 - n / N)).toFixed(1)}"/></svg><span class="fring-n">${n}/${N}</span></div>
     <div class="fdock-t"><b><span class="fdock-w">Бриф заполнен: </span>${n} из ${N}</b><span>Бесплатно. Бриф увидят не больше ${FX_GEN_N[MAXP] || MAXP} исполнителей, выбирать никого не обязательно.</span></div>
     <button class="btn primary fbtn" data-a="fxSend">Получить предложения команд${FX_ARR}</button>
   </div></div>${fxModal()}`; };
+/* бриф одним файлом: его показывают собственнику или партнёру, поэтому берём то же, что человек видит на экране */
+A.fxGive = () => {
+  const box = document.querySelector('.fbr-cards'); if (!box) return;
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:700px';
+  document.body.appendChild(host);
+  const esc2 = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[c]));
+  const parts = [];
+  box.querySelectorAll('.fcard').forEach(card => {
+    const c = card.cloneNode(true);
+    c.querySelectorAll('button, form, .frow-e, .frow-add, .sr, .frow.empty, summary').forEach(n => n.remove());
+    c.querySelectorAll('details').forEach(n => n.open = true);
+    host.appendChild(c);
+    const h = c.querySelector('h2'), head = h ? h.innerText.trim() : '';
+    if (h) h.remove();
+    const body = (c.innerText || '').split('\n').map(x => x.trim()).filter(x => x && x !== 'Не указано').join('\n');
+    if (body) parts.push('<h2>' + esc2(head) + '</h2><pre>' + esc2(body) + '</pre>');
+    c.remove();
+  });
+  host.remove();
+  if (!parts.length) return;
+  const who = (S.fx.company || '').trim(), d = new Date();
+  const html = '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>Бриф: ' + esc2(fxMainLabel()) + '</title><style>'
+    + 'body{font:16px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#0E1326;max-width:720px;margin:40px auto;padding:0 20px}'
+    + 'h1{font-size:26px;line-height:1.25;margin:0 0 6px}h2{font-size:17px;margin:28px 0 8px}'
+    + '.d{color:#6B7280;margin:0 0 10px}pre{white-space:pre-wrap;font:inherit;margin:0}'
+    + 'footer{color:#6B7280;font-size:14px;margin-top:34px;border-top:1px solid #E5E7EB;padding-top:12px}'
+    + '</style></head><body><h1>' + esc2(fxMainLabel()) + '</h1><p class="d">'
+    + (who ? esc2(who) + '. ' : '') + 'Бриф собран на Хорде ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '.</p>'
+    + parts.join('') + '<footer>Хорда: бизнес описывает задачу, команды отвечают ценой и сроком.</footer></body></html>';
+  try {
+    const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'Бриф.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) {}
+};
 /* оглавление: прокрутка к разделу и подсветка текущего */
 A.fxToc = d => { const el = document.getElementById('fb-' + d.id); if (!el) return; const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth <= 1080 ? 76 : 96);
   window.scrollTo({top:y, behavior:calm ? 'auto' : 'smooth'}); FX_TOC_LOCK = Date.now(); fxTocMark(d.id); };

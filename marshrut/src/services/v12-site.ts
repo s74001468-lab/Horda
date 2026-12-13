@@ -95,7 +95,33 @@ const nameFromTitle = (title: string) =>
 
 type SiteDeps = ModelDeps & { fetch?: FetchDeps };
 
-const empty = (host: string, ms: number): SiteResponse => ({ found: false, host, name: '', about: '', industry: null, city: null, provider: 'rules', ms });
+const empty = (host: string, ms: number, why: SiteResponse['why'] = null): SiteResponse => ({ found: false, host, name: '', about: '', industry: null, city: null, why, provider: 'rules', ms });
+
+/** Разметка организации на странице (JSON-LD, schema.org): название, описание, город. Многие сайты на конструкторах её ставят */
+export function orgFacts(html: string): { name: string; description: string; city: string } {
+  const out = { name: '', description: '', city: '' };
+  const blocks = html.slice(0, 600_000).match(/<script[^<>]*application\/ld\+json[^<>]*>[\s\S]{0,20000}?<\/script>/gi) ?? [];
+  for (const block of blocks.slice(0, 6)) {
+    let data: unknown;
+    try {
+      data = JSON.parse(block.replace(/^<script[^<>]*>/i, '').replace(/<\/script>$/i, ''));
+    } catch {
+      continue;
+    }
+    const items = (Array.isArray(data) ? data : [data]).flatMap((item) => (item && typeof item === 'object' && Array.isArray((item as { '@graph'?: unknown[] })['@graph']) ? (item as { '@graph': unknown[] })['@graph'] : [item]));
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      const o = item as Record<string, unknown>;
+      const type = String(o['@type'] ?? '');
+      if (!/Organization|LocalBusiness|Store|Restaurant|Hotel|Corporation|MedicalBusiness|AutoDealer|Company/i.test(type)) continue;
+      if (!out.name && typeof o.name === 'string') out.name = o.name.slice(0, 120);
+      if (!out.description && typeof o.description === 'string') out.description = o.description.slice(0, 300);
+      const address = o.address as Record<string, unknown> | undefined;
+      if (!out.city && address && typeof address === 'object' && typeof address.addressLocality === 'string') out.city = address.addressLocality.slice(0, 60);
+    }
+  }
+  return out;
+}
 
 /** Карточка компании по адресу сайта. Никогда не бросает исключений. attempts: сколько раз вызвана модель */
 export async function companyFromSite(
@@ -116,15 +142,20 @@ export async function companyFromSite(
   let facts: PageFacts;
   try {
     const page = await fetchPage(url.toString(), deps.fetch);
-    if (!page.ok) return done(empty(host, 0));
+    if (!page.ok) return done(empty(host, 0, page.reason === 'blocked' || page.reason === 'unreachable' ? 'closed' : null));
     facts = pageFacts(page.html);
+    // разметка организации дополняет то, чего нет в шапке страницы
+    const org = orgFacts(page.html);
+    if (!facts.siteName && org.name) facts.siteName = org.name;
+    if (!facts.description && org.description) facts.description = org.description;
+    if (org.city) facts.text = `${facts.text} ${org.city}`.trim();
   } finally {
     s.active -= 1;
   }
 
   // Всё, что есть на странице: по этому тексту сверяются название и город
   const pageText = [facts.title, facts.siteName, facts.description, ...facts.headings, facts.text].filter(Boolean).join('\n');
-  if (flat(pageText).length < 40) return done(empty(host, 0));
+  if (flat(pageText).length < 40) return done(empty(host, 0, 'empty'));
 
   // Запасной ответ без модели: только то, что сайт сам написал о себе в заголовке и описании
   const ruleName = cleanName(facts.siteName, pageText) || cleanName(nameFromTitle(facts.title), pageText);
@@ -132,7 +163,7 @@ export async function companyFromSite(
   const ruleAbout = aboutProblem(ruleAboutRaw) ? '' : ruleAboutRaw;
   const ruleIndustry = industryFor(pageText, null, [], industries, catalog);
   const ruleCity = cityIn(pageText);
-  const rules: SiteResponse = { found: Boolean(ruleName || ruleAbout), host, name: ruleName, about: ruleAbout, industry: ruleIndustry, city: ruleCity, provider: 'rules', ms: 0 };
+  const rules: SiteResponse = { found: Boolean(ruleName || ruleAbout), host, name: ruleName, about: ruleAbout, industry: ruleIndustry, city: ruleCity, why: null, provider: 'rules', ms: 0 };
 
   const user = JSON.stringify({
     адрес: host,
@@ -163,5 +194,5 @@ export async function companyFromSite(
   // Город принимается, только если он назван на странице
   const cityRaw = plainText(answer.data.city);
   const city = cityRaw && cityRaw.length <= 60 && flat(pageText).includes(flat(cityRaw).slice(0, Math.max(4, cityRaw.length - 2))) ? cityRaw : ruleCity;
-  return done({ found: Boolean(name || about), host, name, about, industry, city, provider, ms: 0 }, answer.attempts);
+  return done({ found: Boolean(name || about), host, name, about, industry, city, why: null, provider, ms: 0 }, answer.attempts);
 }

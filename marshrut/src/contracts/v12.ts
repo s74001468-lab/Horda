@@ -260,6 +260,8 @@ export const SiteResponseSchema = z.object({
   /** id отрасли из сида или null */
   industry: z.string().max(60).nullable(),
   city: z.string().max(60).nullable(),
+  /** Почему не прочитали: closed (сайт закрыт защитой от роботов или не отвечает на запросы из-за границы), empty (на странице нет текста) */
+  why: z.enum(['closed', 'empty']).nullable().optional().default(null),
   provider: ProviderSchema,
   ms: z.number().nonnegative(),
 });

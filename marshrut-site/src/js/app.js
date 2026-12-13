@@ -109,7 +109,9 @@ const A = {
   pOpen(d) { S.openReq = d.id; S.offer = {price:'', weeks:'', goal:'', sprice:'', sterm:'', credit:true, questions:''}; S.offerErr = ''; go('pReq'); },
   pExample() { const r = inbox().find(x => x.id === S.openReq), s = sols[r.task], sums = casesOf(r.task, S.me.id).map(c => c.sum);
     S.offer = {price:String(sums.length ? Math.max(...sums) : s.price.min), weeks:String(s.weeks.min), goal:`${s.metric} ${s.dir === 'decrease' ? 'ниже' : 'выше'} на ${s.pct}%`, sprice: r.survey ? '18000' : '', sterm: r.survey ? 'созвон и страница выводов за 2 дня' : '', credit:true, questions:S.offer.questions}; S.offerErr = ''; render(); },
-  pDecline() { const r = inbox().find(x => x.id === S.openReq); r.declined[S.me.id] = true; render(true); },
+  pDecline() { S.declineAsk = true; render(true); },
+  pDeclineNo() { S.declineAsk = false; render(true); },
+  pDeclineOk() { S.declineAsk = false; const r = inbox().find(x => x.id === S.openReq); r.declined[S.me.id] = true; render(true); },
   toCustomer() { go('request', 'customer'); }
 };
 const F = {
@@ -232,7 +234,8 @@ function render(top) {
 }
 window.addEventListener('scroll', onScroll, {passive:true});
 window.addEventListener('resize', () => { onScroll(); tuneWall(); }, {passive:true});
-window.addEventListener('popstate', e => { const n = e.state && typeof e.state.n === 'number' ? e.state.n : null; if (n === null) return; const backward = n < S.hpos; S.hpos = n; if (backward && S.stack.length) back(); });
+window.addEventListener('popstate', e => { const n = e.state && typeof e.state.n === 'number' ? e.state.n : null; if (n === null || n === S.hpos) return;
+  const backward = n < S.hpos; if (navTo(n)) return; S.hpos = n; if (backward && S.stack.length) back(); });
 /* второй щелчок двойного нажатия не должен попасть в кнопку, которая встала на то же место на новом экране */
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; if (e.detail > 1 && Date.now() - S.navAt < 500) return; const fn = A[el.dataset.a]; if (fn) fn(el.dataset); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'own-input') { e.preventDefault(); const b = document.getElementById('next'); if (b) b.click(); } });

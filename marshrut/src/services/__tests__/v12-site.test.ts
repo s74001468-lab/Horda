@@ -4,8 +4,8 @@ import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
 import { seed } from '../../seed';
 import { gzipSync } from 'node:zlib';
-import { decodePage, fetchPage, isPublicIPv4, normalizeSiteUrl, pageFacts, SITE_LIMITS, stripBlocks, unpack, type FetchDeps, type RawPage } from '../../server/safe-fetch';
-import { aboutProblem, cleanName, companyFromSite, resetSiteState, SITE_USE } from '../v12-site';
+import { decodePage, fetchPage, isPublicIPv4, looksLikeChallenge, normalizeSiteUrl, pageFacts, SITE_LIMITS, stripBlocks, unpack, type FetchDeps, type RawPage } from '../../server/safe-fetch';
+import { aboutProblem, cleanName, companyFromSite, orgFacts, resetSiteState, SITE_USE } from '../v12-site';
 
 const html = (body: string, head = '') => `<!doctype html><html><head><title>Теплицы Кубани: овощи круглый год</title>${head}</head><body>${body}</body></html>`;
 const PAGE = html(
@@ -200,3 +200,26 @@ describe('карточка компании по сайту', () => {
     expect(pages.asked.length).toBe(before);
   });
 });
+
+describe('сайт закрыт от программ', () => {
+  it('страница-проверка вы не робот распознаётся, обычная страница нет', async () => {
+    const challenge = '<!DOCTYPE html><html><head><meta name="robots" content="noindex, nofollow, noai"><title></title><style>body{margin:0}</style></head><body><script>var a=1</script></body></html>';
+    expect(looksLikeChallenge(challenge)).toBe(true);
+    expect(looksLikeChallenge('<html><head><title>Проверка браузера</title></head><body>Checking your browser before accessing</body></html>')).toBe(true);
+    expect(looksLikeChallenge(PAGE)).toBe(false);
+    // длинный скрипт проверки, который не кончается в начале страницы
+    expect(looksLikeChallenge(`<html><head><meta name="robots" content="noai"><title></title></head><body>Loading...<script>${'var x = 1; '.repeat(3000)}</script></body></html>`)).toBe(true);
+    const closed = site({ 'https://shop.ru/': ok(challenge) });
+    expect(await fetchPage('shop.ru', closed)).toEqual({ ok: false, reason: 'blocked' });
+    const forbidden = site({ 'https://shop.ru/': { status: 403, headers: {}, body: Buffer.alloc(0) } });
+    expect(await fetchPage('shop.ru', forbidden)).toEqual({ ok: false, reason: 'blocked' });
+    expect(await run('shop.ru', closed)).toMatchObject({ found: false, why: 'closed' });
+  });
+
+  it('разметка организации даёт название, описание и город', () => {
+    const html = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Южный дом","description":"Строим частные дома под ключ","address":{"addressLocality":"Краснодар"}}</script>';
+    expect(orgFacts(html)).toEqual({ name: 'Южный дом', description: 'Строим частные дома под ключ', city: 'Краснодар' });
+    expect(orgFacts('<script type="application/ld+json">не json</script>')).toEqual({ name: '', description: '', city: '' });
+  });
+});
+

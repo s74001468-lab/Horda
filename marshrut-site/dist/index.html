@@ -627,6 +627,11 @@ button.opt-row .plus{width:28px;height:28px;border-radius:50%;background:var(--f
 .faq p{padding:0 0 20px;color:var(--mute);max-width:44em}
 @media (max-width:760px){.phero{padding:32px 16px 40px}.phero h1{font-size:36px;letter-spacing:-.04em}.phero .sub{font-size:17px}.cta .btn{flex:1 1 100%}.psec{padding:0 16px 56px}.psec h2.t{font-size:28px}.card{padding:20px;border-radius:20px}}
 
+/* подтверждение отказа от запроса */
+.pdecl{margin:10px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--fog)}
+.pdecl p{margin:0 0 12px}
+.pdecl-b{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+
 /* общий выбор из списка с поиском: видно четыре строки */
 .pks{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;color:var(--ink);text-align:left}
 .pks-f{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-bottom:1px solid var(--line);color:#8A90A2}
@@ -1278,6 +1283,10 @@ body.fm-open{overflow:hidden}
 }
 /* вилка окупаемости длиннее одного числа: на телефоне переносится, а не раздвигает страницу */
 @media (max-width:480px){.fv .fcast-v,.fcast-v{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,8.5vw,40px);line-height:1.1}}
+
+/* ссылка под карточками брифа: его уносят собственнику или партнёру */
+.fbr-give{margin:20px 0 0;text-align:center}
+.fbr-give .link{font-size:15px}
 
 /* ---------- FE6: команды под задачу, страница компании, окна выбора, бриф глазами исполнителя. Классы на g ---------- */
 /* знак компании */
@@ -3151,11 +3160,16 @@ function newSel() { return {st:['doing', 'todo', 'todo', 'todo'], app:{inn:'', t
 function syncUrl() { try { history.replaceState({n:S.hpos}, '', S.role === 'performer' ? '#ispolnitelyam' : location.pathname + location.search); } catch (e) {} }
 function stopScan() { if (S.scanT) { clearTimeout(S.scanT); S.scanT = null; } }
 /* уход с экрана сканирования не оставляет его в истории: назад с любого шага ведёт на осмысленный экран */
+/* каждая запись истории помнит свой экран: тогда кнопки браузера назад и вперёд ведут туда же, куда вели шаги */
+const NAVH = {};
+const navKeep = () => { NAVH[S.hpos] = [S.view, S.role, S.stack.slice()]; };
+function navTo(n) { const h = NAVH[n]; if (!h) return false; stopScan(); S.navAt = Date.now();
+  S.hpos = n; S.view = h[0]; S.role = h[1]; S.stack = h[2].slice(); S.edit = null; S.err = ''; syncUrl(); render(true); return true; }
 function go(view, role) { const fromScan = S.view === 'scan'; stopScan(); S.navAt = Date.now();
-  if (!fromScan) { S.stack.push([S.view, S.role]); S.hpos = ++S.hseq; try { history.pushState({n:S.hpos}, ''); } catch (e) {} }
-  S.view = view; if (role) S.role = role; syncUrl(); render(true); }
-function swap(view) { stopScan(); S.navAt = Date.now(); S.view = view; render(true); }
-function back() { stopScan(); S.navAt = Date.now(); const e = S.stack.pop(); if (e) { S.view = e[0]; S.role = e[1]; } else S.view = S.role === 'performer' ? 'pHome' : 'home'; S.edit = null; S.err = ''; syncUrl(); render(true); }
+  if (!fromScan) { navKeep(); S.stack.push([S.view, S.role]); S.hpos = ++S.hseq; try { history.pushState({n:S.hpos}, ''); } catch (e) {} }
+  S.view = view; if (role) S.role = role; navKeep(); syncUrl(); render(true); }
+function swap(view) { stopScan(); S.navAt = Date.now(); S.view = view; navKeep(); render(true); }
+function back() { stopScan(); S.navAt = Date.now(); const e = S.stack.pop(); if (e) { S.view = e[0]; S.role = e[1]; } else S.view = S.role === 'performer' ? 'pHome' : 'home'; S.edit = null; S.err = ''; navKeep(); syncUrl(); render(true); }
 /* стрелка Назад в шапке идёт через историю браузера, когда текущая запись истории наша: так стрелка и кнопка браузера не расходятся */
 function uiBack() { let ours = false; try { ours = S.stack.length > 0 && S.hpos > 0 && history.state && history.state.n === S.hpos; } catch (e) {} if (ours) history.back(); else back(); }
 function fixPicks() { const list = market(); S.picks = (S.picks || []).filter(id => list.some(p => p.id === id)); if (!S.picks.length) S.picks = defaultPicks(); }
@@ -3600,7 +3614,7 @@ V.pReq = () => { const me = S.me, r = inbox().find(x => x.id === S.openReq), s =
     ${S.offerErr ? `<p class="err" role="alert">${esc(S.offerErr)}</p>` : ''}
     <button class="btn primary" type="submit">Отправить ответ</button>
     <p class="small">Цену заказчик увидит рядом с вашими подтверждёнными результатами. Соперников по запросу не больше трёх.</p>
-    <button type="button" class="link" data-a="pDecline">Отказаться: задача не по моему профилю</button>
+    ${S.declineAsk ? `<div class="pdecl" role="group" aria-label="Подтвердите отказ"><p>Отказаться от этого запроса? Он уйдёт из входящих, и вернуться к нему будет нельзя.</p><span class="pdecl-b"><button type="button" class="btn" data-a="pDeclineOk">Да, отказаться</button><button type="button" class="link" data-a="pDeclineNo">Остаться</button></span></div>` : `<button type="button" class="link" data-a="pDecline">Отказаться: задача не по моему профилю</button>`}
   </form>`}`; };
 
 
@@ -3694,7 +3708,7 @@ V.pSel = () => { const s = S.sel, d = selDecision();
   <ol class="hsel" aria-label="Шаги отбора">${SEL.map((e, i) => hselRow(e, i, btn)).join('')}</ol>
   <div class="grid g2">
     <div class="card"><h2>Что будет после входа</h2><ul class="ticks"><li>${ICON.check}<span>Запросы приходят только по вашим типам задач, в каждом есть цифры заказчика</span></li><li>${ICON.check}<span>Один запрос получают не больше ${({2:'двух', 3:'трёх', 4:'четырёх'})[MAXP] || MAXP} исполнителей</span></li><li>${ICON.check}<span>Входящие бесплатны. Платите только за отклик на бриф, ориентир 1 200 - 3 500 ₽</span></li></ul></div>
-    <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
+    <div class="card"><h2>Что важно знать заранее</h2><ul class="ticks"><li>${ICON.check}<span>Вы принимаете соглашение о конфиденциальности: бриф и данные заказчика только для оценки задачи, без передачи третьим лицам и без загрузки в сторонние нейросети без его согласия</span></li><li>${ICON.check}<span>Проходной балл нужен на каждом этапе, один этап другим не перекрывается</span></li><li>${ICON.check}<span>Конкурентов на разговоре нет, цену в пробе коллега не видит. По замыслу запись хранится 30 дней и доступна только оценщикам</span></li><li>${ICON.check}<span>Если не пройдёте, получите разбор по критериям и сможете вернуться через три месяца</span></li></ul></div>
   </div>
   <div class="proto"><b>Для показа</b><span>Отбор хранится в памяти страницы: после обновления он начнётся заново.</span><div class="actions"><button class="btn quiet" data-a="selReset">Начать отбор заново</button></div></div>`; };
 
@@ -3936,7 +3950,9 @@ const A = {
   pOpen(d) { S.openReq = d.id; S.offer = {price:'', weeks:'', goal:'', sprice:'', sterm:'', credit:true, questions:''}; S.offerErr = ''; go('pReq'); },
   pExample() { const r = inbox().find(x => x.id === S.openReq), s = sols[r.task], sums = casesOf(r.task, S.me.id).map(c => c.sum);
     S.offer = {price:String(sums.length ? Math.max(...sums) : s.price.min), weeks:String(s.weeks.min), goal:`${s.metric} ${s.dir === 'decrease' ? 'ниже' : 'выше'} на ${s.pct}%`, sprice: r.survey ? '18000' : '', sterm: r.survey ? 'созвон и страница выводов за 2 дня' : '', credit:true, questions:S.offer.questions}; S.offerErr = ''; render(); },
-  pDecline() { const r = inbox().find(x => x.id === S.openReq); r.declined[S.me.id] = true; render(true); },
+  pDecline() { S.declineAsk = true; render(true); },
+  pDeclineNo() { S.declineAsk = false; render(true); },
+  pDeclineOk() { S.declineAsk = false; const r = inbox().find(x => x.id === S.openReq); r.declined[S.me.id] = true; render(true); },
   toCustomer() { go('request', 'customer'); }
 };
 const F = {
@@ -4059,7 +4075,8 @@ function render(top) {
 }
 window.addEventListener('scroll', onScroll, {passive:true});
 window.addEventListener('resize', () => { onScroll(); tuneWall(); }, {passive:true});
-window.addEventListener('popstate', e => { const n = e.state && typeof e.state.n === 'number' ? e.state.n : null; if (n === null) return; const backward = n < S.hpos; S.hpos = n; if (backward && S.stack.length) back(); });
+window.addEventListener('popstate', e => { const n = e.state && typeof e.state.n === 'number' ? e.state.n : null; if (n === null || n === S.hpos) return;
+  const backward = n < S.hpos; if (navTo(n)) return; S.hpos = n; if (backward && S.stack.length) back(); });
 /* второй щелчок двойного нажатия не должен попасть в кнопку, которая встала на то же место на новом экране */
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; if (e.detail > 1 && Date.now() - S.navAt < 500) return; const fn = A[el.dataset.a]; if (fn) fn(el.dataset); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'own-input') { e.preventDefault(); const b = document.getElementById('next'); if (b) b.click(); } });
@@ -6719,7 +6736,11 @@ V.frole = () => { const q = QBANK.common.role; return `<div class="fpage fsoft${
   ${qRows('role', true)}
   ${fxErr('q-err')}
   ${fxNext('froleNext', 'Продолжить')}</div>`; };
-A.froleNext = () => { const e = ansErr('role'); if (e) return fxFail(e); S.err = ''; if (S.seen && S.fx.pos) return fxToReady(); go('fpos'); };
+/* должность нужна тем, кто согласует решение: кто решает сам, уже всё сказал ролью */
+const fxRoleSelf = () => { const o = (QBANK.common.role.o[0] || [])[0]; return !!o && S.fx.ans.role === o; };
+A.froleNext = () => { const e = ansErr('role'); if (e) return fxFail(e); S.err = '';
+  if (fxRoleSelf() && !S.fx.pos) return S.seen ? fxToReady() : fxGen();
+  if (S.seen && S.fx.pos) return fxToReady(); go('fpos'); };
 
 /* должность: обязательный шаг, поиск по английской и русской строке */
 const posText = p => { p = p === undefined ? S.fx.pos : p; if (!p) return null; if (p.own) return p.own; const o = QBANK.common.position.o[p.i]; return o ? o.ru : null; };
@@ -6776,7 +6797,7 @@ function bGroups() { const f = S.fx, set = qsetId(), q = k => set + ':' + k, als
       {k:'size', l:'Сотрудников', v:f.ans.size || null, ed:'modal'},
       {k:'industry', l:'Отрасль', v:sec || null, sub:(S.nk.near && S.nk.typed ? 'Вы написали: ' + S.nk.typed + '. ' : '') + (f.expInd ? 'Важен опыт в этой отрасли' : ''), ed:'modal'},
       {k:'role', l:'Роль в решении', v:ansText('role'), ed:'modal'},
-      {k:'position', l:'Должность', v:posText(), ed:'go'}],
+      ...(fxRoleSelf() && !posText() ? [] : [{k:'position', l:'Должность', v:posText(), ed:'go'}])],
     money:[
       {k:'budget', l:'Бюджет', v:budgetText() || (S.budget.mode === 'none' ? 'Пока не знаю, подскажут исполнители' : null), ed:'go'},
       {k:'start', l:'Старт', v:ansText('start'), ed:'modal'}]};
@@ -6847,11 +6868,50 @@ V.ready = () => { const [n, N] = fxCount(); return `<div class="fpage fbr${fxA()
     <nav class="ftoc" aria-label="Разделы брифа">${FX_TOC.map((t, i) => `<button type="button" class="ftoc-a${i === 0 ? ' on' : ''}" data-a="fxToc" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav>
     <div class="fbr-cards">${fxCards(false)}</div>
   </div></div>
+  <p class="fbr-give"><button type="button" class="link" data-a="fxGive">Скачать бриф, чтобы показать руководителю</button></p>
   <div class="fdock"><div class="fdock-in">
     <div class="fring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" cx="26" cy="26" r="22" stroke-dasharray="${FX_RC}" stroke-dashoffset="${(FX_RC * (1 - n / N)).toFixed(1)}"/></svg><span class="fring-n">${n}/${N}</span></div>
     <div class="fdock-t"><b><span class="fdock-w">Бриф заполнен: </span>${n} из ${N}</b><span>Бесплатно. Бриф увидят не больше ${FX_GEN_N[MAXP] || MAXP} исполнителей, выбирать никого не обязательно.</span></div>
     <button class="btn primary fbtn" data-a="fxSend">Получить предложения команд${FX_ARR}</button>
   </div></div>${fxModal()}`; };
+/* бриф одним файлом: его показывают собственнику или партнёру, поэтому берём то же, что человек видит на экране */
+A.fxGive = () => {
+  const box = document.querySelector('.fbr-cards'); if (!box) return;
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:700px';
+  document.body.appendChild(host);
+  const esc2 = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[c]));
+  const parts = [];
+  box.querySelectorAll('.fcard').forEach(card => {
+    const c = card.cloneNode(true);
+    c.querySelectorAll('button, form, .frow-e, .frow-add, .sr, .frow.empty, summary').forEach(n => n.remove());
+    c.querySelectorAll('details').forEach(n => n.open = true);
+    host.appendChild(c);
+    const h = c.querySelector('h2'), head = h ? h.innerText.trim() : '';
+    if (h) h.remove();
+    const body = (c.innerText || '').split('\n').map(x => x.trim()).filter(x => x && x !== 'Не указано').join('\n');
+    if (body) parts.push('<h2>' + esc2(head) + '</h2><pre>' + esc2(body) + '</pre>');
+    c.remove();
+  });
+  host.remove();
+  if (!parts.length) return;
+  const who = (S.fx.company || '').trim(), d = new Date();
+  const html = '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>Бриф: ' + esc2(fxMainLabel()) + '</title><style>'
+    + 'body{font:16px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#0E1326;max-width:720px;margin:40px auto;padding:0 20px}'
+    + 'h1{font-size:26px;line-height:1.25;margin:0 0 6px}h2{font-size:17px;margin:28px 0 8px}'
+    + '.d{color:#6B7280;margin:0 0 10px}pre{white-space:pre-wrap;font:inherit;margin:0}'
+    + 'footer{color:#6B7280;font-size:14px;margin-top:34px;border-top:1px solid #E5E7EB;padding-top:12px}'
+    + '</style></head><body><h1>' + esc2(fxMainLabel()) + '</h1><p class="d">'
+    + (who ? esc2(who) + '. ' : '') + 'Бриф собран на Хорде ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '.</p>'
+    + parts.join('') + '<footer>Хорда: бизнес описывает задачу, команды отвечают ценой и сроком.</footer></body></html>';
+  try {
+    const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'Бриф.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) {}
+};
 /* оглавление: прокрутка к разделу и подсветка текущего */
 A.fxToc = d => { const el = document.getElementById('fb-' + d.id); if (!el) return; const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth <= 1080 ? 76 : 96);
   window.scrollTo({top:y, behavior:calm ? 'auto' : 'smooth'}); FX_TOC_LOCK = Date.now(); fxTocMark(d.id); };
@@ -7766,6 +7826,7 @@ function xBelow() {
   const faq = [['Сколько это стоит бизнесу?', 'Бриф, предложения и выбор исполнителя бесплатны. Платный только разбор с инженером, стоимость назовёт менеджер.'],
     ['Я пока не знаю, какая задача нужна.', 'Назовите отрасль и посмотрите, что сделали компании вашего профиля. Или закажите разбор, и инженер найдёт задачу вместе с вами.'],
     ['Кто увидит данные компании?', `Бриф получают не больше ${mp === 4 ? 'четырёх' : mp} команд, прошедших отбор. Ваш контакт получит только та, у которой вы запросите цену.`],
+    ['Не утекут ли данные компании?', 'Каждая команда при отборе принимает соглашение о конфиденциальности: бриф и данные заказчика только для оценки задачи, без передачи третьим лицам и без загрузки в сторонние нейросети без вашего согласия. Нарушил: исключаем из реестра. Телефоны, почту и номера документов площадка скрывает до отправки языковой модели. Текст соглашения открывается в брифе.'],
     ['Я обязан кого-то выбрать?', 'Нет. Можно сравнить предложения и отложить внедрение. Бриф сохранится, к нему легко вернуться.'],
     ['Чем это удобнее поиска в интернете?', `Исполнители уже прошли отбор и получили вашу задачу. Вы сравниваете до ${mp === 4 ? 'четырёх' : mp} предложений в одном формате и никого не обзваниваете.`],
     ['Откуда цифры в кейсах?', 'Из открытых публикаций компаний и деловых СМИ, у каждого кейса ссылка и год. Эти компании не клиенты Хорды.']];
@@ -8072,6 +8133,7 @@ const PF_FAQ = [
   ['С кем я буду соревноваться?', 'Не больше чем с тремя командами, прошедшими тот же отбор. Остальные этот бриф не видят.'],
   ['Что если заказчик не ответит?', 'По стартовому правилу отклик без ответа за 7 дней не списывается. Окончательные условия назовём при запуске.'],
   ['Сколько брифов сейчас на площадке?', 'Площадка запускается в Краснодарском крае, первые брифы придут с первыми заказчиками. Лента на этой странице пока показана как пример.'],
+  ['Что с данными заказчиков?', 'При отборе вы принимаете соглашение о конфиденциальности: бриф и данные заказчика только для оценки задачи, без передачи третьим лицам и без загрузки в сторонние нейросети без согласия заказчика. Нарушение: исключение из реестра.'],
   ['Что если я не прошёл отбор?', 'Назовём причину и покажем оценки. Подать заявку снова можно через три месяца, а с новым подтверждённым внедрением раньше.']];
 
 /* цена отклика по совпадению: 50% и ниже 3 500 ₽, 90% и выше 1 200 ₽, между ними по прямой, шаг 100 ₽ */
@@ -8858,17 +8920,36 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   /* карточку задачи назвала модель, а цена и срок в прогнозе взяты по типу работ из каталога: говорим об этом прямо под блоком */
   const CAST_ID = 'xz-cast';
   const NEAR_CAST = 'Готового типа работ под такую задачу в каталоге нет. Типовую цену и окупаемость не показываем: они были бы от другой работы. Цену и срок назовут команды в ответ на бриф.';
+  /* окупаемость по бюджету, который назвал заказчик: его бюджет делим на возврат в месяц из расчёта. Считает код, модель чисел не называет */
+  function budgetPay() {
+    try {
+      const b = S.budget; if (!b || b.mode !== 'range' || typeof pos2rub !== 'function' || typeof calc !== 'function' || !(S.loss > 0) || !sols[S.task]) return '';
+      const lo = pos2rub(b.lo), hi = pos2rub(b.hi), c = calc(S.task, S.loss); if (!c || !c.ret || !c.ret[0] || !c.ret[1] || !(hi > 0)) return '';
+      const a = Math.max(0.1, Math.round(lo / c.ret[1] * 10) / 10), z = Math.max(a, Math.round(hi / c.ret[0] * 10) / 10);
+      return 'При вашем бюджете ' + range(lo, hi) + ': окупаемость ' + (typeof monthsText === 'function' ? monthsText(a, z) : num(a) + ' - ' + num(z) + ' мес.').replace(/\.$/, '') + '.';
+    } catch (e) { return ''; }
+  }
+  function budgetLine(cast) {
+    const text = budgetPay(); let n = cast.querySelector('.xz-bpay');
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('p'); n.className = 'xz-bpay';
+      n.style.cssText = 'font-size:15px;line-height:1.5;color:rgba(255,255,255,.86);margin:10px 0 0;overflow-wrap:anywhere';
+      const top = cast.querySelector('.fcast-top'); if (top) top.insertAdjacentElement('afterend', n); else cast.appendChild(n); }
+    if (n.textContent !== text) n.textContent = text;
+  }
   function castNote() {
     const old = document.getElementById(CAST_ID), cast = document.getElementById('fb-cast');
+    if (cast) budgetLine(cast);
     if (cast && nearTask()) {
       if (old) old.remove();
-      const h = cast.querySelector('#fbh-cast'); if (h && h.textContent !== 'Цена и окупаемость') h.textContent = 'Цена и окупаемость';
-      cast.querySelectorAll('.fcast-top, .fcast-f, .fhow, .fcast-for').forEach(n => { if (!n.classList.contains('xz-near')) n.style.display = 'none'; });
-      if (!cast.querySelector('.xz-near')) { const p = document.createElement('p'); p.className = 'fcast-for xz-near';
-        p.style.cssText = 'font-size:16px;line-height:1.5;color:rgba(255,255,255,.86);margin:10px 0 0;max-width:40em;overflow-wrap:anywhere'; p.textContent = NEAR_CAST;
+      const h = cast.querySelector('#fbh-cast'); if (h && h.textContent !== 'Оценка по похожему типу работ') h.textContent = 'Оценка по похожему типу работ';
+      let label = ''; try { const was = metaOrig.has(S.task) ? metaOrig.get(S.task) : null; label = cut((was && was.label) || (sols[S.task] ? sols[S.task].title : ''), 120) || ''; } catch (e) {}
+      const text = 'Точного типа работ под вашу задачу в каталоге нет. Цена, срок и окупаемость ниже посчитаны по ближайшему типу' + (label ? ': ' + (/^[А-ЯЁ][а-яё]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label).replace(/[.!?]+$/, '') : '') + '. Это ориентир, точные назовут команды.';
+      let p = cast.querySelector('.xz-near');
+      if (!p) { p = document.createElement('p'); p.className = 'xz-near';
+        p.style.cssText = 'font-size:15px;line-height:1.5;color:rgba(255,255,255,.78);margin:8px 0 12px;max-width:44em;overflow-wrap:anywhere';
         const head = cast.querySelector('.fcard-h'); if (head) head.insertAdjacentElement('afterend', p); else cast.insertBefore(p, cast.firstChild); }
-      const n = cast.querySelector('.fcast-q .fcast-n');
-      if (n && n.firstChild && n.firstChild.nodeType === 3 && /окупаемости не посчитать/.test(n.firstChild.nodeValue)) n.firstChild.nodeValue = 'Сумму увидят команды: по ней они оценят, окупится ли работа. Поле необязательное.';
+      if (p.textContent !== text) p.textContent = text;
       return;
     }
     let text = '';
@@ -8891,14 +8972,10 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     V.budget = function () { try { if (S.budget && S.budget.mode === null && nearTask()) S.budget.mode = 'none'; } catch (e) {} return origBudget.apply(this, arguments); }; });
   function budgetFix() {
     if (!nearTask()) return;
-    const tip = document.querySelector('#app .ftip'); if (!tip) return;
-    const h = tip.querySelector('h2'), ps = [...tip.querySelectorAll('p')].filter(p => !p.classList.contains('ftip-s'));
-    tip.querySelectorAll('.ftip-l, .ftip-s').forEach(n => n.remove()); /* примеры цен тоже от другого типа работ */
-    if (S.budget.mode === 'range') {
-      if (h) h.textContent = 'Ориентира по цене нет';
-      if (ps[0]) ps[0].textContent = 'Готового типа работ под такую задачу в каталоге нет, поэтому типовую цену не называем. Поставьте сумму, на которую рассчитываете: команды ответят, что в неё укладывается.';
-      ps.slice(1).forEach(p => p.remove());
-    } else ps.forEach(p => { if (/^Ориентир:/.test(p.textContent)) p.remove(); });
+    const tip = document.querySelector('#app .ftip'); if (!tip || tip.querySelector('.xz-bnear')) return;
+    const n = document.createElement('p'); n.className = 'xz-bnear'; n.style.cssText = 'font-size:13px;line-height:1.45;color:var(--mute,#565D75);margin:0 0 8px';
+    n.textContent = 'Точного типа работ под вашу задачу нет: ориентир и примеры ниже по похожим работам.';
+    const h = tip.querySelector('h2'); if (h) h.insertAdjacentElement('afterend', n); else tip.insertBefore(n, tip.firstChild);
   }
   /* команды: проект по ближайшему типу не называем вашей задачей и не считаем за полное совпадение */
   hook('fxMatchRaw', () => { if (typeof fxMatchRaw !== 'function') return;
@@ -8981,7 +9058,6 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   const origRender2 = render;
   render = function () {
     /* окупаемость по чужому типу работ исполнителю тоже не показываем */
-    try { if (S.request && S.request.id === 'own' && S.request.calc && nearTask()) S.request.calc = null; } catch (e) {}
     const r = origRender2.apply(this, arguments);
     try {
       if (S.view === 'fgen' || S.view === 'ready' || S.view === 'fseen' || (S.view === 'fproj' && S.fx.proj && S.fx.proj.tab === 'brief')) briefKick();
@@ -9123,12 +9199,26 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   /* ---------- 13. честные подписи на прогнозе и карточках команд ----------
      Находки жюри и тайных покупателей: Окупится примерно за от 1,1 мес., крупно только лучший случай,
      Работал в вашей отрасли у команды без проекта в этой отрасли, прочитали бриф до отправки, нет согласия у поля телефона */
+  /* соглашение о конфиденциальности: его принимает каждая команда при отборе. Шаблон для прототипа, юридическая редакция до запуска */
+  const NDA_HTML = '<details class="xz-nda" style="margin-top:14px;max-width:640px;background:#F4F6FC;border:1px solid #E1E6F3;border-radius:14px;padding:12px 16px">'
+    + '<summary style="cursor:pointer;font-weight:600;font-size:15px;color:var(--ink,#0E1326)">Как защищены данные вашей компании</summary>'
+    + '<div style="font-size:14px;line-height:1.55;color:#3E4560;margin-top:10px">'
+    + '<p style="margin:0 0 8px">Бриф получают только команды, прошедшие отбор. Ваш контакт открывается одной команде, когда вы сами запросите у неё цену. Телефоны, почту и номера документов площадка скрывает до отправки языковой модели.</p>'
+    + '<p style="margin:0 0 6px;font-weight:600">Соглашение о конфиденциальности, которое команда принимает при отборе</p>'
+    + '<ol style="margin:0 0 8px;padding-left:20px">'
+    + '<li>Бриф и материалы заказчика команда использует только для оценки задачи и ответа ему.</li>'
+    + '<li>Не передаёт их третьим лицам, не публикует и не использует в других проектах.</li>'
+    + '<li>Не загружает данные заказчика в сторонние нейросети и сервисы без его письменного согласия.</li>'
+    + '<li>После отказа от проекта удаляет полученные материалы.</li>'
+    + '<li>За нарушение команда исключается из реестра, заказчик вправе требовать возмещения убытков.</li></ol>'
+    + '<p style="margin:0;color:#727990;font-size:13px">Это шаблон для прототипа: юридическую редакцию утвердим до запуска.</p></div></details>';
   function honestPaint() {
     const app = document.getElementById('app'); if (!app) return;
     if (S.view === 'fseen') { try { const P = typeof gProj === 'function' ? gProj() : null, who = P && P.chosen && typeof perf !== 'undefined' && perf[P.chosen] ? perf[P.chosen].name : '';
       if (who) { app.querySelectorAll('.fpage p').forEach(n => { const t = n.textContent;
         if (/^Контакт откроется одной команде/.test(t)) n.textContent = 'Контакт открыт одной команде: ' + who + '. Вы запросили у неё цену.';
         else if (/Ваш контакт скрыт, пока вы сами не запросите цену у одной из них\.$/.test(t)) n.textContent = t.replace('Ваш контакт скрыт, пока вы сами не запросите цену у одной из них.', 'Ваш контакт видит только ' + who + ': у неё вы запросили цену.'); }); } } catch (e) {} }
+    if (S.view === 'ready' && !app.querySelector('.xz-nda')) { try { const head = app.querySelector('.fbr header') || app.querySelector('.fpage header'); if (head) head.insertAdjacentHTML('beforeend', NDA_HTML); } catch (e) {} }
     if (S.view === 'contact') { const f = app.querySelector('form.fct'); if (f && !f.querySelector('.xz-consent')) { const n = document.createElement('p'); n.className = 'fnote xz-consent';
       n.textContent = 'Отправляя контакт, вы соглашаетесь на его обработку для связи по этому запросу. Командам он не виден, пока вы сами не запросите цену у одной из них.';
       const acts = f.querySelector('.facts'); if (acts) f.insertBefore(n, acts); else f.appendChild(n); } }
@@ -9226,7 +9316,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     siteTries[q] = (siteTries[q] || 0) + 1;
     const rec = sitePend = {q, fx:f, done:false, found:false, at:0};
     ask('site', {url:q}, SITE_MS).then(d => {
-      rec.done = true; rec.at = Date.now();
+      rec.done = true; rec.at = Date.now(); rec.why = d && (d.why === 'closed' || d.why === 'empty') ? d.why : null;
       /* человек уже поменял адрес или начал заново: ответ не годится */
       if (S.fx !== rec.fx || siteQ() !== q) { if (sitePend === rec) sitePend = null; if (S.view === 'fcomp') sitePaint(); return; }
       const st = d && d.found === true ? siteNorm(d, q) : null;
@@ -9254,7 +9344,9 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     let text = '';
     if (st) text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
     else if (wait) text = 'Смотрим сайт, чтобы вам меньше вводить...';
-    else if (miss) text = 'Сайт не открылся или на нём мало текста. Заполните поля ниже сами.';
+    else if (miss) text = p.why === 'closed' ? 'Этот сайт закрыт от автоматического чтения: на нём защита от роботов или он открывается только из России. Укажите размер и отрасль ниже, это пара секунд.'
+      : p.why === 'empty' ? 'На главной странице сайта почти нет текста, понять по ней дело компании не вышло. Укажите отрасль ниже.'
+      : 'Сайт не открылся. Проверьте адрес или укажите размер и отрасль ниже.';
     let n = box.querySelector('.xz-site');
     if (!text) { if (n) n.remove(); return; }
     if (!n) { n = document.createElement('p'); n.className = 'fhint xz-site'; n.setAttribute('role', 'status'); n.style.cssText = 'margin:8px 0 0;overflow-wrap:anywhere'; box.appendChild(n); }
@@ -9924,6 +10016,100 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     return true;
   }
 
+  /* ---------- круглая кнопка голоса в полях своего варианта ----------
+     Поля своего варианта в вопросах, своя формулировка задачи и правка сути брифа получают маленькую круглую кнопку микрофона.
+     Нажал: идёт запись, нажал ещё раз: запись распознаётся и дописывается в конец поля. Поле обновляется так же, как при наборе,
+     поэтому сайт сохраняет текст в своём состоянии. Перерисовка экрана запись не обрывает: текст находит поле по его data-bind,
+     а если человек ушёл с экрана, дописывается прямо в состояние. */
+  const MINI_SEL = '#app .fo-field input[type="text"], #app .fo-field textarea, #app #fe-in';
+  const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11.5a6 6 0 0 1-12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  let mini = null; /* {bind, rec, stream, chunks, timer, busy} */
+  function miniStyle() {
+    if (document.getElementById('xz-mic-css')) return;
+    const st = document.createElement('style'); st.id = 'xz-mic-css';
+    st.textContent = '.xz-mic-host{position:relative}.xz-mic-host > input,.xz-mic-host > textarea{padding-right:56px!important}'
+      + '.xz-mic{position:absolute;right:10px;top:9px;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:#EEF1FF;color:#2F4BFF;cursor:pointer;transition:background .15s,transform .12s}'
+      + '.xz-mic:hover{background:#DCE3FF}.xz-mic:active{transform:scale(.92)}.xz-mic:focus-visible{outline:2px solid #2F4BFF;outline-offset:2px}'
+      + '.xz-mic.on{background:#E5484D;color:#fff;animation:xzMicPulse 1.2s ease-in-out infinite}.xz-mic.busy{background:#EEF1FF;color:#8A91A5;cursor:progress}'
+      + '@keyframes xzMicPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.35)}50%{box-shadow:0 0 0 7px rgba(229,72,77,0)}}'
+      + '@media (prefers-reduced-motion:reduce){.xz-mic.on{animation:none}}';
+    document.head.appendChild(st);
+  }
+  const bindOf = el => el.getAttribute('data-bind') || '';
+  const fieldOf = bind => bind ? document.querySelector('#app [data-bind="' + bind.replace(/"/g, '') + '"]') : null;
+  /* дописать текст в поле, а если поля на экране нет, прямо в состояние сайта по пути data-bind */
+  function miniPut(bind, text) {
+    const add = String(text || '').trim(); if (!add) return;
+    const el = fieldOf(bind), max = el && el.maxLength > 0 ? el.maxLength : 1500;
+    if (el) {
+      const base = String(el.value || '').replace(/\s+$/, ''), v = (base + (base ? ' ' : '') + add).slice(0, max);
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      try { Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); } catch (e) { el.value = v; }
+      el.dispatchEvent(new Event('input', {bubbles:true}));
+      return;
+    }
+    try { const keys = bind.split('.'); let o = S; for (let i = 0; i < keys.length - 1; i++) { if (o[keys[i]] == null || typeof o[keys[i]] !== 'object') return; o = o[keys[i]]; }
+      const k = keys[keys.length - 1], base = String(o[k] || '').replace(/\s+$/, ''); o[k] = (base + (base ? ' ' : '') + add).slice(0, max); } catch (e) {}
+  }
+  function miniPaint() {
+    document.querySelectorAll('#app .xz-mic').forEach(b => { const on = !!(mini && mini.bind === b.dataset.bind);
+      b.classList.toggle('on', on && !!mini.rec); b.classList.toggle('busy', on && !!mini.busy);
+      b.setAttribute('aria-label', on && mini.rec ? 'Остановить запись' : on && mini.busy ? 'Распознаём речь' : 'Надиктовать');
+      b.setAttribute('aria-pressed', on && mini.rec ? 'true' : 'false'); });
+  }
+  function miniRelease(m) { try { if (m && m.stream) m.stream.getTracks().forEach(t => t.stop()); } catch (e) {} if (m) m.stream = null; }
+  function miniSend(m, blob) {
+    m.busy = true; miniPaint();
+    const fd = new FormData(), ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
+    fd.append('file', blob, 'speech.' + ext);
+    let ctl = null; try { ctl = new AbortController(); } catch (e) {}
+    const t = setTimeout(() => { if (ctl) ctl.abort(); }, WAIT_MS);
+    fetch(API + 'transcribe', {method:'POST', body:fd, credentials:'same-origin', headers:{'Accept':'application/json'}, signal:ctl ? ctl.signal : undefined})
+      .then(r => r.ok ? r.json() : null, () => null).catch(() => null)
+      .then(d => { clearTimeout(t); if (d && typeof d.text === 'string') miniPut(m.bind, d.text); if (mini === m) mini = null; miniPaint(); });
+  }
+  function miniStop(m) {
+    clearTimeout(m.timer);
+    if (m.rec && m.rec.state !== 'inactive') { try { m.rec.stop(); } catch (e) { m.rec = null; miniRelease(m); if (mini === m) mini = null; miniPaint(); } }
+  }
+  async function miniStart(bind) {
+    if (busy || rec || starting || (mini && (mini.busy || mini.starting))) return; /* идёт другая запись или распознавание */
+    if (mini && mini.rec) { const same = mini.bind === bind; miniStop(mini); if (same) return; }
+    const m = mini = {bind, rec:null, stream:null, chunks:[], timer:null, busy:false, starting:true}; miniPaint();
+    let st; try { st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
+    catch (e) { if (mini === m) mini = null; miniPaint(); return; }
+    if (mini !== m) { try { st.getTracks().forEach(x => x.stop()); } catch (e) {} return; }
+    m.stream = st; m.starting = false;
+    const type = pickType(); let r;
+    try { r = new MediaRecorder(st, type ? {mimeType:type, audioBitsPerSecond:48000} : {audioBitsPerSecond:48000}); }
+    catch (e) { try { r = new MediaRecorder(st); } catch (x) { miniRelease(m); mini = null; miniPaint(); return; } }
+    r.ondataavailable = e => { if (e.data && e.data.size) m.chunks.push(e.data); };
+    r.onstop = () => { const parts = m.chunks; m.chunks = []; m.rec = null; miniRelease(m);
+      const blob = new Blob(parts, {type:(r.mimeType || type || 'audio/webm')});
+      if (!blob.size) { if (mini === m) mini = null; miniPaint(); return; }
+      miniSend(m, blob); };
+    try { if (/webm|ogg/.test(r.mimeType || type)) r.start(1000); else r.start(); } catch (e) { miniRelease(m); mini = null; miniPaint(); return; }
+    m.rec = r; m.timer = setTimeout(() => miniStop(m), 60000); miniPaint();
+  }
+  function miniMount() {
+    if (S.view === 'describe') return;
+    document.querySelectorAll(MINI_SEL).forEach(el => {
+      const host = el.parentElement, bind = bindOf(el); if (!host || !bind || host.querySelector(':scope > .xz-mic')) return;
+      host.classList.add('xz-mic-host');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'xz-mic'; b.dataset.bind = bind; b.innerHTML = MIC;
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); miniStart(bind); });
+      el.insertAdjacentElement('afterend', b);
+    });
+    miniPaint();
+  }
+  function miniInit() {
+    miniStyle();
+    if (typeof render === 'function') { const orig = render; render = function () { const r = orig.apply(this, arguments); try { miniMount(); } catch (e) {} return r; }; }
+    /* поле своего варианта появляется после отметки Другое без полной перерисовки: следим за экраном */
+    try { new MutationObserver(() => { try { miniMount(); } catch (e) {} }).observe(document.getElementById('app'), {childList:true, subtree:true}); } catch (e) {}
+    miniMount();
+  }
+
   fetch(API + 'health', {credentials:'same-origin', headers:{'Accept':'application/json'}})
     .then(r => r.ok ? r.json() : null, () => null)
     .catch(() => null)
@@ -9933,6 +10119,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       if (typeof A === 'undefined' || !A || typeof S === 'undefined' || !S) return;
       if (!hook()) return;
       A.voice = voice;
+      try { miniInit(); } catch (e) { try { console.error('x-z-voice: кнопки голоса в полях не включены', e); } catch (x) {} }
       /* встроенный путь мог сказать, что голоса нет: на сервере он есть */
       if (S.voice === 'off') { S.voice = 'idle'; if (S.view === 'describe') ui(); }
     })
