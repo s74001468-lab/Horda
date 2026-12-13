@@ -141,3 +141,13 @@ describe('вопросы под нишу: узел целиком', () => {
     expect(result).toMatchObject({ questions: [], provider: 'rules' });
   });
 });
+
+describe('разговорные слова заказчика', () => {
+  it('по телефону отмечает звонки, без лишних вариантов', () => {
+    const text = 'Заявки от магазинов приходят в WhatsApp, Telegram и по телефону, операторы вбивают в 1С';
+    expect(saidByCustomer('Звонки на телефоны компании', text)).toBe(true);
+    expect(saidByCustomer('Через форму на сайте', text)).toBe(false);
+    expect(saidByCustomer('Электронная почта', text)).toBe(false);
+  });
+});
+

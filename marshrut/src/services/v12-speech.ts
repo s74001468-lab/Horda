@@ -12,6 +12,8 @@ export const SPEECH_LIMITS = {
   fileBytes: 8 * 1024 * 1024,
   concurrent: 3,
   perDay: 40,
+  /** На весь процесс за сутки: квоты провайдеров общие на всех посетителей */
+  totalPerDay: 3000,
   /** На одну попытку у провайдера */
   timeoutMs: 20_000,
   /** На всё распознавание вместе с запасным провайдером: nginx ждёт ответ 40 секунд */
@@ -72,6 +74,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 function takeDay(visitor: string): boolean {
   const days = state().days;
   const d = today();
+  const g = globalThis as typeof globalThis & { __v12SpeechTotal?: { day: string; count: number } };
+  const total = (g.__v12SpeechTotal ??= { day: d, count: 0 });
+  if (total.day !== d) {
+    total.day = d;
+    total.count = 0;
+  }
+  if (total.count >= SPEECH_LIMITS.totalPerDay) return false;
+  total.count += 1;
   const row = days.get(visitor);
   if (!row || row.day !== d) {
     if (days.size > 50_000) for (const [k, v] of days) if (v.day !== d) days.delete(k);

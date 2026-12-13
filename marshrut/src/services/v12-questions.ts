@@ -65,6 +65,7 @@ const SPOKEN: [RegExp, string][] = [
   [/(?<![а-я])телеграм[а-я]*|(?<![а-я])телег[аеу](?![а-я])/g, 'telegram'],
   [/(?<![а-я])эксел[а-я]*/g, 'excel'],
   [/(?<![а-я])вайбер[а-я]*/g, 'viber'],
+  [/(?<![а-я])(?:по телефону|звон(?:ят|ит|ок|ки|ками)|звонк[а-я]*)(?![а-я])/g, ' звонки телефон '],
 ];
 const spoken = (text: string) => SPOKEN.reduce((acc, [re, name]) => acc.replace(re, ` ${name} `), text);
 
@@ -72,7 +73,7 @@ export function saidByCustomer(option: string, text: string): boolean {
   const source = spoken(flat(text));
   const named = namesOf(option).some((name) => new RegExp(`(?<![а-яa-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![а-яa-z0-9])`).test(source));
   if (named) return true;
-  const words = stemsOf(text);
+  const words = stemsOf(source);
   const own = [...stemsOf(option)];
   return own.length > 0 && own.filter((stem) => words.has(stem)).length * 2 >= own.length;
 }

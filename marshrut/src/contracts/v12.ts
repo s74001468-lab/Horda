@@ -239,7 +239,9 @@ export type FunnelResponse = z.infer<typeof FunnelResponseSchema>;
 export const HealthResponseSchema = z.object({
   ok: z.literal(true),
   store: z.enum(['postgres', 'memory']),
-  providers: z.object({ deepseek: z.boolean(), gigachat: z.boolean(), yandex: z.boolean() }),
+  /** Настроена ли языковая модель. Названия моделей наружу не отдаются */
+  model: z.boolean(),
+  speech: z.boolean(),
 });
 
 // ---------- карточка компании по сайту ----------

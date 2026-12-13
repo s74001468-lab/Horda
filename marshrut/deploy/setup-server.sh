@@ -92,6 +92,7 @@ EOF
 cat > /etc/nginx/conf.d/horda-limits.conf <<'EOF'
 limit_req_zone $binary_remote_addr zone=hordaapi:2m rate=30r/s;
 limit_req_zone $binary_remote_addr zone=hordamodel:2m rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=hordaconn:2m;
 limit_req_status 429;
 server_tokens off;
 EOF
@@ -119,6 +120,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 # Вызовы модели: отдельный, более строгий предел
 location ~ ^/api/v12/(parse|brief|match|questions|site)$ {
     limit_req zone=hordamodel burst=100 nodelay;
+    limit_conn hordaconn 8;
     proxy_pass http://127.0.0.1:3000;
     proxy_read_timeout 30s;
 }
@@ -126,6 +128,7 @@ location ~ ^/api/v12/(parse|brief|match|questions|site)$ {
 # Распознавание речи: запись до 8 МБ
 location = /api/v12/transcribe {
     limit_req zone=hordamodel burst=20 nodelay;
+    limit_conn hordaconn 3;
     client_max_body_size 10m;
     proxy_pass http://127.0.0.1:3000;
     proxy_read_timeout 40s;

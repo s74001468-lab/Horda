@@ -11,6 +11,7 @@
   /* Обёртки держатся за функции чужих файлов. Нет функции: обёртка не ставится, остальное работает.
      Сбой одной обёртки не роняет ни другие, ни запуск страницы в zz-boot.js */
   const isFn = f => typeof f === 'function';
+  let qHold = false; /* A.fp5Next подставляет свою формулировку задачи: вопросы попросим после этого */
   const hook = (name, set) => { try { set(); } catch (e) { try { console.error('x-z-api: обёртка ' + name + ' не поставлена', e); } catch (x) {} } };
   try {
   const API = '/api/v12/';
@@ -126,8 +127,9 @@
   }
   const SYS_STRICT = {
     'Почта': w => /почт(?!и(?![а-яё])|ен)/i.test(w),
-    'amoCRM': w => /amo\s?crm|(?<![а-яёa-z])амо(?![а-яёa-z])/i.test(w),
-    'iiko': w => /iiko|(?<![а-яё])айко(?![а-яё])/i.test(w),
+    /* без просмотра назад (?<!): старый WebKit на iOS ниже 16.4 не разбирает такие выражения, и весь общий скрипт сайта не запускается */
+    'amoCRM': w => /amo\s?crm|(?:^|[^а-яёa-z])амо(?![а-яёa-z])/i.test(w),
+    'iiko': w => /iiko|(?:^|[^а-яё])айко(?![а-яё])/i.test(w),
     'МойСклад': w => /мойсклад/i.test(w) || /Мой\s?Склад/.test(w),
   };
   /* из ответа берём только то, что сайт знает, и только туда, где сейчас пусто */
@@ -688,7 +690,7 @@
     };
     const origVQ = vQ;
     vQ = function () {
-      try { const w = qWant(); qEnsure(w); if (qWaiting(w) && typeof fxSkel === 'function') return fxSkel(); } catch (e) {}
+      try { const w = qWant(); if (!qHold) qEnsure(w); if (qWaiting(w) && typeof fxSkel === 'function') return fxSkel(); } catch (e) {}
       return origVQ.apply(this, arguments);
     };
     qOn = true;
@@ -699,11 +701,50 @@
     A.fp5Next = function () {
       let own = '';
       try { const sel = okArr(S.fx.tasks), t = String(S.p5text || '').trim(); if (sel[0] === '__own' && t.length >= 3) own = t; } catch (e) {}
-      const r = origNext.apply(this, arguments);
+      qHold = !!own; /* пока не подставлены слова человека, вопросы под типовую задачу не просим */
+      let r; try { r = origNext.apply(this, arguments); } finally { qHold = false; }
       /* человек поставил главной свою формулировку: сайт подменяет её ближайшей типовой задачей. Оставляем его слова, типовая идёт подписью */
       try { if (own && QVIEW.test(S.view) && !S.fx.ownTask && okArr(S.fx.tasks)[0] === '__own') S.fx.ownTask = typeof fxCap === 'function' ? fxCap(own) : own; } catch (e) {}
-      try { if (QVIEW.test(S.view)) qEnsure(qWant()); } catch (e) {}
+      try { if (QVIEW.test(S.view)) { const w = qWant(); qEnsure(w); if (own && qWaiting(w)) render(); } } catch (e) {}
       return r; }; });
+
+  /* ---------- 13. честные подписи на прогнозе и карточках команд ----------
+     Находки жюри и тайных покупателей: Окупится примерно за от 1,1 мес., крупно только лучший случай,
+     Работал в вашей отрасли у команды без проекта в этой отрасли, прочитали бриф до отправки, нет согласия у поля телефона */
+  /* окупаемость: при широкой вилке показываем её целиком, а не только нижнюю границу */
+  hook('fxPayText', () => { if (typeof fxPayText !== 'function') return;
+    const origPay = fxPayText;
+    fxPayText = function (c) {
+      try { if (c && c.pay && c.pay[0] <= 36 && typeof fxWide === 'function' && fxWide(c) && typeof num === 'function')
+        return c.pay[1] > 36 ? 'от ' + num(c.pay[0]) + ' мес. до 3 лет и дольше' : 'от ' + num(c.pay[0]) + ' до ' + num(c.pay[1]) + ' мес.'; } catch (e) {}
+      return origPay.apply(this, arguments); }; });
+  /* отрасль: только если у команды есть проект в отрасли заказчика */
+  hook('fxWhy', () => { if (typeof fxWhy !== 'function') return;
+    const origWhy = fxWhy;
+    fxWhy = function (p, r) {
+      const out = origWhy.apply(this, arguments);
+      try { if (Array.isArray(out) && p && r && r.industry && D && Array.isArray(D.cases)) {
+        const has = D.cases.some(c => c.performer === p.id && c.industry === r.industry);
+        if (!has) return out.filter(x => !/^Работал в вашей отрасли/.test(String(x))); } } catch (e) {}
+      return out; }; });
+  function honestPaint() {
+    const app = document.getElementById('app'); if (!app) return;
+    /* заголовок прогноза под вилку */
+    app.querySelectorAll('.fcast-k').forEach(k => { if (/^Окупится примерно за$/.test(k.textContent.trim())) k.textContent = 'Срок окупаемости'; });
+    /* пояснение Почему от больше не нужно: вилка показана целиком */
+    app.querySelectorAll('.fcast li').forEach(li => { const b = li.querySelector('b'); if (b && /^Почему от$/.test(b.textContent.trim())) li.remove(); });
+    if (S.view === 'fproj') app.querySelectorAll('.fpage p').forEach(n => { if (/^Все прошли отбор и прочитали бриф\./.test(n.textContent)) n.textContent = n.textContent.replace('Все прошли отбор и прочитали бриф.', 'Все прошли отбор, бриф уже у них.'); });
+    if (S.view === 'fseen') { try { const P = typeof gProj === 'function' ? gProj() : null, who = P && P.chosen && typeof perf !== 'undefined' && perf[P.chosen] ? perf[P.chosen].name : '';
+      if (who) { app.querySelectorAll('.fpage p').forEach(n => { const t = n.textContent;
+        if (/^Контакт откроется одной команде/.test(t)) n.textContent = 'Контакт открыт одной команде: ' + who + '. Вы запросили у неё цену.';
+        else if (/Ваш контакт скрыт, пока вы сами не запросите цену у одной из них\.$/.test(t)) n.textContent = t.replace('Ваш контакт скрыт, пока вы сами не запросите цену у одной из них.', 'Ваш контакт видит только ' + who + ': у неё вы запросили цену.'); }); } } catch (e) {} }
+    if (S.view === 'contact') { const f = app.querySelector('form.fct'); if (f && !f.querySelector('.xz-consent')) { const n = document.createElement('p'); n.className = 'fnote xz-consent';
+      n.textContent = 'Отправляя контакт, вы соглашаетесь на его обработку для связи по этому запросу. Командам он не виден, пока вы сами не запросите цену у одной из них.';
+      const acts = f.querySelector('.facts'); if (acts) f.insertBefore(n, acts); else f.appendChild(n); } }
+  }
+  hook('render: честные подписи', () => { if (typeof render !== 'function') return;
+    const origRender4 = render;
+    render = function () { const r = origRender4.apply(this, arguments); try { honestPaint(); } catch (e) {} return r; }; });
 
   /* ---------- 12. черновик описания ----------
      Человек набрал или надиктовал описание, нажал Назад и снова открыл Описать задачу: сайт начинает путь заново и поле пустое.
@@ -759,7 +800,8 @@
   function siteApply(st) {
     const b = S.brief; if (!S.auto) S.auto = {};
     /* отрасль: выбор человека и отрасль из кейса не трогаем; догадку по описанию сайт компании уточняет */
-    if (st.industry && !S.industry && !(S.nk && S.nk.sector) && S.auto.industry !== 'case' && b.industry !== st.industry) {
+    /* отрасль по сайту ставим, только если её ещё нет: догадка по словам заказчика (дистрибьютор) сильнее его сайта (завод) */
+    if (st.industry && !b.industry && !S.industry && !(S.nk && S.nk.sector) && S.auto.industry !== 'case') {
       st.prev = {industry:typeof b.industry === 'string' ? b.industry : null, auto:S.auto.industry};
       b.industry = st.industry; S.auto.industry = true; st.set = true; }
     if (!String(b.city || '').trim() && st.city) { const c = CITY_OK.find(n => n.toLowerCase() === st.city.trim().toLowerCase()); if (c) { b.city = c; S.auto.city = true; } }
@@ -906,7 +948,7 @@
           const d = fxLoad();
           if (!d) { try { localStorage.removeItem('horda.request'); } catch (e) {} }
           else { reqSentC = canon(d);
-            try { fxRestore(d); } catch (e) { S.request = null; }
+            try { fxRestore(d); } catch (e) { S.request = null; try { localStorage.removeItem('horda.request'); } catch (x) {} }
             redraw = true; }
         }
       }

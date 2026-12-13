@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { RequestBodySchema, V12_LIMITS } from '@/contracts/v12';
-import { bad, guarded, readJson, visitorId } from '@/server/visitor';
+import { bad, guarded, readJson, visitor, visitorId } from '@/server/visitor';
 import { withStore } from '@/store/v12';
 
 /** Запрос посетителя: снимок сайта как есть. Один посетитель, один запрос */
 export async function PUT(request: Request) {
   return guarded(async () => {
-    const id = await visitorId();
+    // Без куки посетителя не пишем: иначе каждый такой запрос создавал бы нового посетителя в базе
+    const { id, fresh } = await visitor();
+    if (fresh) return bad('Обновите страницу и повторите', 403);
     // Запас на обёртку { "snapshot": ... }
     const raw = await readJson(request, V12_LIMITS.snapshotBytes + 64);
     if (!raw.ok) return raw.response;

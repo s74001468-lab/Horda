@@ -270,7 +270,7 @@ function markFailed(error: unknown) {
 }
 
 async function connect(url: string): Promise<V12Store> {
-  const config: PoolConfig = { connectionString: url, max: 10, connectionTimeoutMillis: 3_000, idleTimeoutMillis: 30_000 };
+  const config: PoolConfig = { connectionString: url, max: 10, connectionTimeoutMillis: 3_000, idleTimeoutMillis: 30_000, query_timeout: 5_000, statement_timeout: 5_000 };
   const pool = new Pool(config);
   // Обрыв простаивающего соединения не должен ронять процесс
   pool.on('error', (error) => console.error('[v12 store] ошибка соединения в пуле:', error.message));
