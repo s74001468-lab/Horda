@@ -111,10 +111,7 @@
     const finish = () => {
       if (seq !== scanSeq || S.view !== 'scan') return; /* человек ушёл с экрана или начал новый разбор */
       pend = null;
-      if (p && p.ai) { try { S.fx.ai = p.ai; applyAi(p.ai);
-        /* модель нашла в описании две задачи: вторая сразу отмечена как следующая, человек может снять */
-        if (!S.p5preset && Array.isArray(S.fx.tasks) && !S.fx.tasks.length && p.ai.tasks.length > 1) S.fx.tasks = p.ai.tasks.slice(0, 2);
-      } catch (e) {} }
+      if (p && p.ai) { try { S.fx.ai = p.ai; applyAi(p.ai); } catch (e) {} }
       return origAfter.apply(self, args);
     };
     if (!p || p.seq !== seq || p.done) return finish();
@@ -300,8 +297,8 @@
       if (!list.length) return;
       const h = document.createElement('h3'); h.textContent = title;
       h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40';
-      const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 16px;padding:0 0 0 20px;font-size:16px;line-height:1.55;color:#262C40';
-      list.forEach(x => { const li = document.createElement('li'); li.style.margin = '0 0 6px'; li.textContent = x; ul.appendChild(li); });
+      const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 16px;padding:0 0 0 20px;list-style:disc outside;font-size:16px;line-height:1.55;color:#262C40';
+      list.forEach(x => { const li = document.createElement('li'); li.style.cssText = 'margin:0 0 6px;display:list-item;list-style:disc outside'; li.textContent = x; ul.appendChild(li); });
       box.appendChild(h); box.appendChild(ul);
     };
     part('Что важно в вашей ситуации', ins);
@@ -317,13 +314,17 @@
   }
 
   /* команды: что сайт уже показывает о каждой */
+  const OUTCOME = {full:'цель достигнута', partial:'цель достигнута частично', missed:'цель не достигнута'};
   function matchKey() {
     try {
       const r = S.request, b = briefBody(); if (!r || !b) return null;
       const candidates = r.to.map(id => perf[id]).filter(Boolean).slice(0, 6).map(p => {
-        const best = fxProjects(p, r)[0], m = (r.match || {})[p.id];
-        return {id:p.id, name:cut(p.name, 120), about:cut(p.about, 400),
-          project:best ? cut(`${best.metric}: было ${num(best.base)} ${best.unit}, стало ${num(best.fact)} ${best.unit}, ${best.client}${best.solution === r.task ? ', такая же задача' : ''}`, 300) : null,
+        const list = fxProjects(p, r).slice(0, 3), m = (r.match || {})[p.id];
+        /* итог проекта словами карточки: модель не должна выдавать недостигнутую цель за успех */
+        const line = c => `${c.client}: ${c.title || c.metric}. ${c.metric}: было ${num(c.base)} ${c.unit}, стало ${num(c.fact)} ${c.unit}, ${OUTCOME[c.outcome] || 'итог не указан'}${c.solution === r.task ? ', такая же задача' : ''}`;
+        const about = [p.about, p.city ? 'Город: ' + p.city : '', Array.isArray(p.stack) && p.stack.length ? 'Работает с программами: ' + p.stack.join(', ') : ''].filter(Boolean).join('. ');
+        return {id:p.id, name:cut(p.name, 120), about:cut(about, 400),
+          project:list.length ? cut(list.map(line).join(' | '), 900) : null,
           match:typeof m === 'number' ? Math.round(m) : null};
       });
       if (!candidates.length) return null;
@@ -332,7 +333,9 @@
     } catch (e) { return null; }
   }
   /* место под пояснение одной высоты и до ответа, и после: строки не сдвигают вёрстку */
-  const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;min-height:63px';
+  const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box';
+  /* место под пояснение держим заранее: на узком экране текст занимает 4-5 строк, иначе карточки ниже прыгают */
+  const whyMin = () => ';min-height:' + (innerWidth < 480 ? 124 : innerWidth < 760 ? 86 : 63) + 'px';
   function teamsPaint() {
     if (S.view !== 'fproj' || !S.fx.proj || S.fx.proj.tab !== 'offers') return;
     const k = matchKey(); if (!k) return;
@@ -344,7 +347,7 @@
       if (wait) {
         if (cur) return;
         const box = document.createElement('div'); box.className = 'xz-why xz-wait'; box.setAttribute('aria-hidden', 'true');
-        box.style.cssText = WHY_CSS + ';color:#8A91A5'; box.textContent = 'Подбираем пояснение...';
+        box.style.cssText = WHY_CSS + whyMin() + ';color:#8A91A5'; box.textContent = 'Подбираем пояснение...';
         top.insertAdjacentElement('afterend', box); return;
       }
       if (cur && cur.classList.contains('xz-wait')) cur.remove();
@@ -352,7 +355,7 @@
       const why = typeof d.reasons[c.id] === 'string' ? d.reasons[c.id].trim().slice(0, 200) : '', pick = d.pick === c.id;
       if (!why && !pick) return;
       const box = document.createElement('div'); box.className = 'xz-why';
-      box.style.cssText = WHY_CSS;
+      box.style.cssText = WHY_CSS + whyMin();
       if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = PROV[d.provider] + ' советует начать с неё'; box.appendChild(t); }
       if (why) { const t = document.createElement('p'); t.style.margin = '0'; const b = document.createElement('b'); b.textContent = 'Почему подходит: '; t.appendChild(b); t.appendChild(document.createTextNode(why)); box.appendChild(t); }
       top.insertAdjacentElement('afterend', box);

@@ -63,7 +63,7 @@ function gRow(p, i) { const r = S.request, P = gProj(), of = gOffer(p, r, i), m 
         : `<div class="grw-pj grw-pj0"><p class="grw-pk">Похожий проект</p><p class="grw-pc">Проектов по этой задаче в базе пока нет</p></div>`}
     </div>
     ${gStages(m, 'grw-stg')}
-    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Сейчас контакт никуда не уходит.</span></div>` : ''}
+    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Контакт сохранён. Команды демонстрационные, поэтому звонка не будет.</span></div>` : ''}
     <div class="grw-a"><span class="fdemo">демо</span><span class="sp"></span>
       <button class="btn fbtn fbtn-q" data-a="gOpen" data-id="${p.id}" aria-describedby="rw-${p.id}">Подробнее</button>
       ${chosen ? `<button class="btn fbtn fbtn-q" data-a="gSwap" data-id="${p.id}">Сменить команду</button>`

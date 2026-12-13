@@ -589,7 +589,7 @@ function xFoot() {
     <div class="xft-b"><p class="xft-brand">${LOGO}<b>Хорда</b></p><p>Напрямую от задачи к исполнителю.</p></div>
     <nav class="xft-c" aria-label="Бизнесу"><h2>Бизнесу</h2><button type="button" data-a="casesFor">Кейсы</button><button type="button" data-a="xknow">Описать задачу</button><button type="button" data-a="xeng">Разбор с инженером</button></nav>
     <nav class="xft-c" aria-label="Исполнителям"><h2>Исполнителям</h2><button type="button" data-a="role" data-r="performer">Пройти отбор</button><button type="button" data-a="xbriefEx">Пример брифа</button></nav>
-    <p class="xft-n">Хорда, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные, нейросеть пока не подключена.</p>
+    <p class="xft-n">Хорда, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные.</p>
   </div>`;
 }
 

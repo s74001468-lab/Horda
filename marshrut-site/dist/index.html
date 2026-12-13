@@ -2227,6 +2227,25 @@ html.xc-lock{overflow:hidden}
 }
 @media (max-width:560px){.xb-ml{grid-template-columns:1fr}}
 
+/* ---------- телефон: шапка и полоска сохранённого запроса в одну строку ---------- */
+/* правки только для ширин до 480px: на компьютере шапка не меняется */
+@media (max-width:480px){
+  .xnav.top-in{padding:0 10px;gap:2px}
+  .xnav .brand{font-size:19px;gap:7px}
+  .xnav .tlink{font-size:14.5px;padding:0 8px}
+  .xnav-fav{margin-left:0;padding:0 10px;gap:5px;font-size:14.5px}
+  .xnav-fav .hide-s{display:none}
+  .xnav-req{margin-left:0}
+  .xnav .btn.sm.xnav-req{padding:0 13px;font-size:14.5px}
+  .xnav-req .count{min-width:20px;height:20px;margin-left:6px;font-size:12px}
+  .xh-saved{font-size:13.5px;padding:0 4px;gap:0}
+  .xh-sv-a,.xh-sv-q{padding:0 9px}
+  .xh-sv-a svg{display:none}
+}
+/* когда в шапке есть и Избранное, и Мой запрос, слова Хорда рядом со знаком места нет */
+@media (max-width:480px){.xnav:has(.xnav-fav):has(.xnav-req) .brand{font-size:0;gap:0}}
+@media (max-width:344px){.xnav .brand{font-size:0;gap:0}.xh-saved{font-size:13px;padding:0 2px}.xh-sv-a,.xh-sv-q{padding:0 7px}.xs-band{padding:26px 14px}.xs-band .xbtn{padding:0 18px;font-size:15px}}
+
 /* ---------- версия 12, FE3: страница Исполнителям (pf-) и разбор с инженером (pe-) ---------- */
 :root{--p-dark:#0A0E1C;--p-tint:#F4F6FB;--p-cream:#F5F2EB;--p-mute:#5B6278}
 
@@ -6086,8 +6105,8 @@ const fxChip = () => `<p class="fchip"><span>${esc(secText() || 'Отрасль 
 A.secChange = () => { S.nk.ret = true; S.err = ''; pksReset('sec'); go('n1', 'customer'); };
 /* строка о том, как поняли слова человека: ближе всего или кейсов нет */
 function fxNearLine() { const n = S.nk;
-  if (n.near && n.typed && n.sector && n.sector !== 'own') return `<div class="fnear"><p><b>${esc(fxCap(n.typed))}</b>: ближе всего ${esc(fxSecName(n.sector))}</p><button class="link fnear-a" data-a="secChange">Выбрать другую отрасль</button><small>В рабочей версии отрасль разбирает языковая модель.</small></div>`;
-  if (n.sector === 'own' && n.own) return `<div class="fnear fnear-0"><p>По отрасли <b>${esc(n.own)}</b> открытых кейсов пока нет</p><button class="link fnear-a" data-a="secChange">Выбрать из списка</button><small>В рабочей версии отрасль разбирает языковая модель.</small></div>`;
+  if (n.near && n.typed && n.sector && n.sector !== 'own') return `<div class="fnear"><p><b>${esc(fxCap(n.typed))}</b>: ближе всего ${esc(fxSecName(n.sector))}</p><button class="link fnear-a" data-a="secChange">Выбрать другую отрасль</button></div>`;
+  if (n.sector === 'own' && n.own) return `<div class="fnear fnear-0"><p>По отрасли <b>${esc(n.own)}</b> открытых кейсов пока нет</p><button class="link fnear-a" data-a="secChange">Выбрать из списка</button></div>`;
   return ''; }
 
 /* ---------- каркас: шапка, полоса, появление, мягкий облик ---------- */
@@ -6215,7 +6234,7 @@ V.n3 = () => { const sec = curSec(), none = S.nk.sector === 'own' && !sec, list 
   ${S.nk.near ? fxNearLine() : ''}
   <h1 class="fcen" id="n3-h" tabindex="-1">${none ? `По отрасли ${esc(S.nk.own)} кейсов пока нет` : 'Как вы можете начать'}</h1>
   <p class="fsub fcen fn3-sub">${none ? 'Начните с одного из двух путей.' : 'Посмотрите, что уже работает у компаний отрасли, или пригласите инженера разобрать вашу.'}</p>
-  ${none ? '<p class="fnote fcen">В рабочей версии отрасль разбирает языковая модель.</p>' : ''}
+  
   <div class="fpaths">
     <article class="fpath fpath-dark" style="--i:0">
       <div class="ffan${swap ? ' ffan-new' : ''}" aria-hidden="true">${pick.map(fxCover).join('')}</div>
@@ -6277,7 +6296,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
   <section class="feng-form" id="eng-form" aria-labelledby="eg-4">
     ${e.done ? `<div class="fdone" role="status"><span class="fdone-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}.</h2>
       <p>Мы получили заявку. Менеджер позвонит вам в ближайший рабочий день и договорится о встрече с инженером.</p>
-      <p class="fnote">Сейчас заявка никуда не отправляется, данные не сохраняются.</p>
+      <p class="fnote">Заявка сохраняется. Звонка по ней не будет.</p>
       <div class="facts facts-l"><button class="btn fbtn fbtn-q" data-a="n3cases">Пока посмотреть проекты отрасли</button></div></div>`
     : `<div class="feng-side"><h2 id="eg-4">Оставьте контакты, мы перезвоним</h2>
       <p class="feng-pay">Разбор платный. Менеджер назовёт стоимость при первом звонке, до встречи с инженером. Заявка ни к чему не обязывает.</p></div>
@@ -6288,7 +6307,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
       <div class="ff"><label for="eng-phone">Телефон</label><input id="eng-phone" type="tel" data-bind="eng.phone" value="${esc(e.phone)}" placeholder="+7" autocomplete="tel" inputmode="tel"${e.err === 'phone' ? ' aria-invalid="true" aria-describedby="eng-err"' : ''}></div>
       ${e.err ? `<p class="err ferr" id="eng-err" role="alert">${e.err === 'name' ? 'Напишите, как к вам обращаться.' : 'Напишите телефон с кодом, например +7 900 000-00-00.'}</p>` : ''}
       <div class="facts facts-l"><button class="btn primary fbtn" type="submit">Запросить звонок${FX_ARR}</button></div>
-      <p class="fnote">Сейчас заявка никуда не отправляется.</p>
+      <p class="fnote">Заявка сохраняется, звонка по ней не будет.</p>
     </form>`}
   </section></div>`; };
 A.engForm = () => { const el = document.getElementById('eng-form'); if (el) el.scrollIntoView({behavior:calm ? 'auto' : 'smooth', block:'start'}); setTimeout(() => focusId('eng-company'), calm ? 0 : 450); };
@@ -6338,7 +6357,7 @@ V.describe = () => { const rec = S.voice === 'rec'; return `<div class="fpage fg
       <p class="fvnote" id="vnote" role="status"${voiceNote() ? '' : ' hidden'}>${voiceNote()}</p>
       ${fxErr('desc-err')}
       <div class="facts"><button class="btn primary fbtn" type="submit">Подобрать задачи${FX_ARR}</button></div>
-      <p class="fnote fnote-r">В рабочей версии описание разбирает языковая модель.</p>
+      <p class="fnote fnote-r">Описание разбирает языковая модель.</p>
     </form>
   </div>
   <aside class="ftip"><h2>Что стоит упомянуть</h2>
@@ -6388,7 +6407,7 @@ V.scan = () => { const w = S.form.words.trim(), cut = w.length > 260 ? w.slice(0
   <span class="fspin" aria-hidden="true"></span>
   <h1 id="scan-text" aria-live="polite">${S.task && !w ? 'Смотрим, кто уже решал похожее' : 'Читаем ваше описание'}</h1>
   ${w ? `<blockquote class="fquote">${hlText(cut, textHits(w).flatMap(h => h.words), 'по этому слову сервис узнал задачу')}</blockquote>` : ''}
-  <p class="fnote">Сейчас текст разбирают правила по ключевым словам. Дальше это будет делать языковая модель.</p></div>`; };
+  <p class="fnote">Текст разбирает языковая модель. Если она не ответила, разбор идёт по ключевым словам.</p></div>`; };
 function startScan() {
   go('scan');
   const hit = textHits(S.form.words), w = S.form.words.trim();
@@ -6436,7 +6455,7 @@ V.pick5 = () => { const list = p5list(), f = S.fx, P = QBANK.pick, own = f.tasks
     ${foOwn({name:'p5', type:'checkbox', on:own, c:'fp5', text:esc(P.own) + tag('__own'), i:list.length, mark:own ? `<b>${num('__own')}</b>` : ''})}
     ${own ? `<div class="fo-field"><label class="sr" for="p5-text">Задача своими словами</label><textarea id="p5-text" data-bind="p5text" rows="3" maxlength="400" placeholder="Например: заказы приходят фотографиями в WhatsApp, менеджер вбивает их в учёт">${esc(S.p5text)}</textarea></div>` : ''}
   </div>
-  <p class="fnote">${esc(src)}. В рабочей версии их подбирает языковая модель.</p>
+  <p class="fnote">${esc(src)}.</p>
   ${fxErr('p5-err')}
   ${fxNext('fp5Next', 'Дальше', none ? '<span class="fnext-h" id="next-h">Отметьте хотя бы одну задачу</span>' : '', none)}</div>`; };
 C.fp5 = el => { const f = S.fx, v = el.value, i = f.tasks.indexOf(v);
@@ -6597,7 +6616,7 @@ V.fgen = () => `<div class="fpage fgen">
   <span class="fspin" aria-hidden="true"></span>
   <h1 aria-live="polite">Собираем бриф</h1>
   <ul class="fgen-l">${FX_GEN.map((t, i) => `<li id="gen-${i}"><i aria-hidden="true">${FX_CHK}</i>${t}</li>`).join('')}</ul>
-  <p class="fnote">В рабочей версии бриф пишет языковая модель, здесь он собран по правилам.</p></div>`;
+  </div>`;
 function fxGen() { go('fgen'); let i = 0; const step = calm ? 120 : 400;
   const tick = () => { const el = document.getElementById('gen-' + i); if (el) el.classList.add('on'); i++;
     if (i <= FX_GEN.length) S.scanT = setTimeout(tick, step); else { S.scanT = null; S.seen = true; S.fx.ctx = null; fixPicks(); swap('ready'); } };
@@ -6646,7 +6665,7 @@ const fxCardH = (k, title, act, sub) => `<header class="fcard-h"><h2 id="fbh-${k
 function fxCtxCard() { const f = S.fx, ed = f.edit === 'ctx';
   return `<section class="fcard fcard-ctx" id="fb-ctx" aria-labelledby="fbh-ctx">${fxCardH('ctx', 'Суть', !ed)}
     ${ed ? `<form data-f="fxInline" novalidate class="fctx-f"><label class="sr" for="fe-in">Суть задачи</label><textarea id="fe-in" data-bind="fx.ctx" rows="6" maxlength="1500">${esc(ctxText())}</textarea><span class="frow-b"><button class="btn sm primary" type="submit">Сохранить</button><button class="btn sm fbtn-q" type="button" data-a="fxInlineX">Отмена</button></span></form>`
-    : `<p class="fctx">${esc(ctxText())}</p>${f.ctx == null ? '<p class="fctx-n">Текст собран из вашего описания и ответов. В рабочей версии его пишет языковая модель.</p>' : ''}`}</section>`; }
+    : `<p class="fctx">${esc(ctxText())}</p>${f.ctx == null ? '<p class="fctx-n">Текст собран из вашего описания и ответов.</p>' : ''}`}</section>`; }
 function fxCards(locked) { const g = bGroups(), cast = fxCast(!!locked);
   const money = g.money, b = money[0], st = money[1];
   return `${cast}${fxCtxCard()}
@@ -6970,7 +6989,7 @@ function gRow(p, i) { const r = S.request, P = gProj(), of = gOffer(p, r, i), m 
         : `<div class="grw-pj grw-pj0"><p class="grw-pk">Похожий проект</p><p class="grw-pc">Проектов по этой задаче в базе пока нет</p></div>`}
     </div>
     ${gStages(m, 'grw-stg')}
-    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Сейчас контакт никуда не уходит.</span></div>` : ''}
+    ${chosen ? `<div class="grw-ok" role="status" tabindex="-1"><b>${FX_CHK}Цена запрошена</b><span>${esc(p.name)} ${gGot(p)} ваш контакт и пришлёт точную цену и срок в течение рабочего дня. Контакт сохранён. Команды демонстрационные, поэтому звонка не будет.</span></div>` : ''}
     <div class="grw-a"><span class="fdemo">демо</span><span class="sp"></span>
       <button class="btn fbtn fbtn-q" data-a="gOpen" data-id="${p.id}" aria-describedby="rw-${p.id}">Подробнее</button>
       ${chosen ? `<button class="btn fbtn fbtn-q" data-a="gSwap" data-id="${p.id}">Сменить команду</button>`
@@ -7712,7 +7731,7 @@ function xFoot() {
     <div class="xft-b"><p class="xft-brand">${LOGO}<b>Хорда</b></p><p>Напрямую от задачи к исполнителю.</p></div>
     <nav class="xft-c" aria-label="Бизнесу"><h2>Бизнесу</h2><button type="button" data-a="casesFor">Кейсы</button><button type="button" data-a="xknow">Описать задачу</button><button type="button" data-a="xeng">Разбор с инженером</button></nav>
     <nav class="xft-c" aria-label="Исполнителям"><h2>Исполнителям</h2><button type="button" data-a="role" data-r="performer">Пройти отбор</button><button type="button" data-a="xbriefEx">Пример брифа</button></nav>
-    <p class="xft-n">Хорда, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные, нейросеть пока не подключена.</p>
+    <p class="xft-n">Хорда, декабрь 2026. Кейсы взяты из открытых публикаций, исполнители демонстрационные.</p>
   </div>`;
 }
 
@@ -8364,10 +8383,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     const finish = () => {
       if (seq !== scanSeq || S.view !== 'scan') return; /* человек ушёл с экрана или начал новый разбор */
       pend = null;
-      if (p && p.ai) { try { S.fx.ai = p.ai; applyAi(p.ai);
-        /* модель нашла в описании две задачи: вторая сразу отмечена как следующая, человек может снять */
-        if (!S.p5preset && Array.isArray(S.fx.tasks) && !S.fx.tasks.length && p.ai.tasks.length > 1) S.fx.tasks = p.ai.tasks.slice(0, 2);
-      } catch (e) {} }
+      if (p && p.ai) { try { S.fx.ai = p.ai; applyAi(p.ai); } catch (e) {} }
       return origAfter.apply(self, args);
     };
     if (!p || p.seq !== seq || p.done) return finish();
@@ -8553,8 +8569,8 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       if (!list.length) return;
       const h = document.createElement('h3'); h.textContent = title;
       h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40';
-      const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 16px;padding:0 0 0 20px;font-size:16px;line-height:1.55;color:#262C40';
-      list.forEach(x => { const li = document.createElement('li'); li.style.margin = '0 0 6px'; li.textContent = x; ul.appendChild(li); });
+      const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 16px;padding:0 0 0 20px;list-style:disc outside;font-size:16px;line-height:1.55;color:#262C40';
+      list.forEach(x => { const li = document.createElement('li'); li.style.cssText = 'margin:0 0 6px;display:list-item;list-style:disc outside'; li.textContent = x; ul.appendChild(li); });
       box.appendChild(h); box.appendChild(ul);
     };
     part('Что важно в вашей ситуации', ins);
@@ -8570,13 +8586,17 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   }
 
   /* команды: что сайт уже показывает о каждой */
+  const OUTCOME = {full:'цель достигнута', partial:'цель достигнута частично', missed:'цель не достигнута'};
   function matchKey() {
     try {
       const r = S.request, b = briefBody(); if (!r || !b) return null;
       const candidates = r.to.map(id => perf[id]).filter(Boolean).slice(0, 6).map(p => {
-        const best = fxProjects(p, r)[0], m = (r.match || {})[p.id];
-        return {id:p.id, name:cut(p.name, 120), about:cut(p.about, 400),
-          project:best ? cut(`${best.metric}: было ${num(best.base)} ${best.unit}, стало ${num(best.fact)} ${best.unit}, ${best.client}${best.solution === r.task ? ', такая же задача' : ''}`, 300) : null,
+        const list = fxProjects(p, r).slice(0, 3), m = (r.match || {})[p.id];
+        /* итог проекта словами карточки: модель не должна выдавать недостигнутую цель за успех */
+        const line = c => `${c.client}: ${c.title || c.metric}. ${c.metric}: было ${num(c.base)} ${c.unit}, стало ${num(c.fact)} ${c.unit}, ${OUTCOME[c.outcome] || 'итог не указан'}${c.solution === r.task ? ', такая же задача' : ''}`;
+        const about = [p.about, p.city ? 'Город: ' + p.city : '', Array.isArray(p.stack) && p.stack.length ? 'Работает с программами: ' + p.stack.join(', ') : ''].filter(Boolean).join('. ');
+        return {id:p.id, name:cut(p.name, 120), about:cut(about, 400),
+          project:list.length ? cut(list.map(line).join(' | '), 900) : null,
           match:typeof m === 'number' ? Math.round(m) : null};
       });
       if (!candidates.length) return null;
@@ -8585,7 +8605,9 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     } catch (e) { return null; }
   }
   /* место под пояснение одной высоты и до ответа, и после: строки не сдвигают вёрстку */
-  const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;min-height:63px';
+  const WHY_CSS = 'margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--wash,#F3F5F9);font-size:15px;line-height:1.45;color:#262C40;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box';
+  /* место под пояснение держим заранее: на узком экране текст занимает 4-5 строк, иначе карточки ниже прыгают */
+  const whyMin = () => ';min-height:' + (innerWidth < 480 ? 124 : innerWidth < 760 ? 86 : 63) + 'px';
   function teamsPaint() {
     if (S.view !== 'fproj' || !S.fx.proj || S.fx.proj.tab !== 'offers') return;
     const k = matchKey(); if (!k) return;
@@ -8597,7 +8619,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       if (wait) {
         if (cur) return;
         const box = document.createElement('div'); box.className = 'xz-why xz-wait'; box.setAttribute('aria-hidden', 'true');
-        box.style.cssText = WHY_CSS + ';color:#8A91A5'; box.textContent = 'Подбираем пояснение...';
+        box.style.cssText = WHY_CSS + whyMin() + ';color:#8A91A5'; box.textContent = 'Подбираем пояснение...';
         top.insertAdjacentElement('afterend', box); return;
       }
       if (cur && cur.classList.contains('xz-wait')) cur.remove();
@@ -8605,7 +8627,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       const why = typeof d.reasons[c.id] === 'string' ? d.reasons[c.id].trim().slice(0, 200) : '', pick = d.pick === c.id;
       if (!why && !pick) return;
       const box = document.createElement('div'); box.className = 'xz-why';
-      box.style.cssText = WHY_CSS;
+      box.style.cssText = WHY_CSS + whyMin();
       if (pick) { const t = document.createElement('p'); t.style.cssText = 'margin:0 0 4px;font-weight:600;color:var(--pine,#1E5A3C)'; t.textContent = PROV[d.provider] + ' советует начать с неё'; box.appendChild(t); }
       if (why) { const t = document.createElement('p'); t.style.margin = '0'; const b = document.createElement('b'); b.textContent = 'Почему подходит: '; t.appendChild(b); t.appendChild(document.createTextNode(why)); box.appendChild(t); }
       top.insertAdjacentElement('afterend', box);

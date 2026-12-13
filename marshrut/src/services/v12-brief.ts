@@ -11,7 +11,7 @@ import { BRIEF_SYSTEM, MATCH_SYSTEM } from './v12-prompts';
  * Без модели, при отказе или непрошедшей проверке ответ пустой: сайт оставляет свой текст.
  */
 
-export const PROMPT_VERSION_V12 = { brief_summary: 'v3', team_reasons: 'v4' } as const;
+export const PROMPT_VERSION_V12 = { brief_summary: 'v3', team_reasons: 'v5' } as const;
 
 // ---------- общее ----------
 
@@ -273,7 +273,7 @@ export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promi
     id: item.id,
     название: mask(item.name),
     специализация: mask(item.about),
-    'похожий проект': mask(item.project),
+    'проекты команды': mask(item.project),
     'совпадение с брифом, процентов': item.match,
   }));
   const ids = new Set(input.candidates.map((item) => item.id));

@@ -684,3 +684,22 @@ html.xc-lock{overflow:hidden}
   .xb-ml span{display:block;margin-top:4px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.68)}
 }
 @media (max-width:560px){.xb-ml{grid-template-columns:1fr}}
+
+/* ---------- телефон: шапка и полоска сохранённого запроса в одну строку ---------- */
+/* правки только для ширин до 480px: на компьютере шапка не меняется */
+@media (max-width:480px){
+  .xnav.top-in{padding:0 10px;gap:2px}
+  .xnav .brand{font-size:19px;gap:7px}
+  .xnav .tlink{font-size:14.5px;padding:0 8px}
+  .xnav-fav{margin-left:0;padding:0 10px;gap:5px;font-size:14.5px}
+  .xnav-fav .hide-s{display:none}
+  .xnav-req{margin-left:0}
+  .xnav .btn.sm.xnav-req{padding:0 13px;font-size:14.5px}
+  .xnav-req .count{min-width:20px;height:20px;margin-left:6px;font-size:12px}
+  .xh-saved{font-size:13.5px;padding:0 4px;gap:0}
+  .xh-sv-a,.xh-sv-q{padding:0 9px}
+  .xh-sv-a svg{display:none}
+}
+/* когда в шапке есть и Избранное, и Мой запрос, слова Хорда рядом со знаком места нет */
+@media (max-width:480px){.xnav:has(.xnav-fav):has(.xnav-req) .brand{font-size:0;gap:0}}
+@media (max-width:344px){.xnav .brand{font-size:0;gap:0}.xh-saved{font-size:13px;padding:0 2px}.xh-sv-a,.xh-sv-q{padding:0 7px}.xs-band{padding:26px 14px}.xs-band .xbtn{padding:0 18px;font-size:15px}}

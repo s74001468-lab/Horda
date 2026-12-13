@@ -9,6 +9,10 @@ import type { LLMProvider } from '../types';
  * Одновременность держит очередь слоя (LLM_CONCURRENCY_DEEPSEEK, по умолчанию 6).
  * Минуту считаем сами (ORIGAPI_RPM, по умолчанию 56): когда запас кончился, вызов не уходит в сеть,
  * слой сразу идёт к запасной модели и человек не ждёт заведомый отказ.
+ * Моделей две (DEEPSEEK_MODELS, по умолчанию deepseek-v4-pro и deepseek-v4.1-flash). Старшая точнее, но временами
+ * отвечает по 8 секунд и дольше (замечено 13 декабря в 04:00). Если она молчит дольше DEEPSEEK_HEDGE_MS, тот же запрос
+ * уходит быстрой модели, берётся первый ответ, и следующие полторы минуты вызовы идут сразу к быстрой.
+ * Потом старшую проверяет фоновая проба: человек её не ждёт.
  */
 const CHAT_URL = 'https://origapi.net/v1/chat/completions';
 const WINDOW_MS = 60_000;
@@ -53,8 +57,98 @@ function freeKey(now = Date.now()): string | null {
   return best;
 }
 
-/** Сброс счётчиков минуты, нужен тестам */
-export const resetDeepseekUsage = () => usage.clear();
+const models = (): string[] =>
+  (process.env.DEEPSEEK_MODELS ?? `${process.env.DEEPSEEK_MODEL ?? 'deepseek-v4-pro'},deepseek-v4.1-flash`)
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+const hedgeMs = () => Number(process.env.DEEPSEEK_HEDGE_MS ?? 5500);
+/** Сколько вызовы идут сразу к быстрой модели после медленного ответа старшей */
+const SLOW_HOLD_MS = 90_000;
+
+interface Speed {
+  slow: boolean;
+  slowUntil: number;
+  probing: boolean;
+}
+const speedHolder = globalThis as unknown as { __hordaDeepseekSpeed?: Speed };
+const speed = (speedHolder.__hordaDeepseekSpeed ??= { slow: false, slowUntil: 0, probing: false });
+
+/** Сброс счётчиков и памяти о скорости, нужен тестам */
+export const resetDeepseekUsage = () => {
+  usage.clear();
+  speed.slow = false;
+  speed.slowUntil = 0;
+  speed.probing = false;
+};
+
+interface Call {
+  model: string;
+  system: string;
+  user: string;
+  maxTokens: number;
+  signal?: AbortSignal;
+}
+
+/** Один запрос к сервису. Берёт ключ с запасом и записывает вызов в счёт минуты */
+async function call({ model, system, user, maxTokens, signal }: Call): Promise<string> {
+  const key = freeKey();
+  if (!key) throw new Error('DeepSeek: лимит запросов в минуту исчерпан');
+  const state = stateOf(key, Date.now());
+  state.calls.push(Date.now());
+  const response = await fetch(process.env.ORIGAPI_CHAT_URL ?? CHAT_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      max_tokens: maxTokens,
+      // Низкая температура: разбор задачи должен быть повторяемым, а текст брифа спокойным
+      temperature: Number(process.env.DEEPSEEK_TEMPERATURE ?? 0.2),
+      response_format: { type: 'json_object' },
+      stream: false,
+    }),
+    signal,
+  });
+  // 429 и 5xx общий слой сразу передаёт следующему провайдеру в цепочке
+  if (!response.ok) {
+    const body = (await response.text()).slice(0, 300);
+    if (response.status === 429 && /per minute/i.test(body)) state.blockedUntil = Date.now() + COOLDOWN_MS;
+    throw new Error(`DeepSeek ${response.status}: ${body}`);
+  }
+  const data = await response.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) throw new Error('DeepSeek: в ответе нет choices[0].message.content');
+  return text;
+}
+
+const both = (outer: AbortSignal | undefined, own: AbortSignal) => (outer ? AbortSignal.any([outer, own]) : own);
+
+/** Фоновая проба старшей модели коротким запросом: ответила быстро, значит можно вернуться к ней */
+function probeMain(main: string) {
+  speed.probing = true;
+  const started = Date.now();
+  call({ model: main, system: 'Ответь JSON {"ok":true}', user: 'проверка', maxTokens: 10, signal: AbortSignal.timeout(hedgeMs()) })
+    .then(
+      () => {
+        if (Date.now() - started < hedgeMs()) speed.slow = false;
+        else speed.slowUntil = Date.now() + SLOW_HOLD_MS;
+      },
+      () => {
+        speed.slowUntil = Date.now() + SLOW_HOLD_MS;
+      },
+    )
+    .finally(() => {
+      speed.probing = false;
+    });
+}
 
 export const deepseek: LLMProvider = {
   name: 'deepseek',
@@ -64,40 +158,53 @@ export const deepseek: LLMProvider = {
   ready: () => freeKey() != null,
 
   async complete({ system, user, maxTokens, signal }) {
-    const key = freeKey();
-    if (!key) throw new Error('DeepSeek: лимит запросов в минуту исчерпан');
-    const state = stateOf(key, Date.now());
-    state.calls.push(Date.now());
-    const response = await fetch(process.env.ORIGAPI_CHAT_URL ?? CHAT_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: process.env.DEEPSEEK_MODEL ?? 'deepseek-v4-pro',
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        max_tokens: maxTokens,
-        // Низкая температура: разбор задачи должен быть повторяемым, а текст брифа спокойным
-        temperature: Number(process.env.DEEPSEEK_TEMPERATURE ?? 0.2),
-        response_format: { type: 'json_object' },
-        stream: false,
-      }),
-      signal,
-    });
-    // 429 и 5xx общий слой сразу передаёт следующему провайдеру в цепочке
-    if (!response.ok) {
-      const body = (await response.text()).slice(0, 300);
-      if (response.status === 429 && /per minute/i.test(body)) state.blockedUntil = Date.now() + COOLDOWN_MS;
-      throw new Error(`DeepSeek ${response.status}: ${body}`);
+    const [main, spare] = models();
+    const request = { system, user, maxTokens };
+    if (!spare) return call({ ...request, model: main, signal });
+
+    if (speed.slow) {
+      if (Date.now() >= speed.slowUntil && !speed.probing) probeMain(main);
+      return call({ ...request, model: spare, signal });
     }
-    const data = await response.json();
-    const text = data?.choices?.[0]?.message?.content;
-    if (typeof text !== 'string' || !text.trim()) throw new Error('DeepSeek: в ответе нет choices[0].message.content');
-    return text;
+
+    // Старшая модель и страховка: если она молчит дольше hedgeMs, тот же запрос уходит быстрой, берём первый ответ
+    const mainCtl = new AbortController();
+    const spareCtl = new AbortController();
+    return new Promise<string>((resolve, reject) => {
+      let done = false;
+      let hedged = false;
+      let spareFailed = false;
+      let mainError: Error | null = null;
+      const finish = (act: () => void) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        act();
+        mainCtl.abort();
+        spareCtl.abort();
+      };
+      const timer = setTimeout(() => {
+        if (done) return;
+        // Старшая не уложилась: помним это, следующие вызовы пойдут сразу к быстрой
+        speed.slow = true;
+        speed.slowUntil = Date.now() + SLOW_HOLD_MS;
+        if (!freeKey()) return;
+        hedged = true;
+        call({ ...request, model: spare, signal: both(signal, spareCtl.signal) }).then(
+          (text) => finish(() => resolve(text)),
+          () => {
+            spareFailed = true;
+            if (mainError) finish(() => reject(mainError));
+          },
+        );
+      }, hedgeMs());
+      call({ ...request, model: main, signal: both(signal, mainCtl.signal) }).then(
+        (text) => finish(() => resolve(text)),
+        (error: Error) => {
+          mainError = error;
+          if (!hedged || spareFailed) finish(() => reject(error));
+        },
+      );
+    });
   },
 };

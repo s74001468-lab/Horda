@@ -12,7 +12,7 @@ export const V12_LIMITS = {
   /** Снимок запроса до 200 КБ */
   snapshotBytes: 200 * 1024,
   /** Тело остальных маршрутов: с запасом под поля и разметку JSON */
-  bodyBytes: 16 * 1024,
+  bodyBytes: 32 * 1024,
   maxTasks: 4,
   eventThrottleMs: 30_000,
 } as const;
@@ -89,7 +89,8 @@ export const MatchCandidateSchema = z.object({
   id: z.string().min(1).max(V12_LIMITS.favoriteId),
   name: Short(120).min(1),
   about: Opt(400),
-  project: Opt(300),
+  /** До трёх проектов команды одной строкой: клиент, показатель было и стало, итог */
+  project: Opt(900),
   match: z.number().int().min(0).max(100).nullable().optional().default(null),
 });
 export type MatchCandidate = z.infer<typeof MatchCandidateSchema>;

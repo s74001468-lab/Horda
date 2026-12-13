@@ -72,8 +72,8 @@ const fxChip = () => `<p class="fchip"><span>${esc(secText() || 'Отрасль 
 A.secChange = () => { S.nk.ret = true; S.err = ''; pksReset('sec'); go('n1', 'customer'); };
 /* строка о том, как поняли слова человека: ближе всего или кейсов нет */
 function fxNearLine() { const n = S.nk;
-  if (n.near && n.typed && n.sector && n.sector !== 'own') return `<div class="fnear"><p><b>${esc(fxCap(n.typed))}</b>: ближе всего ${esc(fxSecName(n.sector))}</p><button class="link fnear-a" data-a="secChange">Выбрать другую отрасль</button><small>В рабочей версии отрасль разбирает языковая модель.</small></div>`;
-  if (n.sector === 'own' && n.own) return `<div class="fnear fnear-0"><p>По отрасли <b>${esc(n.own)}</b> открытых кейсов пока нет</p><button class="link fnear-a" data-a="secChange">Выбрать из списка</button><small>В рабочей версии отрасль разбирает языковая модель.</small></div>`;
+  if (n.near && n.typed && n.sector && n.sector !== 'own') return `<div class="fnear"><p><b>${esc(fxCap(n.typed))}</b>: ближе всего ${esc(fxSecName(n.sector))}</p><button class="link fnear-a" data-a="secChange">Выбрать другую отрасль</button></div>`;
+  if (n.sector === 'own' && n.own) return `<div class="fnear fnear-0"><p>По отрасли <b>${esc(n.own)}</b> открытых кейсов пока нет</p><button class="link fnear-a" data-a="secChange">Выбрать из списка</button></div>`;
   return ''; }
 
 /* ---------- каркас: шапка, полоса, появление, мягкий облик ---------- */
@@ -201,7 +201,7 @@ V.n3 = () => { const sec = curSec(), none = S.nk.sector === 'own' && !sec, list 
   ${S.nk.near ? fxNearLine() : ''}
   <h1 class="fcen" id="n3-h" tabindex="-1">${none ? `По отрасли ${esc(S.nk.own)} кейсов пока нет` : 'Как вы можете начать'}</h1>
   <p class="fsub fcen fn3-sub">${none ? 'Начните с одного из двух путей.' : 'Посмотрите, что уже работает у компаний отрасли, или пригласите инженера разобрать вашу.'}</p>
-  ${none ? '<p class="fnote fcen">В рабочей версии отрасль разбирает языковая модель.</p>' : ''}
+  
   <div class="fpaths">
     <article class="fpath fpath-dark" style="--i:0">
       <div class="ffan${swap ? ' ffan-new' : ''}" aria-hidden="true">${pick.map(fxCover).join('')}</div>
@@ -263,7 +263,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
   <section class="feng-form" id="eng-form" aria-labelledby="eg-4">
     ${e.done ? `<div class="fdone" role="status"><span class="fdone-i" aria-hidden="true">${ICON.check}</span><h2 id="eg-4">Спасибо, ${esc(e.name.trim())}.</h2>
       <p>Мы получили заявку. Менеджер позвонит вам в ближайший рабочий день и договорится о встрече с инженером.</p>
-      <p class="fnote">Сейчас заявка никуда не отправляется, данные не сохраняются.</p>
+      <p class="fnote">Заявка сохраняется. Звонка по ней не будет.</p>
       <div class="facts facts-l"><button class="btn fbtn fbtn-q" data-a="n3cases">Пока посмотреть проекты отрасли</button></div></div>`
     : `<div class="feng-side"><h2 id="eg-4">Оставьте контакты, мы перезвоним</h2>
       <p class="feng-pay">Разбор платный. Менеджер назовёт стоимость при первом звонке, до встречи с инженером. Заявка ни к чему не обязывает.</p></div>
@@ -274,7 +274,7 @@ V.engineer = () => { const e = S.eng; return `<div class="fpage feng${fxA()}">
       <div class="ff"><label for="eng-phone">Телефон</label><input id="eng-phone" type="tel" data-bind="eng.phone" value="${esc(e.phone)}" placeholder="+7" autocomplete="tel" inputmode="tel"${e.err === 'phone' ? ' aria-invalid="true" aria-describedby="eng-err"' : ''}></div>
       ${e.err ? `<p class="err ferr" id="eng-err" role="alert">${e.err === 'name' ? 'Напишите, как к вам обращаться.' : 'Напишите телефон с кодом, например +7 900 000-00-00.'}</p>` : ''}
       <div class="facts facts-l"><button class="btn primary fbtn" type="submit">Запросить звонок${FX_ARR}</button></div>
-      <p class="fnote">Сейчас заявка никуда не отправляется.</p>
+      <p class="fnote">Заявка сохраняется, звонка по ней не будет.</p>
     </form>`}
   </section></div>`; };
 A.engForm = () => { const el = document.getElementById('eng-form'); if (el) el.scrollIntoView({behavior:calm ? 'auto' : 'smooth', block:'start'}); setTimeout(() => focusId('eng-company'), calm ? 0 : 450); };
@@ -324,7 +324,7 @@ V.describe = () => { const rec = S.voice === 'rec'; return `<div class="fpage fg
       <p class="fvnote" id="vnote" role="status"${voiceNote() ? '' : ' hidden'}>${voiceNote()}</p>
       ${fxErr('desc-err')}
       <div class="facts"><button class="btn primary fbtn" type="submit">Подобрать задачи${FX_ARR}</button></div>
-      <p class="fnote fnote-r">В рабочей версии описание разбирает языковая модель.</p>
+      <p class="fnote fnote-r">Описание разбирает языковая модель.</p>
     </form>
   </div>
   <aside class="ftip"><h2>Что стоит упомянуть</h2>
@@ -374,7 +374,7 @@ V.scan = () => { const w = S.form.words.trim(), cut = w.length > 260 ? w.slice(0
   <span class="fspin" aria-hidden="true"></span>
   <h1 id="scan-text" aria-live="polite">${S.task && !w ? 'Смотрим, кто уже решал похожее' : 'Читаем ваше описание'}</h1>
   ${w ? `<blockquote class="fquote">${hlText(cut, textHits(w).flatMap(h => h.words), 'по этому слову сервис узнал задачу')}</blockquote>` : ''}
-  <p class="fnote">Сейчас текст разбирают правила по ключевым словам. Дальше это будет делать языковая модель.</p></div>`; };
+  <p class="fnote">Текст разбирает языковая модель. Если она не ответила, разбор идёт по ключевым словам.</p></div>`; };
 function startScan() {
   go('scan');
   const hit = textHits(S.form.words), w = S.form.words.trim();
@@ -422,7 +422,7 @@ V.pick5 = () => { const list = p5list(), f = S.fx, P = QBANK.pick, own = f.tasks
     ${foOwn({name:'p5', type:'checkbox', on:own, c:'fp5', text:esc(P.own) + tag('__own'), i:list.length, mark:own ? `<b>${num('__own')}</b>` : ''})}
     ${own ? `<div class="fo-field"><label class="sr" for="p5-text">Задача своими словами</label><textarea id="p5-text" data-bind="p5text" rows="3" maxlength="400" placeholder="Например: заказы приходят фотографиями в WhatsApp, менеджер вбивает их в учёт">${esc(S.p5text)}</textarea></div>` : ''}
   </div>
-  <p class="fnote">${esc(src)}. В рабочей версии их подбирает языковая модель.</p>
+  <p class="fnote">${esc(src)}.</p>
   ${fxErr('p5-err')}
   ${fxNext('fp5Next', 'Дальше', none ? '<span class="fnext-h" id="next-h">Отметьте хотя бы одну задачу</span>' : '', none)}</div>`; };
 C.fp5 = el => { const f = S.fx, v = el.value, i = f.tasks.indexOf(v);
@@ -583,7 +583,7 @@ V.fgen = () => `<div class="fpage fgen">
   <span class="fspin" aria-hidden="true"></span>
   <h1 aria-live="polite">Собираем бриф</h1>
   <ul class="fgen-l">${FX_GEN.map((t, i) => `<li id="gen-${i}"><i aria-hidden="true">${FX_CHK}</i>${t}</li>`).join('')}</ul>
-  <p class="fnote">В рабочей версии бриф пишет языковая модель, здесь он собран по правилам.</p></div>`;
+  </div>`;
 function fxGen() { go('fgen'); let i = 0; const step = calm ? 120 : 400;
   const tick = () => { const el = document.getElementById('gen-' + i); if (el) el.classList.add('on'); i++;
     if (i <= FX_GEN.length) S.scanT = setTimeout(tick, step); else { S.scanT = null; S.seen = true; S.fx.ctx = null; fixPicks(); swap('ready'); } };
@@ -632,7 +632,7 @@ const fxCardH = (k, title, act, sub) => `<header class="fcard-h"><h2 id="fbh-${k
 function fxCtxCard() { const f = S.fx, ed = f.edit === 'ctx';
   return `<section class="fcard fcard-ctx" id="fb-ctx" aria-labelledby="fbh-ctx">${fxCardH('ctx', 'Суть', !ed)}
     ${ed ? `<form data-f="fxInline" novalidate class="fctx-f"><label class="sr" for="fe-in">Суть задачи</label><textarea id="fe-in" data-bind="fx.ctx" rows="6" maxlength="1500">${esc(ctxText())}</textarea><span class="frow-b"><button class="btn sm primary" type="submit">Сохранить</button><button class="btn sm fbtn-q" type="button" data-a="fxInlineX">Отмена</button></span></form>`
-    : `<p class="fctx">${esc(ctxText())}</p>${f.ctx == null ? '<p class="fctx-n">Текст собран из вашего описания и ответов. В рабочей версии его пишет языковая модель.</p>' : ''}`}</section>`; }
+    : `<p class="fctx">${esc(ctxText())}</p>${f.ctx == null ? '<p class="fctx-n">Текст собран из вашего описания и ответов.</p>' : ''}`}</section>`; }
 function fxCards(locked) { const g = bGroups(), cast = fxCast(!!locked);
   const money = g.money, b = money[0], st = money[1];
   return `${cast}${fxCtxCard()}
