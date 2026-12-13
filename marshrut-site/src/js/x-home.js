@@ -208,7 +208,7 @@ V.home = () => {
       <svg class="xh-shd" aria-hidden="true"><path id="xshd"/></svg><svg class="xh-rim" aria-hidden="true"><path id="xrim"/><path id="xrimj"/></svg><div class="xh-shape" aria-hidden="true"><div class="xh-bg" id="xbg">${XBG}<span class="xh-glare"></span></div></div>
       <div class="xh-top"><div class="xh-clip"><div class="xh-topin">
         <h1 class="xh-h"><span class="sr">${XH1}</span><span class="xh-ht" aria-hidden="true">${xLetters(XH1)}</span></h1>
-        <p class="xh-sub">Назовите отрасль: покажем, что уже работает у компаний вашего профиля, с цифрами.</p>
+        <p class="xh-sub">Назовите отрасль: покажем, что уже работает. Опишите задачу: подберём проверенную команду и посчитаем окупаемость.</p>
       </div></div></div>
       <div class="xh-bar">
         <span class="xh-short" aria-hidden="true">Внедрения в вашей отрасли</span>
@@ -216,7 +216,7 @@ V.home = () => {
         <button class="xh-cknow" type="button" data-a="xknow" tabindex="-1">Описать задачу</button>
       </div>
       <div class="xh-foot"><div class="xh-clip"><div class="xh-footin">${xHints(1)}</div></div></div>
-      <button class="xh-pill" type="button" data-a="xknow" id="xpill"><b>Описать задачу ${XARR}</b><span>Если задача уже сформирована</span></button>
+      <button class="xh-pill" type="button" data-a="xknow" id="xpill"><b>Описать задачу ${XARR}</b><span>Бриф, цена и команды за 5 минут</span></button>
       ${under}
     </div></div>
     <div class="xh-wall" id="xwall">${wall}</div>
