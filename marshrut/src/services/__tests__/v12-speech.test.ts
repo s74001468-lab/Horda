@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SPEECH_LIMITS, TranscribeResponseSchema, resetSpeechState, transcribe } from '../v12-speech';
+import { SPEECH_LIMITS, TranscribeResponseSchema, cleanSpeech, resetSpeechState, speechEnabled, transcribe } from '../v12-speech';
 
 /** Заглушка вместо AI Studio: поведение задаётся переменной mode */
 let mode: 'ok' | 'key' | 'slow' | 'long' = 'ok';
@@ -110,3 +110,89 @@ describe('распознавание речи через AI Studio', () => {
     expect((await transcribe(audio(100, 'video/mp4'), 'v1')).status).toBe(200);
   });
 });
+
+describe('распознавание речи через Groq', () => {
+  let groq: Server;
+  let groqMode: 'ok' | 'silence' | 'limit' = 'ok';
+  let groqSeen: { auth?: string; body: string }[] = [];
+
+  beforeAll(async () => {
+    groq = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => chunks.push(c));
+      req.on('end', () => {
+        groqSeen.push({ auth: req.headers.authorization, body: Buffer.concat(chunks).toString('latin1') });
+        const send = (status: number, body: unknown) => {
+          res.writeHead(status, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(body));
+        };
+        if (groqMode === 'limit') return send(429, { error: { message: 'rate limit' } });
+        if (groqMode === 'silence')
+          return send(200, { text: ' Субтитры сделал DimaTorzok', duration: 5, segments: [{ text: ' Субтитры сделал DimaTorzok', no_speech_prob: 0.9, avg_logprob: -1.2 }] });
+        send(200, {
+          text: ' Клиенты пишут в WhatsApp. Учет ведем в 1С.',
+          duration: 6.4,
+          segments: [
+            { text: ' Клиенты пишут в WhatsApp.', no_speech_prob: 0.001, avg_logprob: -0.07 },
+            { text: ' Учет ведем в 1С.', no_speech_prob: 0.002, avg_logprob: -0.09 },
+          ],
+        });
+      });
+    });
+    await new Promise<void>((resolve) => groq.listen(0, '127.0.0.1', resolve));
+    process.env.GROQ_BASE_URL = `http://127.0.0.1:${(groq.address() as AddressInfo).port}`;
+  });
+  afterAll(() => new Promise<void>((resolve) => groq.close(() => resolve())));
+
+  beforeEach(() => {
+    groqMode = 'ok';
+    groqSeen = [];
+    process.env.GROQ_API_KEY = 'groq-test-key-not-real';
+  });
+  afterEach(() => {
+    delete process.env.GROQ_API_KEY;
+  });
+
+  it('с ключом Groq голос включён и первым отвечает Groq: модель, язык и файл уходят в multipart', async () => {
+    delete process.env.AISTUDIO_API_KEY;
+    expect(speechEnabled()).toBe(true);
+    const r = await transcribe(audio(4096, 'audio/mp4'), 'v1');
+    expect(r.body).toEqual({ text: 'Клиенты пишут в WhatsApp. Учет ведем в 1С.', seconds: 6.4, provider: 'groq' });
+    expect(TranscribeResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(groqSeen[0].auth).toBe('Bearer groq-test-key-not-real');
+    expect(groqSeen[0].body).toContain('whisper-large-v3');
+    expect(groqSeen[0].body).toContain('verbose_json');
+    expect(groqSeen[0].body).toContain('speech.m4a');
+    expect(seen).toHaveLength(0);
+  });
+
+  it('тишина: фраза-призрак модели не попадает в поле, текст пустой', async () => {
+    groqMode = 'silence';
+    const r = await transcribe(audio(), 'v1');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ text: '', provider: 'groq' });
+    expect(cleanSpeech({ text: 'Продолжение следует...' })).toBe('');
+    expect(cleanSpeech({ text: ' Заявки теряются. Спасибо за просмотр!' })).toBe('Заявки теряются.');
+    // в середине речи такие слова человек мог сказать сам: их не трогаем
+    expect(cleanSpeech({ text: 'Клиенты пишут спасибо за просмотр квартиры и пропадают.' })).toBe('Клиенты пишут спасибо за просмотр квартиры и пропадают.');
+    expect(cleanSpeech({ text: 'Субтитры делал наш монтажёр, это долго. Хотим быстрее.' })).toBe('Субтитры делал наш монтажёр, это долго. Хотим быстрее.');
+    expect(cleanSpeech({ text: 'Заявки теряются. Редактор субтитров А.Синецкая Корректор А.Егорова' })).toBe('Заявки теряются.');
+    // выдуманный кусок посреди записи убирается целиком, речь вокруг остаётся
+    expect(cleanSpeech({ text: '', segments: [{ text: ' Заявки теряются.' }, { text: ' Продолжение следует...' }, { text: ' Нужен учёт.' }] })).toBe('Заявки теряются. Нужен учёт.');
+    // длинная цепочка одинаковых выдуманных фраз не подвешивает разбор
+    const started = Date.now();
+    expect(cleanSpeech({ text: `Нужен учёт. ${'Субтитры сделал DimaTorzok '.repeat(60)}` })).toBe('Нужен учёт.');
+    expect(cleanSpeech({ text: `${'Субтитры сделал DimaTorzok '.repeat(20)}а потом заявки теряются` })).toContain('заявки теряются');
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('Groq занят: распознаёт запасной провайдер, без него ответ busy', async () => {
+    groqMode = 'limit';
+    const viaSber = await transcribe(audio(), 'v1');
+    expect(viaSber.body).toMatchObject({ text: 'заявки теряются вечером', provider: 'salutespeech' });
+    delete process.env.AISTUDIO_API_KEY;
+    const alone = await transcribe(audio(), 'v2');
+    expect(alone).toMatchObject({ status: 429, body: { error: 'busy' } });
+  });
+});
+

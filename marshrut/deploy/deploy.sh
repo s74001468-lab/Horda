@@ -32,9 +32,16 @@ $SSH "$HOST" 'chown -R horda:horda /opt/horda && cd /opt/horda/marshrut \
 
 echo "4/5 Кладу сайт и перезапускаю сервер"
 rsync -az -e "$SSH" "$ROOT/marshrut-site/dist/index.html" "$HOST:/var/www/horda/index.html"
+# Файлы рядом со страницей: значок сайта (favicon.ico, favicon.svg, apple-touch-icon.png) из marshrut-site/static/.
+# Без --delete: в папке на сервере лежит сама страница. Браузер спрашивает /favicon.ico сам, nginx отдаёт файл по try_files.
+if [ -d "$ROOT/marshrut-site/static" ]; then
+  # только сами файлы, без свойств папки: иначе права и владелец папки с мака лягут на /var/www/horda
+  rsync -z -e "$SSH" "$ROOT"/marshrut-site/static/* "$HOST:/var/www/horda/"
+fi
 # права задаём на сервере: с мака файл приходит закрытым для чтения, и nginx отвечает 403.
 # Рядом кладём сжатую копию: nginx отдаёт её через gzip_static и не сжимает страницу на каждый запрос.
-$SSH "$HOST" 'chown root:root /var/www/horda/index.html && chmod 644 /var/www/horda/index.html
+$SSH "$HOST" 'chown root:root /var/www/horda /var/www/horda/index.html && chmod 755 /var/www/horda && chmod 644 /var/www/horda/index.html
+  find /var/www/horda -maxdepth 1 -type f \( -name "favicon.*" -o -name "apple-touch-icon.png" \) -exec chown root:root {} + -exec chmod 644 {} +
   gzip -9 -k -f /var/www/horda/index.html && chmod 644 /var/www/horda/index.html.gz
   systemctl restart horda
   for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/v12/health 2>/dev/null && { echo "сервер отвечает"; exit 0; }; sleep 1; done

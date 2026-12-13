@@ -1,0 +1,58 @@
+/* ---------- плавность: наш слой поверх стилей сайта, подключается последним ----------
+   Вид тот же, отрисовка дешевле. Файлы сайта не тронуты: здесь только перекрытия.
+   1. Размытие подложки (backdrop-filter) у липких и прижатых панелей и у подписей отрасли на плашках убрано:
+      браузер пересчитывал его на каждом кадре прокрутки. Взамен фон панелей чуть плотнее.
+   2. Живые цветные пятна (окно главной, финал главной, тёмные блоки страницы исполнителям) были кругами с filter:blur
+      и двигались бесконечно: размытие считалось заново каждый кадр. Теперь пятно это готовый мягкий градиент, движение прежнее.
+   3. Неподвижные пятна с размытием до 110 px на тёмных блоках тоже стали градиентами: блок не тормозит при первом показе.
+   4. Маска по краям стены плашек заменена белым градиентом поверх: без отдельной поверхности размером во весь экран.
+   5. Блик на телефоне ездил через left и top (пересчёт раскладки каждый кадр): теперь через transform.
+   6. Пока страница едет, плашки кейсов не реагируют на курсор (класс xz-scroll ставит x-z-smooth.js): иначе у каждой
+      плашки, проезжающей под курсором, запускалось раскрытие с пересчётом раскладки и перерисовкой картинки.
+   7. Живые пятна, которых нет на экране, стоят на паузе (класс xz-off ставит x-z-smooth.js).
+   Селекторы повторяют правила сайта один в один, чтобы более точные правила сайта (.top.focus, .top.xtop и другие) остались в силе. */
+
+/* 1. панели и подписи без размытия подложки */
+.top{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.pf-on .top.pf-solid{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.gdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.fdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.xf{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.xq input[type=text]{-webkit-backdrop-filter:none;backdrop-filter:none}
+.xt-sec{background:rgba(10,12,24,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:1080px){.ftoc{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (max-width:760px){.xc-mbar{background:rgba(241,241,243,.98);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* 2. живые пятна: круг с размытием заменён мягким градиентом в псевдоэлементе, анимация transform остаётся на самом круге */
+.xh-bg .b1,.xh-bg .b2,.xh-bg .b3,.xh-bg .b4,.xh-bg .b6,.xs-fbg .b1,.xs-fbg .b2,.xs-fbg .b3,.xs-fbg .b4,.xs-fbg .b6,.p-glow .g1,.p-glow .g2,.p-glow .g3,.p-glow .g4,.p-glow .g5{filter:none;background:none}
+.xh-bg .b1::before,.xh-bg .b2::before,.xh-bg .b3::before,.xh-bg .b4::before,.xh-bg .b6::before,.xs-fbg .b1::before,.xs-fbg .b2::before,.xs-fbg .b3::before,.xs-fbg .b4::before,.xs-fbg .b6::before,.p-glow .g1::before,.p-glow .g2::before,.p-glow .g3::before,.p-glow .g4::before,.p-glow .g5::before{content:'';position:absolute;border-radius:50%;pointer-events:none}
+.xh-bg i::before{inset:-112px}.xs-fbg i::before{inset:-140px}.p-glow i::before{inset:-180px}
+.xh-bg .b1::before,.xs-fbg .b1::before,.p-glow .g1::before{background:radial-gradient(closest-side,rgba(31,51,148,1) 0%,rgba(31,51,148,0.98) 20%,rgba(31,51,148,0.93) 30%,rgba(31,51,148,0.84) 40%,rgba(31,51,148,0.69) 50%,rgba(31,51,148,0.5) 60%,rgba(31,51,148,0.31) 70%,rgba(31,51,148,0.16) 80%,rgba(31,51,148,0.06) 90%,rgba(31,51,148,0) 100%)}
+.xh-bg .b2::before,.xs-fbg .b2::before,.p-glow .g2::before{background:radial-gradient(closest-side,rgba(28,127,140,1) 0%,rgba(28,127,140,0.98) 20%,rgba(28,127,140,0.93) 30%,rgba(28,127,140,0.84) 40%,rgba(28,127,140,0.69) 50%,rgba(28,127,140,0.5) 60%,rgba(28,127,140,0.31) 70%,rgba(28,127,140,0.16) 80%,rgba(28,127,140,0.06) 90%,rgba(28,127,140,0) 100%)}
+.xh-bg .b3::before,.xs-fbg .b3::before,.p-glow .g3::before{background:radial-gradient(closest-side,rgba(217,137,58,1) 0%,rgba(217,137,58,0.98) 20%,rgba(217,137,58,0.93) 30%,rgba(217,137,58,0.84) 40%,rgba(217,137,58,0.69) 50%,rgba(217,137,58,0.5) 60%,rgba(217,137,58,0.31) 70%,rgba(217,137,58,0.16) 80%,rgba(217,137,58,0.06) 90%,rgba(217,137,58,0) 100%)}
+.xh-bg .b4::before,.xs-fbg .b4::before,.p-glow .g4::before{background:radial-gradient(closest-side,rgba(59,44,140,1) 0%,rgba(59,44,140,0.98) 20%,rgba(59,44,140,0.93) 30%,rgba(59,44,140,0.84) 40%,rgba(59,44,140,0.69) 50%,rgba(59,44,140,0.5) 60%,rgba(59,44,140,0.31) 70%,rgba(59,44,140,0.16) 80%,rgba(59,44,140,0.06) 90%,rgba(59,44,140,0) 100%)}
+.xh-bg .b6::before,.xs-fbg .b6::before{background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+.p-glow .g5::before{background:radial-gradient(closest-side,rgba(46,159,168,1) 0%,rgba(46,159,168,0.98) 20%,rgba(46,159,168,0.93) 30%,rgba(46,159,168,0.84) 40%,rgba(46,159,168,0.69) 50%,rgba(46,159,168,0.5) 60%,rgba(46,159,168,0.31) 70%,rgba(46,159,168,0.16) 80%,rgba(46,159,168,0.06) 90%,rgba(46,159,168,0) 100%)}
+/* в сжатом окне (полоса 78 px) размытый круг был бледнее: держим ту же яркость */
+.xh-win.is-c .xh-bg .b1{opacity:.6}.xh-win.is-c .xh-bg .b2,.xh-win.is-c .xh-bg .b3{opacity:.44}.xh-win.is-c .xh-bg .b4{opacity:.35}.xh-win.is-c .xh-bg .b6{opacity:.39}
+/* 3. неподвижные пятна: градиент того же цвета, поле расширено на два радиуса прежнего размытия */
+.xl-end::before{filter:none;box-sizing:content-box;padding:140px;margin:-140px;background:radial-gradient(closest-side,rgba(36,57,154,1) 0%,rgba(36,57,154,0.98) 20%,rgba(36,57,154,0.93) 30%,rgba(36,57,154,0.84) 40%,rgba(36,57,154,0.69) 50%,rgba(36,57,154,0.5) 60%,rgba(36,57,154,0.31) 70%,rgba(36,57,154,0.16) 80%,rgba(36,57,154,0.06) 90%,rgba(36,57,154,0) 100%)}
+.xs-brief::before{filter:none;box-sizing:content-box;padding:220px;margin:-220px;background:radial-gradient(closest-side,rgba(31,51,148,1) 0%,rgba(31,51,148,0.98) 20%,rgba(31,51,148,0.93) 30%,rgba(31,51,148,0.84) 40%,rgba(31,51,148,0.69) 50%,rgba(31,51,148,0.5) 60%,rgba(31,51,148,0.31) 70%,rgba(31,51,148,0.16) 80%,rgba(31,51,148,0.06) 90%,rgba(31,51,148,0) 100%)}
+.xs-brief::after{filter:none;box-sizing:content-box;padding:220px;margin:-220px;background:radial-gradient(closest-side,rgba(28,127,140,1) 0%,rgba(28,127,140,0.98) 20%,rgba(28,127,140,0.93) 30%,rgba(28,127,140,0.84) 40%,rgba(28,127,140,0.69) 50%,rgba(28,127,140,0.5) 60%,rgba(28,127,140,0.31) 70%,rgba(28,127,140,0.16) 80%,rgba(28,127,140,0.06) 90%,rgba(28,127,140,0) 100%)}
+.xb-pay::before{filter:none;box-sizing:content-box;padding:80px;margin:-80px;background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+.xp-res::before{filter:none;box-sizing:content-box;padding:70px;margin:-70px;background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+/* 4. края стены плашек: белый градиент поверх вместо маски (под стеной белый фон страницы) */
+@media (min-width:761px){
+  .xh-wall{-webkit-mask-image:none;mask-image:none;isolation:isolate}
+  .xh-wall::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,#fff,rgba(255,255,255,0) 56px,rgba(255,255,255,0) calc(100% - 56px),#fff)}
+}
+/* 5. блик на телефоне: путь тот же, в долях окна (cqw, cqh), через transform */
+@keyframes xzglide{0%,100%{transform:translate(22cqw,26cqh)}25%{transform:translate(78cqw,20cqh)}50%{transform:translate(80cqw,72cqh)}75%{transform:translate(24cqw,70cqh)}}
+@supports (width:1cqw){@media (max-width:760px){
+  .xh-bg,.xs-fbg{container-type:size}
+  .xh-glare{left:0;top:0;animation-name:xzglide;will-change:transform}
+}}
+/* 6. прокрутка с курсором над плашками: наведение ждёт, пока страница остановится */
+@media (hover:hover) and (pointer:fine){.xz-scroll .xt{pointer-events:none}}
+/* 7. живые пятна и блик за пределами экрана стоят на паузе (класс xz-off ставит x-z-smooth.js), на экране продолжают с того же места */
+.xh-bg.xz-off i,.xs-fbg.xz-off i,.p-glow.xz-off i,.xh-bg.xz-off .xh-glare,.xs-fbg.xz-off .xh-glare{animation-play-state:paused}

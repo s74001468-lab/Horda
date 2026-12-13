@@ -2876,6 +2876,70 @@ body.pe-on .foot{background:#fff}
 .pe-card .fchip-a{min-height:44px}
 @media (max-width:760px){.pf-tr-more li{grid-template-columns:1fr}}
 
+/* ---------- вид: знаки команд (наш файл, пара к src/js/x-z-look.js) ----------
+   Размер и скругление плитки остаются из x-g-offers.css (.gmk и --ms). Здесь только тёмная плитка и знак во всё поле. */
+.gmk.xz-mk{background-color:var(--mb);background-image:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,0) 60%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);border-radius:calc(var(--ms) * .24);color:#fff}
+.gmk.xz-mk svg{width:100%;height:100%}
+
+/* ---------- плавность: наш слой поверх стилей сайта, подключается последним ----------
+   Вид тот же, отрисовка дешевле. Файлы сайта не тронуты: здесь только перекрытия.
+   1. Размытие подложки (backdrop-filter) у липких и прижатых панелей и у подписей отрасли на плашках убрано:
+      браузер пересчитывал его на каждом кадре прокрутки. Взамен фон панелей чуть плотнее.
+   2. Живые цветные пятна (окно главной, финал главной, тёмные блоки страницы исполнителям) были кругами с filter:blur
+      и двигались бесконечно: размытие считалось заново каждый кадр. Теперь пятно это готовый мягкий градиент, движение прежнее.
+   3. Неподвижные пятна с размытием до 110 px на тёмных блоках тоже стали градиентами: блок не тормозит при первом показе.
+   4. Маска по краям стены плашек заменена белым градиентом поверх: без отдельной поверхности размером во весь экран.
+   5. Блик на телефоне ездил через left и top (пересчёт раскладки каждый кадр): теперь через transform.
+   6. Пока страница едет, плашки кейсов не реагируют на курсор (класс xz-scroll ставит x-z-smooth.js): иначе у каждой
+      плашки, проезжающей под курсором, запускалось раскрытие с пересчётом раскладки и перерисовкой картинки.
+   7. Живые пятна, которых нет на экране, стоят на паузе (класс xz-off ставит x-z-smooth.js).
+   Селекторы повторяют правила сайта один в один, чтобы более точные правила сайта (.top.focus, .top.xtop и другие) остались в силе. */
+
+/* 1. панели и подписи без размытия подложки */
+.top{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.pf-on .top.pf-solid{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.gdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.fdock{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.xf{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}
+.xq input[type=text]{-webkit-backdrop-filter:none;backdrop-filter:none}
+.xt-sec{background:rgba(10,12,24,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:1080px){.ftoc{background:rgba(255,255,255,.98);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (max-width:760px){.xc-mbar{background:rgba(241,241,243,.98);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* 2. живые пятна: круг с размытием заменён мягким градиентом в псевдоэлементе, анимация transform остаётся на самом круге */
+.xh-bg .b1,.xh-bg .b2,.xh-bg .b3,.xh-bg .b4,.xh-bg .b6,.xs-fbg .b1,.xs-fbg .b2,.xs-fbg .b3,.xs-fbg .b4,.xs-fbg .b6,.p-glow .g1,.p-glow .g2,.p-glow .g3,.p-glow .g4,.p-glow .g5{filter:none;background:none}
+.xh-bg .b1::before,.xh-bg .b2::before,.xh-bg .b3::before,.xh-bg .b4::before,.xh-bg .b6::before,.xs-fbg .b1::before,.xs-fbg .b2::before,.xs-fbg .b3::before,.xs-fbg .b4::before,.xs-fbg .b6::before,.p-glow .g1::before,.p-glow .g2::before,.p-glow .g3::before,.p-glow .g4::before,.p-glow .g5::before{content:'';position:absolute;border-radius:50%;pointer-events:none}
+.xh-bg i::before{inset:-112px}.xs-fbg i::before{inset:-140px}.p-glow i::before{inset:-180px}
+.xh-bg .b1::before,.xs-fbg .b1::before,.p-glow .g1::before{background:radial-gradient(closest-side,rgba(31,51,148,1) 0%,rgba(31,51,148,0.98) 20%,rgba(31,51,148,0.93) 30%,rgba(31,51,148,0.84) 40%,rgba(31,51,148,0.69) 50%,rgba(31,51,148,0.5) 60%,rgba(31,51,148,0.31) 70%,rgba(31,51,148,0.16) 80%,rgba(31,51,148,0.06) 90%,rgba(31,51,148,0) 100%)}
+.xh-bg .b2::before,.xs-fbg .b2::before,.p-glow .g2::before{background:radial-gradient(closest-side,rgba(28,127,140,1) 0%,rgba(28,127,140,0.98) 20%,rgba(28,127,140,0.93) 30%,rgba(28,127,140,0.84) 40%,rgba(28,127,140,0.69) 50%,rgba(28,127,140,0.5) 60%,rgba(28,127,140,0.31) 70%,rgba(28,127,140,0.16) 80%,rgba(28,127,140,0.06) 90%,rgba(28,127,140,0) 100%)}
+.xh-bg .b3::before,.xs-fbg .b3::before,.p-glow .g3::before{background:radial-gradient(closest-side,rgba(217,137,58,1) 0%,rgba(217,137,58,0.98) 20%,rgba(217,137,58,0.93) 30%,rgba(217,137,58,0.84) 40%,rgba(217,137,58,0.69) 50%,rgba(217,137,58,0.5) 60%,rgba(217,137,58,0.31) 70%,rgba(217,137,58,0.16) 80%,rgba(217,137,58,0.06) 90%,rgba(217,137,58,0) 100%)}
+.xh-bg .b4::before,.xs-fbg .b4::before,.p-glow .g4::before{background:radial-gradient(closest-side,rgba(59,44,140,1) 0%,rgba(59,44,140,0.98) 20%,rgba(59,44,140,0.93) 30%,rgba(59,44,140,0.84) 40%,rgba(59,44,140,0.69) 50%,rgba(59,44,140,0.5) 60%,rgba(59,44,140,0.31) 70%,rgba(59,44,140,0.16) 80%,rgba(59,44,140,0.06) 90%,rgba(59,44,140,0) 100%)}
+.xh-bg .b6::before,.xs-fbg .b6::before{background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+.p-glow .g5::before{background:radial-gradient(closest-side,rgba(46,159,168,1) 0%,rgba(46,159,168,0.98) 20%,rgba(46,159,168,0.93) 30%,rgba(46,159,168,0.84) 40%,rgba(46,159,168,0.69) 50%,rgba(46,159,168,0.5) 60%,rgba(46,159,168,0.31) 70%,rgba(46,159,168,0.16) 80%,rgba(46,159,168,0.06) 90%,rgba(46,159,168,0) 100%)}
+/* в сжатом окне (полоса 78 px) размытый круг был бледнее: держим ту же яркость */
+.xh-win.is-c .xh-bg .b1{opacity:.6}.xh-win.is-c .xh-bg .b2,.xh-win.is-c .xh-bg .b3{opacity:.44}.xh-win.is-c .xh-bg .b4{opacity:.35}.xh-win.is-c .xh-bg .b6{opacity:.39}
+/* 3. неподвижные пятна: градиент того же цвета, поле расширено на два радиуса прежнего размытия */
+.xl-end::before{filter:none;box-sizing:content-box;padding:140px;margin:-140px;background:radial-gradient(closest-side,rgba(36,57,154,1) 0%,rgba(36,57,154,0.98) 20%,rgba(36,57,154,0.93) 30%,rgba(36,57,154,0.84) 40%,rgba(36,57,154,0.69) 50%,rgba(36,57,154,0.5) 60%,rgba(36,57,154,0.31) 70%,rgba(36,57,154,0.16) 80%,rgba(36,57,154,0.06) 90%,rgba(36,57,154,0) 100%)}
+.xs-brief::before{filter:none;box-sizing:content-box;padding:220px;margin:-220px;background:radial-gradient(closest-side,rgba(31,51,148,1) 0%,rgba(31,51,148,0.98) 20%,rgba(31,51,148,0.93) 30%,rgba(31,51,148,0.84) 40%,rgba(31,51,148,0.69) 50%,rgba(31,51,148,0.5) 60%,rgba(31,51,148,0.31) 70%,rgba(31,51,148,0.16) 80%,rgba(31,51,148,0.06) 90%,rgba(31,51,148,0) 100%)}
+.xs-brief::after{filter:none;box-sizing:content-box;padding:220px;margin:-220px;background:radial-gradient(closest-side,rgba(28,127,140,1) 0%,rgba(28,127,140,0.98) 20%,rgba(28,127,140,0.93) 30%,rgba(28,127,140,0.84) 40%,rgba(28,127,140,0.69) 50%,rgba(28,127,140,0.5) 60%,rgba(28,127,140,0.31) 70%,rgba(28,127,140,0.16) 80%,rgba(28,127,140,0.06) 90%,rgba(28,127,140,0) 100%)}
+.xb-pay::before{filter:none;box-sizing:content-box;padding:80px;margin:-80px;background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+.xp-res::before{filter:none;box-sizing:content-box;padding:70px;margin:-70px;background:radial-gradient(closest-side,rgba(40,73,200,1) 0%,rgba(40,73,200,0.98) 20%,rgba(40,73,200,0.93) 30%,rgba(40,73,200,0.84) 40%,rgba(40,73,200,0.69) 50%,rgba(40,73,200,0.5) 60%,rgba(40,73,200,0.31) 70%,rgba(40,73,200,0.16) 80%,rgba(40,73,200,0.06) 90%,rgba(40,73,200,0) 100%)}
+/* 4. края стены плашек: белый градиент поверх вместо маски (под стеной белый фон страницы) */
+@media (min-width:761px){
+  .xh-wall{-webkit-mask-image:none;mask-image:none;isolation:isolate}
+  .xh-wall::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,#fff,rgba(255,255,255,0) 56px,rgba(255,255,255,0) calc(100% - 56px),#fff)}
+}
+/* 5. блик на телефоне: путь тот же, в долях окна (cqw, cqh), через transform */
+@keyframes xzglide{0%,100%{transform:translate(22cqw,26cqh)}25%{transform:translate(78cqw,20cqh)}50%{transform:translate(80cqw,72cqh)}75%{transform:translate(24cqw,70cqh)}}
+@supports (width:1cqw){@media (max-width:760px){
+  .xh-bg,.xs-fbg{container-type:size}
+  .xh-glare{left:0;top:0;animation-name:xzglide;will-change:transform}
+}}
+/* 6. прокрутка с курсором над плашками: наведение ждёт, пока страница остановится */
+@media (hover:hover) and (pointer:fine){.xz-scroll .xt{pointer-events:none}}
+/* 7. живые пятна и блик за пределами экрана стоят на паузе (класс xz-off ставит x-z-smooth.js), на экране продолжают с того же места */
+.xh-bg.xz-off i,.xs-fbg.xz-off i,.p-glow.xz-off i,.xh-bg.xz-off .xh-glare,.xs-fbg.xz-off .xh-glare{animation-play-state:paused}
+
 </style>
 </head>
 <body>
@@ -8594,7 +8658,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       const task = cut(fxMainLabel(), 200); if (!task) return null;
       return {text:words(), industry:cut(secText(), 120), task, also:fxAlso().map(x => cut(x, 200)).filter(Boolean).slice(0, 6), answers:answers.slice(0, 6),
         budget:cut(budgetText(), 120), start:cut(ansText('start'), 120),
-        company:{name:cut(f.company, 120), size:cut(f.ans.size, 60), role:cut(ansText('role'), 120), position:cut(posText(), 120)},
+        company:{name:cut((siteOf() || {}).name || f.company, 120), about:cut((siteOf() || {}).about, 160), size:cut(f.ans.size, 60), role:cut(ansText('role'), 120), position:cut(posText(), 120)},
         loss:typeof S.loss === 'number' && isFinite(S.loss) && S.loss > 0 ? S.loss : null};
     } catch (e) { return null; }
   }
@@ -8653,6 +8717,13 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     try { if (nearTask()) art.querySelectorAll('.gsb-l > div').forEach(row => { const dt = row.querySelector('dt'), dd = row.querySelector('dd');
       if (!dt || !dd || dt.textContent !== 'Прогноз окупаемости') return;
       if (typeof S.loss === 'number' && S.loss > 0 && typeof rub === 'function') { dt.textContent = 'Во что обходится проблема'; dd.textContent = rub(S.loss) + ' в месяц, со слов заказчика'; } else row.remove(); }); } catch (e) {}
+    try { const st = siteOf(), list = art.querySelector('.gsb-l');
+      /* в строке Компания вместо адреса сайта стоит название с этого сайта */
+      if (st && st.name && list) list.querySelectorAll(':scope > div').forEach(row => { const dt = row.querySelector('dt'), dd = row.querySelector('dd');
+        if (dt && dd && dt.textContent.trim() === 'Компания' && dd.textContent.trim().toLowerCase() === st.q.toLowerCase()) dd.textContent = st.name + ', ' + st.host; });
+      if (st && st.about && list && !list.querySelector('.xz-site-row')) { const row = document.createElement('div'); row.className = 'xz-site-row';
+        const dt = document.createElement('dt'); dt.textContent = 'О компании'; const dd = document.createElement('dd'); dd.textContent = st.about.charAt(0).toUpperCase() + st.about.slice(1) + ' (с сайта ' + st.host + ')';
+        row.appendChild(dt); row.appendChild(dd); list.appendChild(row); } } catch (e) {}
     const d = briefAi(), sp = d ? specOf(d) : [], sig = JSON.stringify(sp), old = art.querySelector('.xz-seen');
     if (old && old.getAttribute('data-sig') === sig) return;
     if (old) old.remove();
@@ -8817,6 +8888,12 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
       if (S.view === 'fproj' && S.request) { teamsKick(); teamsPaint(); }
       teamsNear();
     } catch (e) {}
+    /* карточка компании по сайту: отдельно, чтобы её сбой не задел остальное */
+    try {
+      if (S.view === 'fcomp') { siteDirty = false; sitePaint(); }
+      if (S.view === 'ready') { siteKick(); siteBrief(); }
+      if (S.view === 'fproj') siteBrief();
+    } catch (e) {}
     return r;
   };
   });
@@ -8932,12 +9009,99 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
     const origNext = A.fp5Next;
     A.fp5Next = function () { const r = origNext.apply(this, arguments); try { if (QVIEW.test(S.view)) qEnsure(qWant()); } catch (e) {} return r; }; });
 
+  /* ---------- 11. карточка компании по её сайту ----------
+     Человек вписал адрес в поле Название или сайт компании: сервер читает главную страницу и отдаёт название,
+     чем занимается компания, отрасль и город. Подставляем в бриф то, что человек ещё не выбрал сам. Всё можно поправить.
+     Карточка живёт в S.fx.site = {q, host, name, about, industry, city}: q это введённый адрес, под который она получена */
+  const SITE_MS = 19000;
+  const SITE_RE = /^(?:https?:\/\/)?(?:[a-zа-яё0-9](?:[a-zа-яё0-9-]*[a-zа-яё0-9])?\.)+[a-zа-яё]{2,}(?:\/\S*)?$/i;
+  let sitePend = null, siteT = null; /* запрос в пути: {q, fx, done, found} */
+  let siteBad = null /* {q, n}: сколько раз подряд сервер не ответил по этому адресу */, siteDirty = false /* экран компании ждёт перерисовки */;
+  const siteQ = () => { try { const v = cut(S.fx.company, 200); return v && SITE_RE.test(v) ? v : null; } catch (e) { return null; } };
+  function siteNorm(d, q) {
+    if (!d || typeof d !== 'object' || !q) return null;
+    const name = cut(d.name, 60) || '', about = cut(d.about, 160) || '';
+    if (!name && !about) return null;
+    return {q:cut(q, 200), host:cut(d.host, 120) || '', name, about, industry:typeof d.industry === 'string' && inds[d.industry] ? d.industry : null, city:cut(d.city, 60) || null, set:d.set === true};
+  }
+  /* карточка под то, что сейчас стоит в поле: человек стёр или поменял адрес, и прежняя карточка не действует */
+  function siteOf() { try { const st = S.fx && S.fx.site; return st && st.q === siteQ() ? st : null; } catch (e) { return null; } }
+  function siteApply(st) {
+    const b = S.brief; if (!S.auto) S.auto = {};
+    /* отрасль: выбор человека и отрасль из кейса не трогаем; догадку по описанию сайт компании уточняет */
+    if (st.industry && !S.industry && !(S.nk && S.nk.sector) && S.auto.industry !== 'case' && b.industry !== st.industry) { b.industry = st.industry; S.auto.industry = true; st.set = true; }
+    if (!String(b.city || '').trim() && st.city) { const c = CITY_OK.find(n => n.toLowerCase() === st.city.trim().toLowerCase()); if (c) { b.city = c; S.auto.city = true; } }
+  }
+  function siteKick() {
+    if (down) return;
+    const q = siteQ(), f = S.fx; if (!f) return;
+    if (!q) { if (f.site) f.site = null; return; }
+    if (f.site && f.site.q === q) return;
+    if (sitePend && sitePend.fx === f && sitePend.q === q) return;
+    if (siteBad && siteBad.q === q && siteBad.n >= 2) return;
+    const rec = sitePend = {q, fx:f, done:false, found:false};
+    ask('site', {url:q}, SITE_MS).then(d => {
+      rec.done = true;
+      /* сервер не ответил или человек уже поменял адрес: ответ не годится, а этот адрес можно спросить ещё раз */
+      if (!d) siteBad = {q, n:(siteBad && siteBad.q === q ? siteBad.n : 0) + 1};
+      if (S.fx !== rec.fx || siteQ() !== q || !d) { if (sitePend === rec) sitePend = null; if (S.view === 'fcomp') sitePaint(); return; }
+      const st = d.found === true ? siteNorm(d, q) : null;
+      rec.found = !!st;
+      if (st) { rec.fx.site = st; try { siteApply(st); } catch (e) {} }
+      if (S.view === 'fcomp') {
+        /* человек печатает: экран не перерисовываем, чтобы не сбить ввод и не спрятать клавиатуру телефона.
+           Меняем подпись и то, что видно в поле отрасли; сам экран перерисуется, когда человек выйдет из поля */
+        if (st && calmInput()) { try { render(); } catch (e) {} }
+        else { if (st) { siteDirty = true; try { const el = document.getElementById('pks-csec'); if (el && st.set && document.activeElement !== el && typeof fxSecName === 'function' && typeof curSec === 'function') el.value = fxSecName(curSec()) || el.value; } catch (e) {} } sitePaint(); }
+      }
+      if (S.view === 'ready') { try { if (st && !S.fx.modal && !S.fx.edit && calmInput()) render(); else siteBrief(); briefKick(); } catch (e) {} }
+    });
+    if (S.view === 'fcomp') sitePaint();
+  }
+  /* подпись под полем: что нашли на сайте */
+  function sitePaint() {
+    const inp = document.getElementById('fc-name'), box = inp && inp.closest('.ff'); if (!box) return;
+    const q = siteQ(), st = siteOf(), wait = !!(q && sitePend && sitePend.q === q && !sitePend.done), miss = !!(q && !st && sitePend && sitePend.q === q && sitePend.done);
+    let text = '';
+    /* подпись под отраслью говорит, откуда она взята на самом деле */
+    try { const sec = document.getElementById('pks-csec'), hint = sec && sec.closest('.ff') && sec.closest('.ff').querySelector('.fhint:not(.xz-site)');
+      if (hint && st && st.set && S.brief.industry === st.industry) hint.textContent = 'Подставили по сайту компании, можно сменить'; } catch (e) {}
+    if (st) text = 'С сайта: ' + [st.name, st.about].filter(Boolean).join(', ') + '. Это попадёт в бриф.';
+    else if (wait) text = 'Смотрим сайт, чтобы вам меньше вводить...';
+    else if (miss) text = 'Сайт не открылся или на нём мало текста. Заполните поля ниже сами.';
+    let n = box.querySelector('.xz-site');
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('p'); n.className = 'fhint xz-site'; n.setAttribute('role', 'status'); n.style.cssText = 'margin:8px 0 0;overflow-wrap:anywhere'; box.appendChild(n); }
+    if (n.textContent !== text) n.textContent = text;
+  }
+  /* бриф: строка о компании с её сайта в карточке Компания */
+  function siteBrief() {
+    const card = document.getElementById('fb-company'); if (!card) return;
+    const st = siteOf(), text = st && st.about ? 'С сайта ' + st.host + ': ' + st.about + '.' : '';
+    let n = card.querySelector('.xz-site-b');
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('p'); n.className = 'fnote xz-site-b'; n.style.cssText = 'margin:10px 0 0;overflow-wrap:anywhere'; card.appendChild(n); }
+    if (n.textContent !== text) n.textContent = text;
+  }
+  /* адрес дописали и остановились, ушли из поля или нажали Дальше: смотрим сайт */
+  try {
+    document.addEventListener('input', e => { const t = e.target; if (!t || t.id !== 'fc-name') return; if (siteT) clearTimeout(siteT);
+      siteT = setTimeout(() => { siteT = null; try { if (S.view === 'fcomp') { siteKick(); sitePaint(); } } catch (x) {} }, 900); });
+    document.addEventListener('focusout', e => { const t = e.target; if (!t || t.id !== 'fc-name') return; try { siteKick(); } catch (x) {}
+      /* перерисовка после выхода из поля: с задержкой, чтобы не съесть нажатие, которым человек вышел */
+      setTimeout(() => { try { if (siteDirty && S.view === 'fcomp' && calmInput()) render(); } catch (x) {} }, 450); });
+  } catch (e) {}
+  hook('A.fcompNext', () => { if (typeof A === 'undefined' || !A || !isFn(A.fcompNext)) return;
+    const origComp = A.fcompNext;
+    A.fcompNext = function () { try { siteKick(); } catch (e) {} return origComp.apply(this, arguments); }; });
+
   /* ---------- 10. память: подписи задач и вопросы модели ----------
      Сайт кладёт в снимок запроса только свои поля S.fx. Добавляем к ним разбор и вопросы модели: снимок уходит и в localStorage, и на сервер.
      После восстановления (загрузка страницы, Мой запрос, снимок с сервера) данные проверяются заново и подписи карточек ставятся снова */
   function aiRevive() {
     try { const f = S.fx; if (f) {
       if (f.ai) f.ai = normAi(f.ai);
+      if (f.site) f.site = siteNorm(f.site, f.site.q);
       if (f.aiq) { const out = {};
         if (typeof f.aiq === 'object') Object.keys(f.aiq).slice(0, 12).forEach(set => { const e = f.aiq[set]; if (!e || typeof e !== 'object' || !bankSet(set)) return;
           const q = {}; QKEYS.forEach(k => { const c = qClean(e.q && e.q[k]); if (c) q[k] = {h:c.h, mark:c.mark, hint:c.hint, lab:c.lab, o:c.o}; });
@@ -8949,7 +9113,7 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   hook('fxSnap', () => { if (typeof fxSnap !== 'function') return;
     const origSnap = fxSnap;
     fxSnap = function () { const s = origSnap.apply(this, arguments);
-      try { const f = S.fx; if (s && s.fx && f) { if (f.ai) s.fx.ai = f.ai; if (f.aiq && typeof f.aiq === 'object' && Object.keys(f.aiq).length) s.fx.aiq = f.aiq; } } catch (e) {}
+      try { const f = S.fx; if (s && s.fx && f) { if (f.ai) s.fx.ai = f.ai; if (f.aiq && typeof f.aiq === 'object' && Object.keys(f.aiq).length) s.fx.aiq = f.aiq; if (f.site) s.fx.site = f.site; } } catch (e) {}
       return s; }; });
   hook('fxRestore', () => { if (typeof fxRestore !== 'function') return;
     const origRestore = fxRestore;
@@ -9002,10 +9166,144 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   } catch (e) { try { console.error('x-z-api: связь с сервером выключена', e); } catch (x) {} }
 })();
 
-/* ---------- голос через сервер: запись MediaRecorder, распознавание SaluteSpeech на /api/v12/transcribe ----------
-   Включается, только если сайт открыт по http или https, сервер отвечает speech: true на GET health
+/* ---------- вид: значок сайта во вкладке и знаки команд ----------
+   Наш файл, как x-z-api.js: файлы вёрстки не трогает, подменяет только отрисовку знака команды (gMark из x-g-offers.js).
+   Значок: файлы лежат в static/ (favicon.ico, favicon.svg, apple-touch-icon.png), их кладёт deploy.sh рядом со страницей.
+   Сбой здесь не роняет страницу: остаются прежние знаки. */
+(function () {
+  'use strict';
+  const hook = (name, set) => { try { set(); } catch (e) { try { console.error('x-z-look: ' + name + ' не поставлено', e); } catch (x) {} } };
+
+  /* ---------- 1. значок сайта ----------
+     Знак из шапки (LOGO в app.js) с линиями потолще, чтобы читался в 16 px. SVG вшит в ссылку и работает даже без сервера,
+     ico и значок для айфона берутся с сервера. Браузер и сам спрашивает /favicon.ico, ссылки нужны для SVG и айфона */
+  const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="#2F4BFF"/><circle cx="14" cy="14" r="8.5" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><path d="M6 16.9L19.5 7.5" stroke="#FFC83A" stroke-width="2.8" stroke-linecap="round"/><circle cx="6" cy="16.9" r="2.7" fill="#fff"/><circle cx="19.5" cy="7.5" r="2.7" fill="#fff"/></svg>';
+  hook('значок сайта', () => {
+    const head = document.head; if (!head || head.querySelector('link[rel~="icon"]')) return;
+    const web = location.protocol === 'http:' || location.protocol === 'https:';
+    const link = (rel, href, attrs) => { const l = document.createElement('link'); l.rel = rel; l.href = href; Object.keys(attrs || {}).forEach(k => l.setAttribute(k, attrs[k])); head.appendChild(l); };
+    if (web) link('icon', '/favicon.ico', {sizes:'48x48'});
+    link('icon', 'data:image/svg+xml,' + encodeURIComponent(ICON), {type:'image/svg+xml'});
+    if (web) link('apple-touch-icon', '/apple-touch-icon.png');
+    if (!head.querySelector('meta[name="theme-color"]')) { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#FFFFFF'; head.appendChild(m); } /* цвет полосы браузера на телефоне: как фон страницы */
+  });
+
+  /* ---------- 2. знаки команд ----------
+     Одна семья: тёмная плитка своего глубокого цвета, белый знак тонкой линией, поле 48 на 48, знак занимает середину.
+     Каждый знак идёт от названия команды. Команды демонстрационные, знаки свои, не чужие бренды */
+  const O = ' fill="#fff" stroke="none"';
+  const MARK = {
+    /* Полдень: солнце в верхней точке своего круга */
+    'p-polden':   ['#84560F', '<circle cx="24" cy="24.5" r="11"/><circle cx="24" cy="13.5" r="4.2" fill="#fff" style="stroke:var(--mb)" stroke-width="2.2"/>'],
+    /* Третий причал: настил на трёх сваях, он же римская тройка */
+    'p-prichal':  ['#17365C', '<path d="M12 14.5h24M16 21v14.5M24 21v14.5M32 21v14.5"/>'],
+    /* Сигнал-Юг: сигнал расходится вниз, на юг */
+    'p-signal':   ['#4B2C7A', `<circle cx="24" cy="17" r="3"${O}/><path d="M18.34 22.66A8 8 0 0 0 29.66 22.66M13.39 27.61A15 15 0 0 0 34.61 27.61"/>`],
+    /* Белая акация: перистый лист */
+    'p-akatsiya': ['#4C5820', '<g transform="translate(-1.4 .8)"><path d="M14.5 35.6L32.6 13.5" stroke-width="2.1"/><path d="M21.74 30.56L26.59 32.2M18.02 27.52L15.45 23.08M26.24 25.06L31.09 26.7M22.52 22.02L19.95 17.58M30.74 19.56L35.59 21.2M27.02 16.52L24.45 12.08" stroke-width="3.5"/></g>'],
+    /* Малый маяк: башня и луч */
+    'p-mayak':    ['#8A2331', `<g transform="translate(-2.2 0)"><path d="M20.5 36L22 19.5h4L27.5 36z"${O}/><path d="M21.2 13.6h5.6v3.9h-5.6zM20.2 13.6h7.6L24 9.8z"${O}/><path d="M16.5 36h15"/><path d="M30 14.3l7-2.4M30 16.9l7 2.4" stroke-width="2.1" stroke-opacity=".72"/></g>`],
+    /* Степной ветер: потоки ветра с завитком */
+    'p-step':     ['#7A4526', '<path d="M12 20h14.5a3.8 3.8 0 1 0-3.8-3.8M12 26.5h20.5a3.8 3.8 0 1 1-3.8 3.8M12 33h9.5"/>'],
+    /* Ровный счёт: знак равенства */
+    'p-uchet':    ['#2A3A9B', '<path d="M13.5 20h21M13.5 28h21" stroke-width="3.1"/>'],
+    /* Цех данных: цех с пилой крыши, внутри ячейки данных */
+    'p-zavod':    ['#2F3742', `<path d="M12 33.5V21.5l8-5.5v5.5l8-5.5v5.5l8-5.5v17.5z" stroke-width="2.4"/><path d="M16.4 26.2h3.2v3.2h-3.2zM22.4 26.2h3.2v3.2h-3.2zM28.4 26.2h3.2v3.2h-3.2z"${O}/>`],
+    /* Агросигнал: росток */
+    'p-pole':     ['#1F5A32', `<path d="M24 36V21"/><path d="M24 27.5C17.5 27.5 14.5 24 14.5 19C20.5 19 24 22 24 27.5z" fill="#fff" fill-opacity=".58" stroke="none"/><path d="M24 22.5C24 17 27.5 14 33.5 14C33.5 19.5 30 22.5 24 22.5z"${O}/>`],
+    /* Чистый контур: рамка наведения и точка */
+    'p-kontur':   ['#0F5C60', `<path d="M13 20v-4.5a2.5 2.5 0 0 1 2.5-2.5H20M28 13h4.5a2.5 2.5 0 0 1 2.5 2.5V20M35 28v4.5a2.5 2.5 0 0 1-2.5 2.5H28M20 35h-4.5a2.5 2.5 0 0 1-2.5-2.5V28"/><circle cx="24" cy="24" r="3.6"${O}/>`],
+    /* Высота: отметка уровня и подъём */
+    'p-vysota':   ['#7B2A5C', '<path d="M17 13h14M14 26.5l10-9 10 9M14 35l10-9 10 9"/>']
+  };
+  /* команда не из списка: тёмная плитка с первыми буквами названия */
+  function letters(p) {
+    let name = String((p && p.name) || '');
+    try { if (typeof gName === 'function') name = gName(p).short || name; } catch (e) {}
+    const w = name.split(/[\s-]+/).filter(Boolean);
+    return ((w[0] || '').charAt(0) + (w[1] || '').charAt(0)).toUpperCase().replace(/[<>&"']/g, '');
+  }
+  function mark(p, size) {
+    const m = MARK[p.id], body = m ? m[1] : `<text x="24" y="24.5" text-anchor="middle" dominant-baseline="central" font-family="var(--display)" font-weight="700" font-size="17" fill="#fff" stroke="none">${letters(p)}</text>`;
+    return `<span class="gmk xz-mk" style="--mc:#fff;--mb:${m ? m[0] : '#2F3742'};--ms:${size || 60}px" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
+  }
+  /* gMark зовут строка команды, страница компании, панель и окно запроса цены (x-g-offers.js) и кабинет исполнителя (x-perf.js) */
+  hook('gMark', () => { if (typeof gMark !== 'function') return;
+    const orig = gMark;
+    gMark = function (p, size) {
+      try { if (p && typeof p.id === 'string') return mark(p, size); } catch (e) {}
+      return orig.apply(this, arguments);
+    };
+  });
+})();
+
+/* ---------- плавность: помощник к x-z-smooth.css ----------
+   Пока страница едет, на <html> стоит класс xz-scroll: плашки кейсов не ловят курсор, поэтому под курсором
+   не запускается раскрытие каждой проезжающей плашки. Через 120 мс после остановки класс снимается.
+   Нажатие, пришедшее в эти 120 мс, не теряется: оно передаётся плашке под курсором.
+   Живым пятнам тёмных блоков, которых нет на экране, ставится класс xz-off: их анимация стоит на паузе.
+   Файлы сайта не тронуты. */
+(function () {
+  const hook = (name, set) => { try { set(); } catch (e) { console.error('[x-z-smooth] ' + name, e); } };
+  hook('scroll', () => {
+    if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    const root = document.documentElement, HOLD = 120;
+    let last = 0, timer = 0, armed = false, px = 0, py = 0;
+    const check = () => {
+      const left = HOLD - (performance.now() - last);
+      if (left <= 0) { timer = 0; root.classList.remove('xz-scroll'); } else timer = setTimeout(check, left + 4);
+    };
+    window.addEventListener('scroll', () => {
+      last = performance.now();
+      if (!timer) { root.classList.add('xz-scroll'); timer = setTimeout(check, HOLD + 4); }
+    }, {passive: true, capture: true});
+    /* нажали, пока страница ещё ехала: возвращаем плашкам курсор и запоминаем точку */
+    document.addEventListener('pointerdown', e => {
+      armed = root.classList.contains('xz-scroll'); if (!armed) return;
+      px = e.clientX; py = e.clientY; root.classList.remove('xz-scroll');
+    }, true);
+    document.addEventListener('click', e => {
+      if (!armed) return; armed = false;
+      if (!e.isTrusted || (e.target.closest && e.target.closest('.xt')) || Math.hypot(e.clientX - px, e.clientY - py) > 8) return;
+      root.classList.remove('xz-scroll');
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (el && el.closest && el.closest('.xt')) el.click();
+    }, true);
+  });
+  hook('pause', () => {
+    if (!window.IntersectionObserver || !window.MutationObserver) return;
+    const SEL = '.xh-bg,.xs-fbg,.p-glow';
+    const io = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('xz-off', !e.isIntersecting)), {rootMargin: '160px 0px'});
+    let known = new Set(), queued = false;
+    /* экраны перерисовываются целиком: список блоков с пятнами сверяем после каждой перерисовки, не чаще раза в 200 мс */
+    const scan = () => {
+      queued = false; const now = new Set(document.querySelectorAll(SEL));
+      known.forEach(el => { if (!now.has(el)) io.unobserve(el); });
+      now.forEach(el => { if (!known.has(el)) io.observe(el); });
+      known = now;
+    };
+    const start = () => {
+      new MutationObserver(() => { if (!queued) { queued = true; setTimeout(scan, 200); } }).observe(document.body, {childList: true, subtree: true});
+      scan();
+    };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  });
+})();
+
+/* ---------- голос через сервер: запись MediaRecorder, распознавание на /api/v12/transcribe ----------
+   Работает в любом браузере с микрофоном и MediaRecorder (Chrome, Safari, Firefox, телефон и компьютер), а не только в Chrome.
+   Включается, если сайт открыт по https (или с localhost), сервер отвечает speech: true на GET health
    и в браузере есть getUserMedia и MediaRecorder. Иначе остаётся встроенное распознавание из x-flow.js.
-   Вёрстка та же: кнопка #vbtn, подпись #vnote, состояние S.voice (idle, rec, denied). */
+   Вёрстка та же: кнопка #vbtn, подпись #vnote, состояние S.voice (idle, rec, denied).
+
+   Надёжность:
+   - запись живёт в этом файле, а не в разметке: перерисовка экрана и прокрутка её не трогают;
+   - сказанное дописывается в конец поля, набранный текст не стирается;
+   - звук копится кусками раз в секунду: если запись оборвалась (забрали микрофон, сбой), отправляется то, что успели записать;
+   - при сбое связи отправка повторяется сама, потом запись можно отправить ещё раз кнопкой в подписи;
+   - нажали Подобрать задачи во время записи: запись заканчивается, текст дописывается, и только потом идёт разбор;
+   - ушли с экрана во время записи: сказанное распознаётся и ждёт в поле, когда человек вернётся;
+   - телефон свернул страницу или погасил экран: запись заканчивается и отправляется то, что сказано. */
 (function () {
   'use strict';
   /* Сбой здесь не роняет страницу: голос остаётся встроенным из x-flow.js */
@@ -9013,117 +9311,185 @@ document.addEventListener('pointermove', e => { if (pCalm || e.pointerType !== '
   if (!(location.protocol === 'http:' || location.protocol === 'https:')) return;
   if (typeof fetch !== 'function') return;
   const API = '/api/v12/';
-  const MAX_MS = 60000, WAIT_MS = 30000;
-  const FAIL = 'Не получилось распознать. Попробуйте ещё раз или впишите текст.';
+  const MAX_MS = 120000, WAIT_MS = 40000, FIELD = 1000, FULL_MS = 60000 /* за минуту речи поле обычно заполняется */;
+  const FAIL = 'Не получилось распознать запись.';
+  const QUIET = 'Не расслышали речь. Проверьте микрофон и попробуйте ещё раз, говорите ближе к нему.';
 
-  let rec = null, stream = null, chunks = [], timer = null, cancelled = false;
-  let busy = false, note = '';
+  let rec = null, stream = null, chunks = [], timer = null, tick = null, since = 0, cancelled = false;
+  let starting = false, startAt = 0, startId = 0, busy = false, note = '', again = null /* запись, которую не удалось распознать */, goNext = false, origDescribe = null;
+  let finish = null /* завершение текущей записи: зовётся из onstop, а если браузер его не прислал, по таймеру */, form = null /* в какую форму диктовали */;
 
+  const onDescribe = () => S.view === 'describe';
   const pickType = () => {
     const ok = t => { try { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); } catch (e) { return false; } };
-    return ['audio/webm;codecs=opus', 'audio/mp4'].find(ok) || '';
+    return ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(ok) || '';
   };
-  const release = () => { if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} } stream = null; };
+  const release = () => { if (stream) { try { stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); } catch (e) {} } stream = null; };
+  const clock = () => { const s = Math.max(0, Math.round((Date.now() - since) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  /* поверх voiceUi из x-flow.js: ожидание ответа и своя подпись */
+  /* поверх voiceUi из x-flow.js: ожидание ответа, время записи и своя подпись */
   function paint() {
-    if (S.view !== 'describe') return;
+    if (!onDescribe()) return;
     const b = document.getElementById('vbtn');
     if (!b) return;
     if (busy) { b.disabled = true; b.setAttribute('aria-busy', 'true'); const s = b.querySelector('span'); if (s) s.textContent = 'Распознаю речь...'; }
     else { b.disabled = false; b.removeAttribute('aria-busy'); }
     const n = document.getElementById('vnote');
-    if (n && note) { n.textContent = note; n.hidden = false; }
+    if (!n) return;
+    const text = rec ? 'Идёт запись: ' + clock() + '. ' + (Date.now() - since > FULL_MS ? 'В поле помещается примерно минута речи: заканчивайте мысль и нажмите кнопку.' : 'Говорите, текст допишется в поле. Нажмите кнопку ещё раз, когда закончите.') : note;
+    if (!text) return;
+    /* подпись сайт переписывает при каждой своей отрисовке, поэтому ставим её заново, а не сверяем с прошлой */
+    const retry = !rec && !busy && !!again;
+    if (n.firstChild && n.firstChild.nodeType === 3 && n.firstChild.nodeValue === text && !!n.querySelector('button') === retry) { n.hidden = false; return; }
+    n.textContent = text;
+    /* запись цела, а распознать не вышло: даём отправить её ещё раз, не диктуя заново */
+    if (retry) { const r = document.createElement('button'); r.type = 'button'; r.className = 'link'; r.textContent = 'Отправить запись ещё раз';
+      r.style.marginLeft = '8px'; r.addEventListener('click', () => { const blob = again; if (blob && !busy) send(blob, 0); }); n.appendChild(r); }
+    n.hidden = false;
   }
   const ui = () => {
+    if (!onDescribe()) return; /* на чужом экране ничего не рисуем */
     try { if (typeof voiceUi === 'function') voiceUi(); else if (typeof render === 'function') render(); } catch (e) {}
     try { paint(); } catch (e) {}
   };
 
+  /* сказанное дописывается в конец поля: то, что человек набрал или надиктовал раньше, остаётся */
   function append(text) {
-    const base = S.form.words.replace(/\s+$/, ''), sep = base ? ' ' : '';
-    const v = (base + sep + text.trim()).slice(0, 1000);
+    const base = String(S.form.words || '').replace(/\s+$/, ''), sep = base ? ' ' : '', add = text.trim();
+    const full = base + sep + add, v = full.slice(0, FIELD);
     S.form.words = v;
     const el = document.getElementById('desc'); if (el) el.value = v;
-    const c = document.getElementById('desc-n'); if (c) c.textContent = v.length + '/1000';
+    const c = document.getElementById('desc-n'); if (c) c.textContent = v.length + '/' + FIELD;
+    /* сервер отдаёт не больше FIELD знаков: ответ под самый предел значит, что конец речи не вошёл */
+    return full.length > FIELD || add.length >= FIELD - 2;
   }
 
-  function send(blob) {
-    busy = true; note = ''; ui();
+  function done(text, ok) {
+    busy = false;
+    const go = goNext; goNext = false;
+    /* человек ушёл с экрана, пока шло распознавание: сказанное кладём в ту же форму, оно ждёт его в поле */
+    if (!onDescribe()) { if (text && form && S.form === form) { again = null; note = append(text) ? 'Поле заполнено: в него помещается ' + FIELD + ' знаков, конец записи не вошёл.' : ''; } else if (!text) note = ok ? QUIET : FAIL; if (ok) again = null; return; }
+    if (text) { again = null; note = append(text) ? 'Поле заполнено: в него помещается ' + FIELD + ' знаков, конец записи не вошёл.' : ''; }
+    else note = ok ? QUIET : FAIL;
+    if (ok) again = null;
+    S.voice = 'idle'; ui();
+    /* человек нажал Подобрать задачи, пока шла запись: текст дописан, идём дальше */
+    if (go && origDescribe && (text || String(S.form.words || '').trim().length >= 10)) { note = ''; try { origDescribe(); } catch (e) {} }
+  }
+
+  /* try: номер попытки. Сбой связи и занятый сервер повторяем один раз сами */
+  function send(blob, attempt) {
+    busy = true; note = ''; again = blob; ui();
     const fd = new FormData();
     const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
     fd.append('file', blob, 'speech.' + ext);
     let ctl = null; try { ctl = new AbortController(); } catch (e) {}
     const t = setTimeout(() => { if (ctl) ctl.abort(); }, WAIT_MS);
     fetch(API + 'transcribe', {method:'POST', body:fd, credentials:'same-origin', headers:{'Accept':'application/json'}, signal:ctl ? ctl.signal : undefined})
-      .then(r => r.ok ? r.json() : null, () => null)
-      .catch(() => null)
-      .then(d => {
-        clearTimeout(t); busy = false;
-        if (S.view !== 'describe') return;
-        const text = d && typeof d.text === 'string' ? d.text.trim() : '';
-        if (text) { note = ''; append(text); } else note = FAIL;
-        S.voice = 'idle'; ui();
+      .then(r => r.ok ? r.json().then(d => ({d}), () => ({bad:true})) : {status:r.status}, () => ({net:true}))
+      .catch(() => ({net:true}))
+      .then(x => {
+        clearTimeout(t);
+        const retry = x.net || x.status === 429 || x.status === 502 || x.status === 503 || x.status === 504;
+        if (retry && attempt < 1) return setTimeout(() => send(blob, attempt + 1), 1500);
+        const d = x.d, ok = !!(d && typeof d.text === 'string');
+        done(ok ? d.text.trim() : '', ok);
       });
   }
 
   /* остановка записи: send false значит выбросить звук (ушли с экрана) */
   function stop(sendIt) {
-    clearTimeout(timer); timer = null;
+    clearTimeout(timer); timer = null; clearInterval(tick); tick = null;
     cancelled = !sendIt;
-    if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { rec = null; release(); } }
-    else { rec = null; release(); }
+    if (rec && rec.state !== 'inactive') {
+      const f = finish;
+      try { rec.stop(); } catch (e) { if (f) f(); }
+      /* браузер не прислал onstop: завершаем запись сами, чтобы кнопка не зависла */
+      setTimeout(() => { if (f && finish === f) f(); }, 4000);
+    }
+    else if (!rec) release(); /* рекордер уже останавливается: ждём его onstop и ничего не ломаем */
     if (S.voice === 'rec') S.voice = 'idle';
   }
 
   async function start() {
-    note = '';
+    /* окно разрешения закрыли мимо кнопок (Firefox): прошлый запрос висит, через 4 секунды даём спросить снова */
+    if (starting && Date.now() - startAt < 4000) return;
+    const my = ++startId;
+    starting = true; startAt = Date.now(); note = ''; again = null;
     let s;
-    try { s = await navigator.mediaDevices.getUserMedia({audio:true}); }
+    try { s = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}}); }
     catch (e) {
+      if (my !== startId) return;
+      starting = false;
       const n = e && e.name;
-      if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') { S.voice = 'denied'; note = 'Доступ к микрофону закрыт. Разрешите микрофон в настройках браузера или наберите текст в поле.'; }
-      else { S.voice = 'idle'; note = 'Микрофон не найден. Наберите текст в поле.'; }
-      if (S.view === 'describe') ui();
+      if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') { S.voice = 'denied'; note = 'Доступ к микрофону закрыт. Разрешите микрофон для этого сайта в настройках браузера или наберите текст в поле.'; }
+      else { S.voice = 'idle'; note = 'Микрофон не найден. Подключите его или наберите текст в поле.'; }
+      if (onDescribe()) ui();
       return;
     }
-    if (S.view !== 'describe') { s.getTracks().forEach(t => t.stop()); return; }
-    stream = s; chunks = []; cancelled = false;
+    /* ответ на устаревший запрос, уход с экрана или уже идущая запись: этот поток не нужен */
+    if (my !== startId || !onDescribe() || rec) { try { s.getTracks().forEach(t => t.stop()); } catch (e) {} if (my === startId) starting = false; return; }
+    starting = false;
+    stream = s; chunks = []; cancelled = false; form = S.form;
     const type = pickType();
     let r;
-    try { r = type ? new MediaRecorder(s, {mimeType:type}) : new MediaRecorder(s); }
-    catch (e) { release(); S.voice = 'idle'; note = FAIL; return ui(); }
+    try { r = new MediaRecorder(s, type ? {mimeType:type, audioBitsPerSecond:48000} : {audioBitsPerSecond:48000}); }
+    catch (e) { try { r = type ? new MediaRecorder(s, {mimeType:type}) : new MediaRecorder(s); } catch (x) { release(); S.voice = 'idle'; note = FAIL; return ui(); } }
     r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    r.onstop = () => {
-      const parts = chunks; chunks = []; rec = null; release();
+    const fin = () => {
+      if (finish !== fin) return; /* уже завершена */
+      finish = null;
+      const parts = chunks; chunks = []; rec = null; release(); clearInterval(tick); tick = null; clearTimeout(timer); timer = null;
+      if (S.voice === 'rec') S.voice = 'idle';
       if (cancelled) return;
       const blob = new Blob(parts, {type:(r.mimeType || type || 'audio/webm')});
-      if (!blob.size) { S.voice = 'idle'; note = FAIL; if (S.view === 'describe') ui(); return; }
-      send(blob);
+      if (!blob.size) return done('', true); /* звука нет: говорим об этом, а набранный текст по кнопке Подобрать задачи идёт дальше */
+      send(blob, 0);
     };
-    try { r.start(); } catch (e) { release(); S.voice = 'idle'; note = FAIL; return ui(); }
-    rec = r; S.voice = 'rec'; ui();
-    timer = setTimeout(() => { if (rec) { stop(true); ui(); } }, MAX_MS);
+    r.onstop = fin;
+    /* сбой записи: отправляем то, что успели записать */
+    r.onerror = () => { if (rec === r) { stop(true); if (onDescribe()) ui(); } };
+    /* микрофон забрали (вынули гарнитуру, звонок на телефоне): тоже отправляем записанное */
+    try { s.getAudioTracks().forEach(t => { t.onended = () => { if (rec === r) { stop(true); if (onDescribe()) ui(); } }; }); } catch (e) {}
+    /* куски раз в секунду: при обрыве записи сказанное не теряется. Safari пишет mp4 одним куском, ему дробление не нужно */
+    try { if (/webm|ogg/.test(r.mimeType || type)) r.start(1000); else r.start(); } catch (e) { release(); S.voice = 'idle'; note = FAIL; return ui(); }
+    rec = r; finish = fin; since = Date.now(); S.voice = 'rec'; ui();
+    tick = setInterval(() => { try { paint(); } catch (e) {} }, 1000);
+    timer = setTimeout(() => { if (rec) { stop(true); note = ''; ui(); } }, MAX_MS);
   }
 
   function voice() {
-    if (busy) return;
+    /* распознавание идёт, микрофон запрашивается или рекордер ещё останавливается: второе нажатие ничего не начинает */
+    if (busy || (starting && Date.now() - startAt < 4000) || (rec && S.voice !== 'rec')) return;
     if (S.voice === 'rec' && rec) { stop(true); return ui(); }
     if (S.voice === 'rec') { if (typeof voiceStop === 'function') voiceStop(); else S.voice = 'idle'; return ui(); } /* шла встроенная запись, начатая до ответа health */
-    if (S.view !== 'describe') return;
+    if (!onDescribe()) return;
     start();
   }
 
-  /* уход с экрана описания во время записи: запись выбрасывается, микрофон освобождается */
+  /* уход с экрана описания во время записи: запись заканчивается, сказанное распознаётся и дописывается в поле */
   function hook() {
     if (typeof render !== 'function') return false;
     const orig = render;
     render = function () {
-      try { if (S.view !== 'describe') { if (rec || stream) stop(false); note = ''; } } catch (e) {}
+      try { if (!onDescribe()) { if (rec) stop(true); else if (stream && !finish) release(); goNext = false; } } catch (e) {}
       const out = orig.apply(this, arguments);
-      try { if (S.view === 'describe' && (busy || note)) paint(); } catch (e) {}
+      try { if (onDescribe() && (rec || busy || note)) paint(); } catch (e) {}
       return out;
     };
+    /* Подобрать задачи во время записи или распознавания: сначала дописываем сказанное, потом идём дальше */
+    /* телефон свернул страницу или погасил экран: звук перестаёт писаться, поэтому заканчиваем и отправляем сказанное */
+    try { document.addEventListener('visibilitychange', () => {
+      if (document.hidden && rec && /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '')) { stop(true); ui(); } }); } catch (e) {}
+    try {
+      if (typeof F !== 'undefined' && F && typeof F.describe === 'function') {
+        origDescribe = F.describe;
+        F.describe = function () {
+          if (rec || busy || finish) { goNext = true; if (rec) stop(true); ui(); return; }
+          return origDescribe.apply(this, arguments);
+        };
+      }
+    } catch (e) {}
     return true;
   }
 

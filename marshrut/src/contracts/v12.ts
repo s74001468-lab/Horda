@@ -68,6 +68,10 @@ export const EventBodySchema = z.object({
 /** Сжатый бриф для формулировки сути и пояснений к командам. Всё, кроме потерь, словами сайта */
 const Short = (max: number) => z.string().trim().max(max);
 const Opt = (max: number) => Short(max).nullable().optional().default(null);
+
+/** Карточка компании по её сайту: пределы длины */
+export const SITE_NAME = 60;
+export const SITE_ABOUT = 160;
 export const BriefInputSchema = z.object({
   text: Short(V12_LIMITS.text).optional().default(''),
   industry: Opt(120),
@@ -77,9 +81,9 @@ export const BriefInputSchema = z.object({
   budget: Opt(120),
   start: Opt(120),
   company: z
-    .object({ name: Opt(120), size: Opt(60), role: Opt(120), position: Opt(120) })
+    .object({ name: Opt(120), size: Opt(60), role: Opt(120), position: Opt(120), /** Чем занимается компания: одна фраза с её сайта */ about: Opt(SITE_ABOUT) })
     .optional()
-    .default({ name: null, size: null, role: null, position: null }),
+    .default({ name: null, size: null, role: null, position: null, about: null }),
   loss: z.number().nonnegative().max(1e10).nullable().optional().default(null),
 });
 export type BriefInput = z.infer<typeof BriefInputSchema>;
@@ -235,3 +239,25 @@ export const HealthResponseSchema = z.object({
   store: z.enum(['postgres', 'memory']),
   providers: z.object({ deepseek: z.boolean(), gigachat: z.boolean(), yandex: z.boolean() }),
 });
+
+// ---------- карточка компании по сайту ----------
+
+/** Запрос: то, что человек ввёл в поле Название или сайт компании. Не адрес сайта: ответ found false */
+export const SiteBodySchema = z.object({ url: z.string().trim().min(3).max(200) });
+export type SiteBody = z.infer<typeof SiteBodySchema>;
+
+export const SiteResponseSchema = z.object({
+  /** Страница загрузилась, и по ней понятно, что это за компания */
+  found: z.boolean(),
+  /** Имя сайта без схемы и пути, как его показать человеку */
+  host: z.string().max(120),
+  name: z.string().max(SITE_NAME),
+  about: z.string().max(SITE_ABOUT),
+  /** id отрасли из сида или null */
+  industry: z.string().max(60).nullable(),
+  city: z.string().max(60).nullable(),
+  provider: ProviderSchema,
+  ms: z.number().nonnegative(),
+});
+export type SiteResponse = z.infer<typeof SiteResponseSchema>;
+

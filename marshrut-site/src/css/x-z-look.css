@@ -1,0 +1,4 @@
+/* ---------- вид: знаки команд (наш файл, пара к src/js/x-z-look.js) ----------
+   Размер и скругление плитки остаются из x-g-offers.css (.gmk и --ms). Здесь только тёмная плитка и знак во всё поле. */
+.gmk.xz-mk{background-color:var(--mb);background-image:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,0) 60%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);border-radius:calc(var(--ms) * .24);color:#fff}
+.gmk.xz-mk svg{width:100%;height:100%}

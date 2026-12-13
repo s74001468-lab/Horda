@@ -32,6 +32,7 @@ export function maskedBrief(input: BriefInput) {
       size: mask(input.company.size),
       role: mask(input.company.role),
       position: mask(input.company.position),
+      about: mask(input.company.about),
     },
     loss: input.loss,
   };
@@ -150,7 +151,8 @@ function briefLines(brief: MaskedBrief): string {
     'ответы на вопросы': brief.answers,
     бюджет: brief.budget,
     старт: brief.start,
-    компания: brief.company,
+    компания: { name: brief.company.name, size: brief.company.size, role: brief.company.role, position: brief.company.position },
+    'чем занимается компания, с её сайта': brief.company.about,
     'потери в месяц, рублей': brief.loss,
   });
 }
