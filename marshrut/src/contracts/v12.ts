@@ -136,6 +136,8 @@ export const TaskCardSchema = z.object({
   id: z.string().min(1).max(60),
   label: z.string().min(1).max(CARD_LIMITS.label),
   sub: z.string().max(CARD_LIMITS.sub),
+  /** Точного типа работ в каталоге нет, выбран ближайший по способу: типовую цену, срок и окупаемость сайт не показывает */
+  near: z.boolean(),
 });
 export type TaskCard = z.infer<typeof TaskCardSchema>;
 

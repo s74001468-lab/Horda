@@ -11,7 +11,7 @@ import { BRIEF_SYSTEM, MATCH_SYSTEM } from './v12-prompts';
  * Без модели, при отказе или непрошедшей проверке ответ пустой: сайт оставляет свой текст.
  */
 
-export const PROMPT_VERSION_V12 = { brief_summary: 'v4', team_reasons: 'v5', niche_questions: 'v1' } as const;
+export const PROMPT_VERSION_V12 = { brief_summary: 'v5', team_reasons: 'v6', niche_questions: 'v1' } as const;
 
 // ---------- общее ----------
 
@@ -296,6 +296,37 @@ export function foreignNames(reason: string, teamText: string, briefNames: Set<s
     .filter((word) => !source.includes(stemOf(word)));
 }
 
+/** Пояснение не говорит, чем команда не подходит: заказчик сравнит команды сам */
+const NEGATIVE = /нет опыта|опыта\s+(?:[а-яё-]+\s+){0,4}(?:нет|не видно|не было)|не видно опыта|не работал[аио]?(?![а-яё])|не подход|не связан|не относ[ия]тся|отсутству/i;
+
+/**
+ * Насколько проекты команды говорят в её пользу, по строке проектов с сайта:
+ * такая же задача с достигнутой целью, такая же с частичной, любая достигнутая, любая частичная, ничего.
+ */
+export function projectRank(project: string | null | undefined): number {
+  let best = 0;
+  for (const part of (project ?? '').split(' | ')) {
+    const same = /такая же задача/i.test(part);
+    const full = /цель достигнута(?!\s+частично)/i.test(part);
+    const partial = /достигнута частично/i.test(part);
+    best = Math.max(best, same && full ? 4 : same && partial ? 3 : full ? 2 : partial ? 1 : 0);
+  }
+  return best;
+}
+
+/**
+ * С кого начать. Совет модели остаётся, если у этой команды проекты не слабее, чем у лучшей в списке.
+ * Иначе совет переходит к команде с лучшими проектами, при равенстве с большим совпадением: вывод считает код.
+ */
+export function checkedPick(pick: string | null, candidates: MatchBody['candidates']): string | null {
+  if (!pick) return null;
+  const rank = new Map(candidates.map((item) => [item.id, projectRank(item.project)]));
+  const top = Math.max(...rank.values());
+  if ((rank.get(pick) ?? 0) >= top) return pick;
+  const best = candidates.filter((item) => rank.get(item.id) === top).sort((a, b) => (b.match ?? -1) - (a.match ?? -1))[0];
+  return best?.id ?? pick;
+}
+
 export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promise<MatchResponse & { attempts: number }> {
   const started = Date.now();
   const brief = maskedBrief(input);
@@ -315,12 +346,13 @@ export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promi
   const briefNames = new Set(stringsOf(brief).flatMap(properNames).map(stemOf));
   const said = [...stringsOf(brief), ...teamText.values()].join('\n');
   const foreignIn = (id: string, text: string) => foreignNames(text, teamText.get(id) ?? '', briefNames);
-  /** Что не так с пояснением команды: число не из входа, запретная тема или название не из её полей */
+  /** Что не так с пояснением команды: число не из входа, запретная тема, слова о том, чем команда не подходит, или название не из её полей */
   const badReason = (id: string, text: string): string | null => {
     const foreign = foreignIn(id, text);
     return (
       inventedNumbers(text, allowed) ??
       forbiddenIn(text, true, [], said) ??
+      (NEGATIVE.test(text) ? 'пояснение говорит, чего у команды нет. Напиши, что из её опыта ближе всего к делу заказчика' : null) ??
       (foreign.length
         ? `в пояснении ${foreign.join(', ')}, а в полях этой команды этого нет. Не переноси города, программы и названия из брифа заказчика в опыт команды`
         : null)
@@ -357,6 +389,6 @@ export async function teamReasons(input: MatchBody, deps: ModelDeps = {}): Promi
     const text = plainText(item.reason);
     if (ids.has(item.id) && text && !reasons[item.id] && badReason(item.id, text) == null) reasons[item.id] = text;
   }
-  const pick = ids.has(answer.data.pick) ? answer.data.pick : null;
+  const pick = checkedPick(ids.has(answer.data.pick) ? answer.data.pick : null, input.candidates);
   return { pick, reasons, provider, ms: Date.now() - started, attempts: answer.attempts };
 }

@@ -94,7 +94,7 @@
       if (!c || typeof c !== 'object' || cards.length >= 3) return;
       const label = cut(c.label, 90);
       if (typeof c.id !== 'string' || !known[c.id] || !label || cards.some(x => x.id === c.id)) return;
-      cards.push({id:c.id, label, sub:cut(c.sub, 160) || ''}); });
+      cards.push({id:c.id, label, sub:cut(c.sub, 160) || '', near:c.near === true}); });
     return {tasks, cards, niche:cut(d.niche, 80), systems:okArr(d.systems).filter(x => typeof x === 'string'), city:typeof d.city === 'string' ? d.city : null,
       industry:typeof d.industry === 'string' ? d.industry : null, loss:typeof d.loss === 'number' && isFinite(d.loss) ? d.loss : null, provider};
   }
@@ -108,9 +108,27 @@
     const tm = metaTab(), ai = S.fx && S.fx.ai; if (!tm || !ai || !okArr(ai.cards).length) return;
     ai.cards.forEach(c => { if (!metaOrig.has(c.id)) metaOrig.set(c.id, tm[c.id]); tm[c.id] = {label:c.label, sub:c.sub}; });
   }
+  /* Сайт дописывает текст задачи Другое в описание и не убирает его, когда отметку сняли.
+     Модели шлём описание без него: иначе снятая задача всплывает в вопросах и в брифе */
+  function words() {
+    let w = String((S.form && S.form.words) || '');
+    try { const t = String(S.p5text || '').trim();
+      if (t.length >= 3 && S.fx && !okArr(S.fx.tasks).includes('__own')) [t.charAt(0).toUpperCase() + t.slice(1), t].some(x => { const i = w.lastIndexOf(x); if (i < 0) return false; w = w.slice(0, i) + w.slice(i + x.length); return true; });
+    } catch (e) {}
+    return cut(w, 2000) || '';
+  }
+  /* Точного типа работ под задачу в каталоге нет: модель пометила карточку как ближайший тип, или человек вписал задачу сам.
+     Типовая цена, срок, окупаемость и слова такая же задача для неё были бы от другой работы: их не показываем */
+  function nearTask() {
+    try { const f = S.fx; if (!f) return false;
+      if (f.ownTask) return true;
+      const c = f.ai && okArr(f.ai.cards).find(x => x.id === S.task); return !!(c && c.near); } catch (e) { return false; }
+  }
   /* из ответа берём только то, что сайт знает, и только туда, где сейчас пусто */
   function applyAi(ai) {
     const b = S.brief; if (!S.auto) S.auto = {};
+    /* сайт ищет Почту по буквам почт и находит её в слове почти: такую догадку убираем */
+    try { if (S.auto.systems && b.systems.includes('Почта') && !/почт(?!и(?![а-яё])|ен)/i.test(S.form.words)) { b.systems = b.systems.filter(x => x !== 'Почта'); if (!b.systems.length) S.auto.systems = false; } } catch (e) {}
     if (!b.systems.length) { const sys = SYS_OK.filter(n => ai.systems.some(x => x.trim().toLowerCase() === n.toLowerCase())); if (sys.length) { b.systems = sys; S.auto.systems = true; } }
     if (!String(b.city || '').trim() && ai.city) { const c = CITY_OK.find(n => n.toLowerCase() === ai.city.trim().toLowerCase()); if (c) { b.city = c; S.auto.city = true; } }
     /* отрасль: выбор человека (сектор или отрасль вручную) и отрасль из кейса не трогаем; догадку сайта по словам модель заменяет */
@@ -187,7 +205,10 @@
       if (S.view === 'pick5' && ai && PROV[ai.provider]) {
         const pg = document.querySelector('#app .fpage'), sub = pg && pg.querySelector('.fsub');
         if (pg && !document.getElementById('xz-prov')) { const n = document.createElement('p'); n.className = 'fnote'; n.id = 'xz-prov';
-          n.textContent = (okArr(ai.cards).length ? 'Задачи сформулировала модель ' : 'Описание разобрала модель ') + PROV[ai.provider] + '.';
+          const none = !okArr(ai.cards).length && !okArr(ai.tasks).length;
+          n.textContent = none ? 'Модель ' + PROV[ai.provider] + ' не нашла в описании задачу. Ниже общий список: отметьте подходящее или вернитесь и опишите подробнее.'
+            : (okArr(ai.cards).length ? 'Задачи сформулировала модель ' : 'Описание разобрала модель ') + PROV[ai.provider] + '.';
+          if (none) pg.querySelectorAll('.fnote').forEach(x => { if (x !== n && /подобраны по вашему описанию/i.test(x.textContent)) x.remove(); });
           if (sub) sub.insertAdjacentElement('afterend', n); else pg.appendChild(n); }
         /* модель уже ответила: обещание про рабочую версию на этом экране неправда */
         if (pg) pg.querySelectorAll('.fnote').forEach(n => { const t = n.textContent, i = t.indexOf(P5_TAIL); if (n.id !== 'xz-prov' && i >= 0) n.textContent = (t.slice(0, i) + t.slice(i + P5_TAIL.length)).trim(); });
@@ -299,22 +320,41 @@
       if (S.brief.systems.length) answers.push({q:'Программы', a:cut(S.brief.systems.join(', '), 400)});
       if (cut(S.brief.city, 100)) answers.push({q:'Город', a:cut(S.brief.city, 100)});
       const task = cut(fxMainLabel(), 200); if (!task) return null;
-      return {text:cut(S.form.words, 2000) || '', industry:cut(secText(), 120), task, also:fxAlso().map(x => cut(x, 200)).filter(Boolean).slice(0, 6), answers:answers.slice(0, 6),
+      return {text:words(), industry:cut(secText(), 120), task, also:fxAlso().map(x => cut(x, 200)).filter(Boolean).slice(0, 6), answers:answers.slice(0, 6),
         budget:cut(budgetText(), 120), start:cut(ansText('start'), 120),
         company:{name:cut(f.company, 120), size:cut(f.ans.size, 60), role:cut(ansText('role'), 120), position:cut(posText(), 120)},
         loss:typeof S.loss === 'number' && isFinite(S.loss) && S.loss > 0 ? S.loss : null};
     } catch (e) { return null; }
   }
-  const briefKey = () => { const b = briefBody(); return b ? {b, key:'brief:' + JSON.stringify(b)} : null; };
+  /* сумма потерь в ключ не входит: человек вписал её на брифе, а суть при этом молча переписываться не должна */
+  const noLoss = b => Object.assign({}, b, {loss:null});
+  const briefKey = () => { const b = briefBody(); return b ? {b, key:'brief:' + JSON.stringify(noLoss(b))} : null; };
   const briefAi = () => { const k = briefKey(), d = k && got(k.key); return d && typeof d.summary === 'string' && d.summary.trim() && PROV[d.provider] ? d : null; };
 
   /* суть: текст модели вместо собранного сайтом, пока человек не правил его сам */
   hook('ctxAuto', () => { if (typeof ctxAuto !== 'function') return;
     const origCtx = ctxAuto;
     ctxAuto = function () { const base = origCtx.apply(this, arguments); try { const d = briefAi(); if (d) return d.summary.trim(); } catch (e) {} return base; }; });
+  let lastBrief = null, ctxWas = null; /* последний ответ модели и текст сайта, который закрыли на время ожидания */
   function ctxPaint() {
     const card = document.getElementById('fb-ctx'); if (!card || S.fx.edit === 'ctx') return;
-    const d = briefAi(); if (!d) return;
+    const d = briefAi();
+    if (!d) {
+      /* ответ в пути: вместо склеенного текста показываем прежнюю суть модели или строку ожидания; при отказе возвращаем текст сайта */
+      if (S.fx.ctx != null) return;
+      const k = briefKey(), m = k && memo.get(k.key), wait = !!(m && !m.done), p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n');
+      if (wait && p && !card.getAttribute('data-xzw')) {
+        ctxWas = {p:p.textContent, n:n ? n.textContent : ''}; card.setAttribute('data-xzw', '1');
+        p.textContent = lastBrief ? lastBrief.summary.trim() : 'Модель формулирует суть вашими словами...';
+        if (n) n.textContent = lastBrief ? 'Модель уточняет суть под ваши правки, несколько секунд.' : 'Несколько секунд.';
+        if (lastBrief) morePaint(card, lastBrief);
+      } else if (!wait && card.getAttribute('data-xzw') && ctxWas) {
+        card.removeAttribute('data-xzw'); if (p) p.textContent = ctxWas.p; if (n) n.textContent = ctxWas.n;
+        const old = card.querySelector('.xz-more'); if (old) old.remove();
+      }
+      return;
+    }
+    lastBrief = d; card.removeAttribute('data-xzw');
     if (S.fx.ctx == null) {
       const p = card.querySelector('.fctx'), n = card.querySelector('.fctx-n'), text = d.summary.trim();
       if (p && p.textContent !== text) p.textContent = text;
@@ -327,6 +367,30 @@
   /* постановка для исполнителя: три строки от модели, каждая со своей подписью */
   const specOf = d => { const s = d && d.spec; if (!s || typeof s !== 'object') return [];
     return [['Сейчас', s.now], ['Нужно', s.need], ['Готово, если', s.done]].map(x => [x[0], typeof x[1] === 'string' ? cut(x[1], 260) : null]).filter(x => x[1]); };
+  function specWrap(sp) {
+    const wrap = document.createElement('div'); wrap.className = 'xz-spec'; wrap.style.cssText = 'margin:0 0 16px;font-size:16px;line-height:1.55;color:#262C40';
+    sp.forEach(x => { const p = document.createElement('p'); p.style.margin = '0 0 6px'; const b = document.createElement('b'); b.style.fontWeight = '600'; b.textContent = x[0] + ': ';
+      p.appendChild(b); p.appendChild(document.createTextNode(x[1])); wrap.appendChild(p); });
+    return wrap;
+  }
+  /* страница Так ваш бриф видят исполнители: постановка стоит в самом брифе, исполнителю есть с чем работать */
+  function seenPaint() {
+    const art = document.querySelector('#app .gseen .gsb'); if (!art) return;
+    /* окупаемость по чужому типу работ не считаем: вместо пустой строки исполнитель видит сумму потерь, если заказчик её назвал */
+    try { if (nearTask()) art.querySelectorAll('.gsb-l > div').forEach(row => { const dt = row.querySelector('dt'), dd = row.querySelector('dd');
+      if (!dt || !dd || dt.textContent !== 'Прогноз окупаемости') return;
+      if (typeof S.loss === 'number' && S.loss > 0 && typeof rub === 'function') { dt.textContent = 'Во что обходится проблема'; dd.textContent = rub(S.loss) + ' в месяц, со слов заказчика'; } else row.remove(); }); } catch (e) {}
+    const d = briefAi(), sp = d ? specOf(d) : [], sig = JSON.stringify(sp), old = art.querySelector('.xz-seen');
+    if (old && old.getAttribute('data-sig') === sig) return;
+    if (old) old.remove();
+    if (!sp.length) return;
+    const box = document.createElement('div'); box.className = 'xz-seen'; box.setAttribute('data-sig', sig);
+    box.style.cssText = 'margin:18px 0 4px;padding:16px 0 0;border-top:1px solid #E3E7EF;min-width:0;overflow-wrap:anywhere';
+    const h = document.createElement('h3'); h.textContent = 'Постановка'; h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40';
+    const n = document.createElement('p'); n.className = 'fnote'; n.style.margin = '0'; n.textContent = 'Постановку подготовила модель ' + PROV[d.provider] + ' по описанию и ответам заказчика.';
+    box.appendChild(h); box.appendChild(specWrap(sp)); box.appendChild(n);
+    const list = art.querySelector('.gsb-l'); if (list) list.insertAdjacentElement('afterend', box); else art.appendChild(box);
+  }
   function morePaint(card, d) {
     const sp = specOf(d), ins = strs(d.insights, 200), qs = strs(d.questions, 160), sig = JSON.stringify([d.provider, sp, ins, qs]);
     const old = card.querySelector('.xz-more');
@@ -337,12 +401,7 @@
     box.style.cssText = 'margin:20px 0 0;padding:16px 0 0;border-top:1px solid #E3E7EF;max-width:40em;min-width:0;overflow-wrap:anywhere';
     const head = title => { const h = document.createElement('h3'); h.textContent = title;
       h.style.cssText = 'margin:0 0 8px;font-size:16px;font-weight:600;line-height:1.35;color:#262C40'; return h; };
-    if (sp.length) {
-      const wrap = document.createElement('div'); wrap.className = 'xz-spec'; wrap.style.cssText = 'margin:0 0 16px;font-size:16px;line-height:1.55;color:#262C40';
-      sp.forEach(x => { const p = document.createElement('p'); p.style.margin = '0 0 6px'; const b = document.createElement('b'); b.style.fontWeight = '600'; b.textContent = x[0] + ': ';
-        p.appendChild(b); p.appendChild(document.createTextNode(x[1])); wrap.appendChild(p); });
-      box.appendChild(head('Постановка для исполнителя')); box.appendChild(wrap);
-    }
+    if (sp.length) { box.appendChild(head('Постановка для исполнителя')); box.appendChild(specWrap(sp)); }
     const part = (title, list) => {
       if (!list.length) return;
       const h = head(title);
@@ -358,12 +417,24 @@
   }
   /* карточку задачи назвала модель, а цена и срок в прогнозе взяты по типу работ из каталога: говорим об этом прямо под блоком */
   const CAST_ID = 'xz-cast';
+  const NEAR_CAST = 'Готового типа работ под такую задачу в каталоге нет. Типовую цену и окупаемость не показываем: они были бы от другой работы. Цену и срок назовут команды в ответ на бриф.';
   function castNote() {
     const old = document.getElementById(CAST_ID), cast = document.getElementById('fb-cast');
+    if (cast && nearTask()) {
+      if (old) old.remove();
+      const h = cast.querySelector('#fbh-cast'); if (h && h.textContent !== 'Цена и окупаемость') h.textContent = 'Цена и окупаемость';
+      cast.querySelectorAll('.fcast-top, .fcast-f, .fhow, .fcast-for').forEach(n => { if (!n.classList.contains('xz-near')) n.style.display = 'none'; });
+      if (!cast.querySelector('.xz-near')) { const p = document.createElement('p'); p.className = 'fcast-for xz-near';
+        p.style.cssText = 'font-size:16px;line-height:1.5;color:rgba(255,255,255,.86);margin:10px 0 0;max-width:40em;overflow-wrap:anywhere'; p.textContent = NEAR_CAST;
+        const head = cast.querySelector('.fcard-h'); if (head) head.insertAdjacentElement('afterend', p); else cast.insertBefore(p, cast.firstChild); }
+      const n = cast.querySelector('.fcast-q .fcast-n');
+      if (n && n.firstChild && n.firstChild.nodeType === 3 && /окупаемости не посчитать/.test(n.firstChild.nodeValue)) n.firstChild.nodeValue = 'Сумму увидят команды: по ней они оценят, окупится ли работа. Поле необязательное.';
+      return;
+    }
     let text = '';
     try { const was = metaOrig.has(S.task) ? metaOrig.get(S.task) : null, base = cut((was && was.label) || (metaOrig.has(S.task) && sols[S.task] ? sols[S.task].title : ''), 120);
       const cur = cut((metaTab() || {})[S.task] && metaTab()[S.task].label, 120);
-      if (cast && base && cur && base !== cur) text = 'Цена и срок: ориентир по ближайшему типу работ из каталога, ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
+      if (cast && base && cur && base !== cur) text = 'Цена и срок: ориентир по типу работ из каталога, ' + (/^[А-ЯЁ][а-яё]/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base).replace(/[.!?]+$/, '') + '. Точные назовут команды.'; } catch (e) { text = ''; }
     if (!text) { if (old) old.remove(); return; }
     if (old && old.previousElementSibling === cast) { if (old.textContent !== text) old.textContent = text; return; }
     if (old) old.remove();
@@ -371,10 +442,40 @@
     n.style.cssText = 'margin:-8px 0 -4px;padding:0 4px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
     n.textContent = text; cast.insertAdjacentElement('afterend', n);
   }
+  /* бюджет: для ближайшего типа вилку из каталога заранее не ставим и ориентир по чужой работе не называем */
+  hook('presetBudget', () => { if (typeof presetBudget !== 'function') return;
+    const origPreset = presetBudget;
+    presetBudget = function () { const r = origPreset.apply(this, arguments); try { if (S.view !== 'budget' && nearTask()) S.budget.mode = 'none'; } catch (e) {} return r; }; });
+  hook('V.budget', () => { if (typeof V === 'undefined' || !V || !isFn(V.budget)) return;
+    const origBudget = V.budget;
+    V.budget = function () { try { if (S.budget && S.budget.mode === null && nearTask()) S.budget.mode = 'none'; } catch (e) {} return origBudget.apply(this, arguments); }; });
+  function budgetFix() {
+    if (!nearTask()) return;
+    const tip = document.querySelector('#app .ftip'); if (!tip) return;
+    const h = tip.querySelector('h2'), ps = [...tip.querySelectorAll('p')].filter(p => !p.classList.contains('ftip-s'));
+    tip.querySelectorAll('.ftip-l, .ftip-s').forEach(n => n.remove()); /* примеры цен тоже от другого типа работ */
+    if (S.budget.mode === 'range') {
+      if (h) h.textContent = 'Ориентира по цене нет';
+      if (ps[0]) ps[0].textContent = 'Готового типа работ под такую задачу в каталоге нет, поэтому типовую цену не называем. Поставьте сумму, на которую рассчитываете: команды ответят, что в неё укладывается.';
+      ps.slice(1).forEach(p => p.remove());
+    } else ps.forEach(p => { if (/^Ориентир:/.test(p.textContent)) p.remove(); });
+  }
+  /* команды: проект по ближайшему типу не называем вашей задачей и не считаем за полное совпадение */
+  hook('fxMatchRaw', () => { if (typeof fxMatchRaw !== 'function') return;
+    const origRaw = fxMatchRaw;
+    fxMatchRaw = function (p, r) { const v = origRaw.apply(this, arguments);
+      try { if (r && r.id === 'own' && nearTask() && p && okArr(p.solutions).includes(r.task)) return v - 22; } catch (e) {}
+      return v; }; });
+  function teamsNear() {
+    if (!S.request || S.request.id !== 'own' || !nearTask()) return;
+    document.querySelectorAll('#app .gpt-same').forEach(n => { if (n.textContent !== 'ближайший тип работ') n.textContent = 'ближайший тип работ'; });
+    document.querySelectorAll('#app .gco-why li').forEach(n => { const t = n.textContent; if (t.includes('по такой же задаче')) n.textContent = t.replace('по такой же задаче', 'по ближайшему типу работ'); });
+  }
   function briefKick() {
     if (down) return;
     const k = briefKey(); if (!k) return;
-    remember(k.key, 'brief', k.b, () => { const cur = briefKey(); if (cur && cur.key === k.key && (S.view === 'ready' || S.view === 'fproj')) ctxPaint(); });
+    remember(k.key, 'brief', k.b, () => { const cur = briefKey(); if (!cur || cur.key !== k.key) return; if (S.view === 'ready' || S.view === 'fproj') ctxPaint(); if (S.view === 'fseen') seenPaint(); });
+    ctxPaint();
   }
 
   /* команды: что сайт уже показывает о каждой */
@@ -382,10 +483,11 @@
   function matchKey() {
     try {
       const r = S.request, b = briefBody(); if (!r || !b) return null;
+      const near = nearTask();
       const candidates = r.to.map(id => perf[id]).filter(Boolean).slice(0, 6).map(p => {
         const list = fxProjects(p, r).slice(0, 3), m = (r.match || {})[p.id];
         /* итог проекта словами карточки: модель не должна выдавать недостигнутую цель за успех */
-        const line = c => `${c.client}: ${c.title || c.metric}. ${c.metric}: было ${num(c.base)} ${c.unit}, стало ${num(c.fact)} ${c.unit}, ${OUTCOME[c.outcome] || 'итог не указан'}${c.solution === r.task ? ', такая же задача' : ''}`;
+        const line = c => `${c.client}: ${c.title || c.metric}. ${c.metric}: было ${num(c.base)} ${c.unit}, стало ${num(c.fact)} ${c.unit}, ${OUTCOME[c.outcome] || 'итог не указан'}${c.solution === r.task && !near ? ', такая же задача' : ''}`;
         const about = [p.about, p.city ? 'Город: ' + p.city : '', Array.isArray(p.stack) && p.stack.length ? 'Работает с программами: ' + p.stack.join(', ') : ''].filter(Boolean).join('. ');
         return {id:p.id, name:cut(p.name, 120), about:cut(about, 400),
           project:list.length ? cut(list.map(line).join(' | '), 900) : null,
@@ -393,7 +495,7 @@
       });
       if (!candidates.length) return null;
       const body = Object.assign({}, b, {candidates});
-      return {body, key:'match:' + JSON.stringify(body)};
+      return {body, key:'match:' + JSON.stringify(noLoss(body))};
     } catch (e) { return null; }
   }
   /* место под пояснение одной высоты и до ответа, и после: строки не сдвигают вёрстку */
@@ -434,11 +536,16 @@
   hook('render: суть брифа и команды', () => { if (typeof render !== 'function') return;
   const origRender2 = render;
   render = function () {
+    /* окупаемость по чужому типу работ исполнителю тоже не показываем */
+    try { if (S.request && S.request.id === 'own' && S.request.calc && nearTask()) S.request.calc = null; } catch (e) {}
     const r = origRender2.apply(this, arguments);
     try {
-      if (S.view === 'fgen' || S.view === 'ready' || (S.view === 'fproj' && S.fx.proj && S.fx.proj.tab === 'brief')) briefKick();
+      if (S.view === 'fgen' || S.view === 'ready' || S.view === 'fseen' || (S.view === 'fproj' && S.fx.proj && S.fx.proj.tab === 'brief')) briefKick();
       if (S.view === 'ready' || S.view === 'fproj') { ctxPaint(); castNote(); }
+      if (S.view === 'budget') budgetFix();
+      if (S.view === 'fseen') seenPaint();
       if (S.view === 'fproj' && S.request) { teamsKick(); teamsPaint(); }
+      teamsNear();
     } catch (e) {}
     return r;
   };
@@ -474,7 +581,7 @@
     return q && q.h && Array.isArray(q.o) ? {e, q} : null;
   }
   const qFresh = (e, w) => !!(e && w && e.task === w.task && e.sig === w.sig);
-  const qSig = () => h32(cut(S.form.words, 2000) || '');
+  const qSig = () => h32(words());
   /* что нужно сейчас: набор, подпись главной задачи и её пояснение */
   function qWant() {
     try { const task = cut(fxMainLabel(), 200); if (!task) return null;
@@ -511,7 +618,7 @@
     const f = S.fx; if (!f || !f.ai) return; /* сервер описание не разбирал: вопросы остаются из банка */
     if (qFresh(f.aiq && f.aiq[w.set], w)) return;
     const p = qPend[w.set]; if (p && p.fx === f && qFresh(p, w)) return;
-    const bank = bankSet(w.set) || bankSet('other'), text = cut(S.form.words, 2000); if (!bank || !text) return;
+    const bank = bankSet(w.set) || bankSet('other'), text = words(); if (!bank || !text) return;
     const base = bank.filter(q => q && QKEYS.includes(q.key)).slice(0, 3).map(q => ({key:q.key, h:cut(noTags(q.h), 200) || q.key, lab:cut(q.lab, 60) || q.key,
       type:q.type === 'multi' ? 'multi' : 'single', o:okArr(q.o).map(o => cut(Array.isArray(o) ? o[0] : o, 80)).filter(Boolean).slice(0, 6)}));
     if (!base.length) return;

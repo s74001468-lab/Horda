@@ -49,20 +49,23 @@ const OTHER = /^(друг(ое|ой|ая)|свой вариант|иное|пр�
 const UNKNOWN = /не (считал|знаю|знаем|мерил|замерял)|затрудн/i;
 
 /** Один вопрос после проверки или причина отказа */
-/** Основы значимых слов: от пяти букв, первые пять */
+/** Основы значимых слов: слова от пяти букв, первые пять */
 const stemsOf = (text: string) => new Set((flat(text).match(/[а-яa-z0-9]{5,}/g) ?? []).map((word) => word.slice(0, 5)));
 /** Короткие названия из варианта: 1С, CRM, Excel. Их тоже ищем в словах заказчика */
-const namesOf = (text: string) => (text.match(/[A-Za-z0-9]*[A-ZА-ЯЁ0-9][A-Za-zА-Яа-яЁё0-9]*/g) ?? []).map((word) => flat(word)).filter((word) => word.length >= 2 && word.length < 5);
+const namesOf = (text: string) => (text.match(/[A-Za-z0-9]*[A-ZА-ЯЁ0-9][A-Za-zА-Яа-яЁё0-9]*/g) ?? []).map((word) => flat(word)).filter((word) => word.length >= 2 && /[a-z0-9]/.test(word));
 
 /**
  * Вариант можно отметить заранее, только если заказчик сам сказал об этом в описании:
- * у варианта и описания есть общее значимое слово или название. Подпись задачи и её вторую строку писала модель, по ним не отмечаем.
+ * в описании есть название из варианта (1С, Excel) или не меньше половины его значимых слов.
+ * Подпись задачи и её вторую строку писала модель, по ним не отмечаем.
  */
 export function saidByCustomer(option: string, text: string): boolean {
-  const words = stemsOf(text);
-  if ([...stemsOf(option)].some((stem) => words.has(stem))) return true;
   const source = flat(text);
-  return namesOf(option).some((name) => new RegExp(`(?<![а-яa-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![а-яa-z0-9])`).test(source));
+  const named = namesOf(option).some((name) => new RegExp(`(?<![а-яa-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![а-яa-z0-9])`).test(source));
+  if (named) return true;
+  const words = stemsOf(text);
+  const own = [...stemsOf(option)];
+  return own.length > 0 && own.filter((stem) => words.has(stem)).length * 2 >= own.length;
 }
 
 /** text: описание словами заказчика. said: всё, что известно о задаче, вместе с подписями модели */
@@ -104,13 +107,13 @@ export function cleanQuestion(raw: RawQuestion, base: BaseQuestion, said: string
   const at = markRaw.length >= 2 ? flat(h).indexOf(flat(markRaw)) : -1;
   const mark = at >= 0 && flat(h).length === h.length ? h.slice(at, at + markRaw.length) : null;
 
+  // Заранее отмечаем только в вопросе о том, как устроено сейчас: это факт из описания. Результат заказчик выбирает сам
   let picked =
-    base.type === 'multi'
+    base.type === 'multi' && base.key === 'scope'
       ? options.filter((item) => (raw.picked ?? []).some((value) => flat(noEnd(plainText(value))) === flat(item)) && saidByCustomer(item, text))
       : [];
-  // Отмечено всё: это уже не вопрос, а подпись. У результата заранее отмечаем не больше двух вариантов
+  // Отмечено всё: это уже не вопрос, а подпись
   if (picked.length === options.length) picked = [];
-  if (base.key === 'goal') picked = picked.slice(0, 2);
 
   return { question: { key: base.key, h, mark, lab, hint, o: options, picked }, why: null };
 }

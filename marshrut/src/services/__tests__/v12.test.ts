@@ -74,7 +74,7 @@ describe('разбор текста версии 12 с моделью', () => {
     expect(ParseResponseSchema.safeParse(result).success).toBe(true);
     expect(result.provider).toBe('gigachat');
     expect(result.cards).toEqual([
-      { id: 'quality-vision', label: 'Видеть, какая птица набрала вес', sub: 'Видно, какую партию пора отправлять на забой, а какую докармливать' },
+      { id: 'quality-vision', label: 'Видеть, какая птица набрала вес', sub: 'Видно, какую партию пора отправлять на забой, а какую докармливать', near: true },
     ]);
     expect(result.tasks[0]).toBe('quality-vision');
     expect(result.niche).toBe('птицефабрика');
@@ -104,7 +104,7 @@ describe('разбор текста версии 12 с моделью', () => {
     const result = await run(FARM, reply({ cards }));
     expect(result.cards.map((card) => card.id)).toEqual(['quality-vision', 'equipment-monitoring']);
     // Плохая вторая строка убирает только саму строку
-    expect(result.cards[1]).toEqual({ id: 'equipment-monitoring', label: 'Следить за кормушками', sub: '' });
+    expect(result.cards[1]).toEqual({ id: 'equipment-monitoring', label: 'Следить за кормушками', sub: '', near: true });
   });
 
   it('не больше трёх карточек, длинная вторая строка обрезается по запятой', async () => {
@@ -126,6 +126,27 @@ describe('разбор текста версии 12 с моделью', () => {
     const result = await run(FARM, reply({ cards }));
     expect(result.cards.map((card) => card.id)).toEqual(['quality-vision', 'equipment-monitoring']);
     expect(sharedStems('Отвечать на заявки гостей', 'Переносить заказы в 1С')).toBe(0);
+  });
+
+  it('почти не почта: слово-обманка программой не считается, настоящая почта находится', async () => {
+    const almost = await parseText({ text: 'Половина повторных визитов срывается, администраторы почти не успевают обзванивать.', industry: null }, seed.solutions, seed.industries, { providers: [] });
+    expect(almost.systems).not.toContain('Почта');
+    const mail = await parseText({ text: 'Заказы приходят почти каждый час на почту и в WhatsApp.', industry: null }, seed.solutions, seed.industries, { providers: [] });
+    expect(mail.systems).toContain('Почта');
+  });
+
+  it('точный тип подтверждают и модель, и словарь каталога; иначе тип ближайший и типовую цену сайт не покажет', async () => {
+    // Птицефабрика: слов каталога в описании нет, поэтому даже уверенный ответ модели даёт ближайший тип
+    const farm = await run(FARM, reply({ cards: [{ id: 'quality-vision', label: 'Видеть, какая птица набрала вес', sub: '', exact: true }] }));
+    expect(farm.cards.map((card) => card.near)).toEqual([true]);
+    // Завод: в описании есть дефект и контролёры, модель подтверждает
+    const plant = 'Завод пластиковой тары. Контролёры ОТК пропускают бутылки с дефектом горлышка, заказчики возвращают партии.';
+    const exact = await run(plant, reply({ cards: [{ id: 'quality-vision', label: 'Находить бутылки с дефектом горлышка', sub: '', exact: true }] }));
+    expect(exact.cards.map((card) => card.near)).toEqual([false]);
+    // Слова каталога есть, но модель говорит, что тип только ближайший
+    clearLLMCache();
+    const doubt = await run(plant, reply({ cards: [{ id: 'quality-vision', label: 'Находить бутылки с дефектом горлышка', sub: '', exact: false }] }));
+    expect(doubt.cards.map((card) => card.near)).toEqual([true]);
   });
 
   it('ни одной годной карточки: модель получает причину и вторую попытку', async () => {

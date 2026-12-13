@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BriefInputSchema, BriefResponseSchema, MatchBodySchema, MatchResponseSchema } from '../../contracts/v12';
 import { clearLLMCache } from '../../llm';
 import type { LLMProvider } from '../../llm/types';
-import { briefSummary, forbiddenIn, foreignNames, plainText, properNames, teamReasons, withoutKnownMoney } from '../v12-brief';
+import { briefSummary, checkedPick, forbiddenIn, foreignNames, plainText, projectRank, properNames, teamReasons, withoutKnownMoney } from '../v12-brief';
 
 const BRIEF = BriefInputSchema.parse({
   text: 'Менеджеры не успевают отвечать на заявки с сайта, теряем около 120 тысяч в месяц, работаем в 1С, гостиница в Анапе. Пишите boss@example.ru',
@@ -164,6 +164,34 @@ describe('почему подходят команды', () => {
     expect(result.pick).toBe('p-polden');
     expect(Object.keys(result.reasons).sort()).toEqual(['p-polden', 'p-uchet']);
     expect(result.provider).toBe('gigachat');
+  });
+
+  it('совет начать с команды проверяет код: при слабых проектах совет переходит к команде с достигнутой целью', async () => {
+    const full = 'Отель в Сочи: ответ на заявки. Время ответа: было 40 мин, стало 5 мин, цель достигнута, такая же задача';
+    const missed = 'Автосервис: ответ на заявки. Время ответа: было 30 мин, стало 28 мин, цель не достигнута, такая же задача';
+    const partial = 'Салон: запись клиентов. Пропущенные звонки: было 20 %, стало 12 %, цель достигнута частично';
+    expect([projectRank(full), projectRank(partial), projectRank(missed), projectRank(null)]).toEqual([4, 1, 0, 0]);
+    const candidates = MatchBodySchema.parse({
+      ...BRIEF,
+      candidates: [
+        { id: 'p-signal', name: 'Сигнал-Юг', about: 'Помощники по заявкам', project: `${missed} | ${partial}`, match: 59 },
+        { id: 'p-polden', name: 'Студия Полдень', about: 'Помощники по заявкам для гостиниц', project: full, match: 87 },
+      ],
+    }).candidates;
+    expect(checkedPick('p-signal', candidates)).toBe('p-polden');
+    expect(checkedPick('p-polden', candidates)).toBe('p-polden');
+    expect(checkedPick(null, candidates)).toBeNull();
+  });
+
+  it('пояснение о том, чего у команды нет, не проходит: модель получает причину и пишет, что ближе к делу', async () => {
+    const model = fakeModel([
+      JSON.stringify({ pick: 'p-polden', reasons: [{ id: 'p-polden', reason: 'Делает помощников по заявкам для гостиниц.' }, { id: 'p-uchet', reason: 'Опыта с гостиницами не видно, но связывает сайт и 1С.' }] }),
+      JSON.stringify({ pick: 'p-polden', reasons: [{ id: 'p-polden', reason: 'Делает помощников по заявкам для гостиниц.' }, { id: 'p-uchet', reason: 'Связывает сайт и 1С, а у вас заявки нужно доводить до 1С.' }] }),
+    ]);
+    const result = await teamReasons(MATCH, { providers: [model] });
+    expect(result.attempts).toBe(2);
+    expect(model.seen[1]).toContain('чего у команды нет');
+    expect(result.reasons['p-uchet']).toContain('Связывает сайт и 1С');
   });
 
   it('цена и выдуманное число в пояснении дают пустой ответ', async () => {

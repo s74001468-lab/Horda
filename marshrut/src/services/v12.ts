@@ -19,7 +19,7 @@ export const PROMPT_VERSION_PARSE = 'v1';
 
 /**
  * Способ, которым тип работ решает задачу. Модель выбирает тип по способу, а не по совпадению слов:
- * птицефабрике, которая не видит, какая птица набрала вес, ближе контроль по камере, чем прогноз спроса.
+ * хозяйству, которое не видит, какое животное набрало вес, ближе контроль по камере, чем прогноз спроса.
  */
 const METHOD: Record<string, string> = {
   'requests-assistant': 'Ответы клиентам на обращения из мессенджеров, с сайта и по телефону, запись и передача готовой заявки человеку',
@@ -35,13 +35,31 @@ const METHOD: Record<string, string> = {
   'field-monitoring': 'Съёмка полей и угодий с воздуха, карта проблемных участков',
 };
 
+/**
+ * Типовой случай каждого типа: с какой бедой приходят в каталог за этим типом работ.
+ * По нему модель решает, точный это тип или только ближайший. Для ближайшего сайт не показывает типовую цену и окупаемость.
+ */
+const TYPICAL: Record<string, string> = {
+  'requests-assistant': 'клиенты пишут и звонят, компания не успевает отвечать и записывать',
+  'orders-to-1c': 'заказы приходят сообщениями и письмами, их вручную набирают в учётную программу',
+  'docs-recognition': 'накладные, акты и счета вручную вводят и сверяют с учётом',
+  receivables: 'клиенты платят с опозданием, за долгами следят вручную',
+  'call-analytics': 'разговоры менеджеров с клиентами никто не слушает и не разбирает',
+  'knowledge-assistant': 'сотрудники долго ищут ответы в регламентах, инструкциях и архиве документов',
+  'product-cards': 'описания товаров для магазина или маркетплейса пишут вручную',
+  'demand-forecast': 'закупки или выпуск планируют на глаз, товара то не хватает, то он залёживается',
+  'quality-vision': 'брак готовой продукции на производстве ищут глазами',
+  'equipment-monitoring': 'станки или техника ломаются внезапно, простой дорого стоит',
+  'field-monitoring': 'поля осматривают редко, проблемные участки находят поздно',
+};
+
 /** Ответ модели. Пределы с запасом: длинная строка не должна отклонять весь ответ, точные пределы держит отбор ниже */
 export const TaskParseSchema = z.object({
   understood: z.boolean(),
   niche: z.string().max(200).default(''),
   industry: z.string().max(60).default(''),
   cards: z
-    .array(z.object({ id: z.string().max(80), label: z.string().max(240), sub: z.string().max(400).default('') }))
+    .array(z.object({ id: z.string().max(80), label: z.string().max(240), sub: z.string().max(400).default(''), exact: z.boolean().optional() }))
     .max(6)
     .default([]),
   systems: z.array(z.string().max(80)).max(12).default([]),
@@ -65,13 +83,18 @@ export function dictionaryTasks(text: string, catalog: Solution[]): string[] {
     .map((item) => item.id);
 }
 
+const FALSE_FRIENDS = new Set(['почти', 'почтение', 'почтенный']);
+
 /** Системы из каталога, названные в тексте, в порядке упоминания */
 export function systemsIn(text: string, catalog: Solution[]): string[] {
   const source = normalize(text).replace(/1c/g, '1с');
   const all = Array.from(new Set(catalog.flatMap((solution) => solution.systems)));
   return all
     .map((system) => {
-      const match = new RegExp(`(?<![а-яa-z0-9])${escapeRe(systemStem(system))}`, 'i').exec(source);
+      // Слова-обманки: почти начинается как почта, но программой не является
+      const re = new RegExp(`(?<![а-яa-z0-9])${escapeRe(systemStem(system))}[а-яa-z0-9]*`, 'gi');
+      let match: RegExpExecArray | null;
+      while ((match = re.exec(source))) if (!FALSE_FRIENDS.has(match[0])) break;
       return { system, at: match ? match.index : -1 };
     })
     .filter((item) => item.at >= 0)
@@ -173,6 +196,8 @@ const badCardText = (text: string, allowed: Set<number>, said: string) =>
  */
 export function cleanCards(cards: TaskParse['cards'], catalog: Solution[], text: string): { cards: TaskCard[]; why: string | null } {
   const allowed = allowedNumbers(text);
+  // Точный тип подтверждают двое: модель и словарь каталога по словам заказчика. Иначе тип ближайший, и типовую цену сайт не покажет
+  const named = new Set(dictionaryTasks(text, catalog));
   const out: TaskCard[] = [];
   let why: string | null = null;
   for (const card of cards) {
@@ -191,7 +216,7 @@ export function cleanCards(cards: TaskParse['cards'], catalog: Solution[], text:
       continue;
     }
     const sub = fitClauses(noEndDot(plainText(card.sub ?? '')), CARD_LIMITS.sub);
-    out.push({ id: card.id, label, sub: sub && !badCardText(sub, allowed, text) ? sub : '' });
+    out.push({ id: card.id, label, sub: sub && !badCardText(sub, allowed, text) ? sub : '', near: card.exact === false || !named.has(card.id) });
   }
   return { cards: out, why };
 }
@@ -229,7 +254,11 @@ export async function parseText(
   const given = industries.find((item) => item.id === input.industry) ?? null;
   const rules = mockParse(masked, catalog, given?.id ?? null);
   // Названия каталога модели не показываем: из них в подпись карточки утекали чужие слова вроде на линии
-  const lines = catalog.map((solution) => ({ id: solution.id, method: METHOD[solution.id] ?? `${solution.title}. ${solution.result}` }));
+  const lines = catalog.map((solution) => ({
+    id: solution.id,
+    method: METHOD[solution.id] ?? `${solution.title}. ${solution.result}`,
+    typical: TYPICAL[solution.id] ?? solution.pain,
+  }));
 
   const answer = await generateJson({
     node: 'task_parse',

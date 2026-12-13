@@ -83,10 +83,18 @@ describe('вопрос под нишу: проверка одного вопро
     expect(saidByCustomer('Турист получает ответ в тот же день', 'Не успеваем отвечать на заявки на экскурсии')).toBe(false);
   });
 
-  it('отмечено всё: отметки снимаются; у результата заранее не больше двух', () => {
-    const options = ['Не видно, какая птица набрала вес', 'Птица набирает вес неравномерно', 'Забиваем птицу слишком рано', 'Не следим за весом птицы'];
-    expect(cleanQuestion(raw({ options, picked: options }), scope, SAID).question?.picked).toEqual([]);
-    expect(cleanQuestion(raw({ key: 'goal', options, picked: options.slice(0, 3) }), goal, SAID).question?.picked).toEqual(options.slice(0, 2));
+  it('отмечено всё: отметки снимаются; у результата заранее не отмечено ничего, его выбирает заказчик', () => {
+    const options = ['Птицу забивают слишком рано', 'За весом не следят', 'Птица растёт неравномерно'];
+    const text = 'Птицефабрика. Птицу забивают слишком рано, за весом никто не следит, птица растёт неравномерно.';
+    expect(cleanQuestion(raw({ options, picked: options }), scope, `${text}\nСледить за весом птицы`, text).question?.picked).toEqual([]);
+    expect(cleanQuestion(raw({ key: 'goal', options, picked: options.slice(0, 1) }), goal, SAID).question?.picked).toEqual([]);
+  });
+
+  it('вариант отмечается, если заказчик назвал программу или сказал не меньше половины его слов', () => {
+    const vet = 'Ветклиника. Хозяева животных забывают про прививки, администраторы обзванивают по списку из программы.';
+    expect(saidByCustomer('В программе учёта животных', vet)).toBe(true);
+    expect(saidByCustomer('В журнале на стойке', vet)).toBe(false);
+    expect(saidByCustomer('В сметной программе', 'Сметы считаем вручную в Excel, клиенты уходят.')).toBe(false);
   });
 
   it('цена работ, окупаемость и обещания в вопросе и вариантах не проходят', () => {
